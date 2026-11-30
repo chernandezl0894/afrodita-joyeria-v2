@@ -1,8 +1,6 @@
 package stacks
 
 import (
-	"strings"
-
 	"github.com/aws/aws-cdk-go/awscdk/v2"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awscloudfront"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awscloudfrontorigins"
@@ -45,10 +43,7 @@ func NewWebStack(scope constructs.Construct, id string, props *WebStackProps) aw
 		AuthType: awslambda.FunctionUrlAuthType_NONE,
 	})
 
-	originHost := strings.TrimSuffix(strings.TrimPrefix(*fnURL.Url(), "https://"), "/")
-	origin := awscloudfrontorigins.NewHttpOrigin(jsii.String(originHost), &awscloudfrontorigins.HttpOriginProps{
-		ProtocolPolicy: awscloudfront.OriginProtocolPolicy_HTTPS_ONLY,
-	})
+	origin := awscloudfrontorigins.NewFunctionUrlOrigin(fnURL, nil)
 
 	cachePolicy := awscloudfront.NewCachePolicy(stack, jsii.String("WebCachePolicy"), &awscloudfront.CachePolicyProps{
 		CachePolicyName:            jsii.String("afrodita-" + props.EnvName + "-web"),
