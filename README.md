@@ -1,6 +1,6 @@
 # Afrodita Joyería v2 — Documentación de diseño
 
-> **Estado:** solo documentación. Todavía no existe código en este repositorio.
+> **Estado:** Hito A completado — monorepo con backend Go, frontend SvelteKit 3, infra CDK y CI/CD OIDC desplegando a `dev` en cada merge a `main`.
 >
 > **Objetivo:** reemplazar la tienda Laravel actual (`~/crissis16/code/afrodita-joyeria-old`) por una tienda serverless en AWS con backend **Go** y frontend **SvelteKit**, manteniendo la sincronización con la tienda principal (`ec-shop.store`) y demostrando habilidades técnicas con un caso real (STAR).
 
@@ -63,7 +63,7 @@ La idea es que, cuando empiece el desarrollo, el agente lea estos documentos y a
 | Tema | Decisión |
 |---|---|
 | **Backend** | Go, Lambda `provided.al2023`, ARM64, router `chi`, SDK AWS v2 |
-| **Frontend** | SvelteKit 2 + Svelte 5, SSR en Lambda + CloudFront, Tailwind CSS v4 |
+| **Frontend** | SvelteKit 3 + Svelte 5, Vite 8, SSR en Lambda + CloudFront, Tailwind CSS v4 |
 | **Datos** | DynamoDB on-demand, 3 tablas: `catalog`, `orders`, `sync` |
 | **API** | API Gateway HTTP API v2 + JWT Authorizer para admin |
 | **Sync** | Pull incremental cada 15 min + reconciliación diaria |
@@ -155,9 +155,10 @@ Opcional: `dynamodb-local`, `artillery` o `k6` para pruebas de carga.
 | Fase | Estado |
 |---|---|
 | Documentación | ✅ Completa |
-| Fase 0 — Preparación | ⏳ Pendiente |
-| Fase 1 — Calidad base | ⏳ Pendiente |
-| Fase 2 — Infra base | ⏳ Pendiente |
+| Hito A — Fundaciones + CI/CD | ✅ Completo |
+| Fase 0 — Preparación | 🟡 DNS/baseline y protección de `main` pendientes |
+| Fase 1 — Calidad base | ✅ Completo (Playwright y lefthook pendientes) |
+| Fase 2 — Infra base | 🟡 Data/Api/Cicd/Budget desplegados; Web pendiente |
 | Fase 3 — Catálogo + sync | ⏳ Pendiente |
 | Fase 4 — Storefront | ⏳ Pendiente |
 | Fase 5 — Checkout | ⏳ Pendiente |

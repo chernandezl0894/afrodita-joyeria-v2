@@ -1,68 +1,86 @@
 # Progreso del proyecto
 
-> Plantilla de seguimiento. Actualizar al terminar cada paso. El agente debe leer este archivo al inicio de cada sesión.
+> Seguimiento del trabajo. Actualizar al terminar cada hito/fase. El agente debe leer este archivo al inicio de cada sesión.
 
 ## Estado actual
 
-- **Fase:** 0 — Preparación
-- **Último paso completado:** —
-- **Próximo paso:** Inicializar repositorio, baseline y AWS
-- **Bloqueos:** ninguno
+- **Hito:** A — Fundaciones + CI/CD (completado)
+- **Último paso completado:** Monorepo Go + SvelteKit + CDK, quality gates y deploy automático a `dev` vía GitHub Actions + OIDC.
+- **Próximo paso:** Hito B — Web mínima en CloudFront/S3; luego Hito C — Sync + catálogo.
+- **Bloqueos:** `token` Sanctum y `brand_id` de Afrodita (necesarios para el sync real, Hito C).
+
+---
+
+## Hito A — Fundaciones + CI/CD (completado)
+
+- [x] `git init` + repo GitHub privado `chernandezl0894/afrodita-joyeria-v2`
+- [x] `.editorconfig`, `.gitignore`, `Makefile` raíz
+- [x] Backend Go con `/health`, config, tests y `golangci-lint` v2
+- [x] Frontend SvelteKit 3 + TS + Tailwind v4 + ESLint + Prettier + Vitest
+- [x] Infra CDK Go: `Cicd` (OIDC), `Budget`, `Data` (DynamoDB), `Api` (Lambda ARM64 + HTTP API)
+- [x] `cdk bootstrap` y deploy de `dev`
+- [x] GitHub Actions: `backend-quality`, `frontend-quality`, `infra-synth`, `infra-deploy`
+- [x] OIDC sin secretos estáticos (soporta `sub` con IDs inmutables de GitHub)
+- [x] Deploy automático a `dev` en cada merge a `main`
+- [x] `/health` desplegado y respondiendo 200
 
 ---
 
 ## Fase 0 — Preparación
 
-- [ ] `git init` y primer commit con `README.md` y `docs/`
-- [ ] `.editorconfig` y `.gitignore`
-- [ ] `PROGRESS.md` creado
-- [ ] Perfil AWS SSO (`afrodita`) configurado
-- [ ] AWS Budgets ($5/mes) con alertas
+- [x] `git init` y primer commit con `README.md` y `docs/`
+- [x] `.editorconfig` y `.gitignore`
+- [x] `PROGRESS.md` creado
+- [x] Perfil AWS SSO (`chernandezl`) configurado
+- [x] AWS Budgets ($5/mes) creado (alertas por correo pendientes de definir email)
 - [ ] Inventario DNS actual (A, CNAME, MX, TXT)
 - [ ] Baseline: Lighthouse, costos, deploy, uptime
 - [ ] Evidencias en `docs/evidencias/antes/`
-- [ ] Repositorio en GitHub y `main` protegida
-- [ ] Prompt de inicio del agente probado
-- [ ] Token y `brand_id` de la tienda principal (pendientes; el usuario los agregará)
+- [x] Repositorio en GitHub (privado)
+- [ ] Protección de `main` con checks obligatorios
+- [x] Prompt de inicio del agente probado
+- [ ] Token y `brand_id` de la tienda principal (el usuario los creará)
 
 ## Fase 1 — Calidad base
 
 ### Backend
-- [ ] `go mod init`
-- [ ] `cmd/api` con `/health`
-- [ ] Configuración + test
-- [ ] `gofmt`, `go vet`, `golangci-lint`
-- [ ] `Makefile`
-- [ ] Primer test unitario
+- [x] `go mod init`
+- [x] `cmd/api` con `/health`
+- [x] Configuración + test
+- [x] `gofmt`, `go vet`, `golangci-lint`
+- [x] `Makefile`
+- [x] Primer test unitario
 
 ### Frontend
-- [ ] SvelteKit + TypeScript
-- [ ] Tailwind CSS v4
-- [ ] ESLint + Prettier + `svelte-check`
-- [ ] Vitest + Playwright
-- [ ] Home mínima
-- [ ] Primer test unitario
+- [x] SvelteKit 3 + TypeScript
+- [x] Tailwind CSS v4
+- [x] ESLint + Prettier + `svelte-check`
+- [ ] Playwright (Vitest ya está)
+- [x] Vitest
+- [x] Home mínima
+- [x] Primer test unitario
 
 ### CI
-- [ ] `backend.yml`
-- [ ] `frontend.yml`
-- [ ] `infra.yml`
+- [x] `backend.yml`
+- [x] `frontend.yml`
+- [x] `infra.yml`
 - [ ] Pre-commit con `lefthook`
 - [ ] Checks obligatorios en `main`
 
 ## Fase 2 — Infraestructura base
 
-- [ ] CDK Go inicializado
-- [ ] Stack `Data` (DynamoDB)
-- [ ] Stack `Auth` (Cognito)
-- [ ] Stack `Api` (hello)
-- [ ] Stack `Web` (S3 + CloudFront + SSR)
-- [ ] Stack `Cicd` (OIDC)
-- [ ] Stack `Budget`
-- [ ] `cdk bootstrap`
-- [ ] Deploy a `dev`
-- [ ] GitHub Actions con OIDC
-- [ ] `/health` y frontend accesibles
+- [x] CDK Go inicializado
+- [x] Stack `Data` (DynamoDB)
+- [ ] Stack `Auth` (Cognito) — no requerido para web + sync
+- [x] Stack `Api` (health)
+- [ ] Stack `Web` (S3 + CloudFront + SSR) — Hito B
+- [x] Stack `Cicd` (OIDC)
+- [x] Stack `Budget`
+- [x] `cdk bootstrap`
+- [x] Deploy a `dev`
+- [x] GitHub Actions con OIDC
+- [x] `/health` accesible
+- [ ] Frontend accesible en CloudFront
 
 ## Fase 3 — Catálogo + sync
 

@@ -8,10 +8,6 @@ on:
       - 'backend/**'
       - '.github/workflows/infra.yml'
   pull_request:
-    paths:
-      - 'infra/**'
-      - 'backend/**'
-      - '.github/workflows/infra.yml'
 
 permissions:
   id-token: write

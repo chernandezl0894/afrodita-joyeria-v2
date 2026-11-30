@@ -1,10 +1,12 @@
 # 06 — Frontend en SvelteKit
 
+> **Nota de implementación:** el proyecto se construyó con **SvelteKit 3 + Vite 8** (el scaffold actual). En SvelteKit 3 el alias `$lib` fue reemplazado por `#lib`; mantener eso en mente al leer ejemplos de este documento.
+
 ## 1. Stack
 
 | Pieza | Elección |
 |---|---|
-| Framework | SvelteKit 2 + Svelte 5 |
+| Framework | SvelteKit 3 + Svelte 5 (Vite 8) |
 | Lenguaje | TypeScript estricto (`strict: true`, sin `any`) |
 | Render | SSR en Lambda + CloudFront |
 | Estilos | Tailwind CSS v4 |
