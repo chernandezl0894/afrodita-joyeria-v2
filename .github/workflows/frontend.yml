@@ -16,6 +16,7 @@ permissions:
 
 jobs:
   quality:
+    name: frontend-quality
     runs-on: ubuntu-latest
     defaults:
       run:
