@@ -17,8 +17,14 @@ type ApiStackProps struct {
 	CatalogTable awsdynamodb.ITable
 }
 
+// ApiStack exposes the API URL for other stacks.
+type ApiStack struct {
+	awscdk.Stack
+	ApiURL *string
+}
+
 // NewApiStack deploys the Go API Lambda behind an HTTP API Gateway.
-func NewApiStack(scope constructs.Construct, id string, props *ApiStackProps) awscdk.Stack {
+func NewApiStack(scope constructs.Construct, id string, props *ApiStackProps) *ApiStack {
 	stack := awscdk.NewStack(scope, &id, &props.StackProps)
 
 	fn := awslambda.NewFunction(stack, jsii.String("ApiFunction"), &awslambda.FunctionProps{
@@ -28,7 +34,7 @@ func NewApiStack(scope constructs.Construct, id string, props *ApiStackProps) aw
 		Handler:      jsii.String("bootstrap"),
 		Code:         awslambda.Code_FromAsset(jsii.String("dist/api"), nil),
 		MemorySize:   jsii.Number(256),
-		Timeout:      awscdk.Duration_Seconds(jsii.Number(10)),
+		Timeout:      awscdk.Duration_Seconds(jsii.Number(30)),
 		Environment: &map[string]*string{
 			"APP_ENV":       jsii.String(props.EnvName),
 			"CATALOG_TABLE": props.CatalogTable.TableName(),
@@ -53,5 +59,5 @@ func NewApiStack(scope constructs.Construct, id string, props *ApiStackProps) aw
 		Description: jsii.String("Public base URL of the HTTP API"),
 	})
 
-	return stack
+	return &ApiStack{Stack: stack, ApiURL: api.ApiEndpoint()}
 }

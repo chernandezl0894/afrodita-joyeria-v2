@@ -9,13 +9,13 @@ build-web:
 build-sync:
 	cd ../backend && GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o ../infra/dist/sync/bootstrap ./cmd/sync
 
-synth: build-api build-sync build-web
+synth: build-api build-sync
 	cdk synth
 
-deploy: build-api build-sync build-web
+deploy: build-api build-sync
 	cdk deploy --all --require-approval never
 
-diff: build-api build-sync build-web
+diff: build-api build-sync
 	cdk diff
 
 fmt:

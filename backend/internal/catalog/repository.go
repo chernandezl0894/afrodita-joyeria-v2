@@ -28,6 +28,7 @@ type Repository interface {
 	GetProduct(ctx context.Context, id int64) (Product, error)
 	GetProductBySlug(ctx context.Context, slug string) (Product, error)
 	ListProducts(ctx context.Context, listing Listing, limit int32, cursor string) ([]Product, string, error)
+	ListProductSitemap(ctx context.Context) ([]SitemapProduct, error)
 	ListBrands(ctx context.Context) ([]Brand, error)
 	ListCategories(ctx context.Context) ([]Category, error)
 	ListSubcategories(ctx context.Context, categoryID int64) ([]Subcategory, error)

@@ -19,6 +19,12 @@ export default ts.config(
 		}
 	},
 	{
+		rules: {
+			// We intentionally use plain hrefs at the site root.
+			'svelte/no-navigation-without-resolve': 'off'
+		}
+	},
+	{
 		ignores: ['build/', '.svelte-kit/', 'node_modules/']
 	}
 );

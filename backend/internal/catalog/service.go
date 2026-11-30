@@ -34,6 +34,10 @@ func (s *Service) Brands(ctx context.Context) ([]Brand, error) {
 	return s.repo.ListBrands(ctx)
 }
 
+func (s *Service) SitemapProducts(ctx context.Context) ([]SitemapProduct, error) {
+	return s.repo.ListProductSitemap(ctx)
+}
+
 func (s *Service) Categories(ctx context.Context) ([]Category, error) {
 	return s.repo.ListCategories(ctx)
 }

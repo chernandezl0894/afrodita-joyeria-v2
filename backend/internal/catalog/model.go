@@ -83,3 +83,8 @@ type Subcategory struct {
 	IsActive   bool              `json:"isActive"`
 	UpdatedAt  time.Time         `json:"updatedAt"`
 }
+
+type SitemapProduct struct {
+	Slug      string    `json:"slug"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}

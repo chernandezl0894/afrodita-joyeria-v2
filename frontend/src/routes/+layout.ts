@@ -1,2 +1,3 @@
-// Hito B: sitio estático mientras llega el SSR del storefront (Hito D).
-export const prerender = true;
+// SSR obligatorio para SEO: producto y categoría se renderizan en el servidor.
+export const ssr = true;
+export const prerender = false;

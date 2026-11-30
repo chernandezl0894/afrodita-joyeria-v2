@@ -93,6 +93,67 @@ func (r *CatalogRepository) ListProducts(
 	return products, encodeCursor(lastKey), nil
 }
 
+func (r *CatalogRepository) ListProductSitemap(ctx context.Context) ([]catalog.SitemapProduct, error) {
+	items, err := r.queryAll(ctx, "PRODUCTS#published")
+	if err != nil {
+		return nil, err
+	}
+
+	ids := make([]int64, 0, len(items))
+	for _, item := range items {
+		id := numberValue(item["productId"])
+		if id > 0 {
+			ids = append(ids, id)
+		}
+	}
+
+	products := make([]catalog.SitemapProduct, 0, len(ids))
+	for start := 0; start < len(ids); start += 100 {
+		end := start + 100
+		if end > len(ids) {
+			end = len(ids)
+		}
+
+		pending := make([]map[string]types.AttributeValue, 0, end-start)
+		for _, id := range ids[start:end] {
+			pending = append(pending, compositeKey(productPK(id), metaSK))
+		}
+
+		for len(pending) > 0 {
+			out, err := r.db.BatchGetItem(ctx, &dynamodb.BatchGetItemInput{
+				RequestItems: map[string]types.KeysAndAttributes{
+					r.table: {
+						Keys:           pending,
+						ConsistentRead: aws.Bool(true),
+					},
+				},
+			})
+			if err != nil {
+				return nil, err
+			}
+
+			for _, item := range out.Responses[r.table] {
+				var entry productItem
+				if err := attributevalue.UnmarshalMap(item, &entry); err != nil {
+					continue
+				}
+				if entry.Slug == "" {
+					continue
+				}
+				products = append(products, catalog.SitemapProduct{
+					Slug:      entry.Slug,
+					UpdatedAt: parseUTC(entry.UpdatedAt),
+				})
+			}
+
+			pending = out.UnprocessedKeys[r.table].Keys
+		}
+	}
+
+	sort.Slice(products, func(i, j int) bool { return products[i].Slug < products[j].Slug })
+	return products, nil
+}
+
 func (r *CatalogRepository) ListBrands(ctx context.Context) ([]catalog.Brand, error) {
 	items, err := r.queryAll(ctx, "BRANDS")
 	if err != nil {

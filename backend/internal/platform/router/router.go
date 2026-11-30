@@ -32,6 +32,7 @@ func New(catalogService *catalog.Service) http.Handler {
 	r.Route("/v1", func(r chi.Router) {
 		r.Get("/products", listProducts(catalogService))
 		r.Get("/products/{slug}", getProduct(catalogService))
+		r.Get("/sitemap/products", listSitemapProducts(catalogService))
 		r.Get("/categories", listCategories(catalogService))
 		r.Get("/brands", listBrands(catalogService))
 	})
@@ -123,6 +124,22 @@ func listCategories(service *catalog.Service) http.HandlerFunc {
 			return
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"data": categories})
+	}
+}
+
+func listSitemapProducts(service *catalog.Service) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if service == nil {
+			writeError(w, http.StatusServiceUnavailable, "catalog_unavailable", "Catálogo no disponible")
+			return
+		}
+
+		products, err := service.SitemapProducts(r.Context())
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "internal_error", "Error interno")
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"data": products})
 	}
 }
 

@@ -21,6 +21,7 @@ func main() {
 	mainStoreBaseURL := getenv("MAINSTORE_BASE_URL", "https://ec-shop.store")
 	tokenParam := getenv("MAINSTORE_TOKEN_PARAM", "/afrodita/"+envName+"/mainstore/token")
 	brandIDParam := getenv("MAINSTORE_BRAND_ID_PARAM", "/afrodita/"+envName+"/mainstore/brand-id")
+	siteURL := getenv("SITE_URL", "https://afrodita-joyeria.com")
 	account := strings.TrimSpace(os.Getenv("CDK_DEFAULT_ACCOUNT"))
 	region := strings.TrimSpace(os.Getenv("CDK_DEFAULT_REGION"))
 
@@ -51,7 +52,7 @@ func main() {
 		StackProps: stackProps,
 		EnvName:    envName,
 	})
-	stacks.NewApiStack(app, "Afrodita"+suffix+"Api", &stacks.ApiStackProps{
+	api := stacks.NewApiStack(app, "Afrodita"+suffix+"Api", &stacks.ApiStackProps{
 		StackProps:   stackProps,
 		EnvName:      envName,
 		CatalogTable: data.CatalogTable,
@@ -68,6 +69,8 @@ func main() {
 	stacks.NewWebStack(app, "Afrodita"+suffix+"Web", &stacks.WebStackProps{
 		StackProps: stackProps,
 		EnvName:    envName,
+		ApiURL:     api.ApiURL,
+		SiteURL:    siteURL,
 	})
 
 	app.Synth(nil)
