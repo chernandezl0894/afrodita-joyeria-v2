@@ -156,9 +156,10 @@ Opcional: `dynamodb-local`, `artillery` o `k6` para pruebas de carga.
 |---|---|
 | Documentación | ✅ Completa |
 | Hito A — Fundaciones + CI/CD | ✅ Completo |
-| Fase 0 — Preparación | 🟡 DNS/baseline y protección de `main` pendientes |
+| Hito B — Web mínima + alertas | ✅ Completo |
+| Fase 0 — Preparación | 🟡 DNS/baseline pendientes |
 | Fase 1 — Calidad base | ✅ Completo (Playwright y lefthook pendientes) |
-| Fase 2 — Infra base | 🟡 Data/Api/Cicd/Budget desplegados; Web pendiente |
+| Fase 2 — Infra base | ✅ Data/Api/Web/Cicd/Budget (Auth pendiente, no requerido) |
 | Fase 3 — Catálogo + sync | ⏳ Pendiente |
 | Fase 4 — Storefront | ⏳ Pendiente |
 | Fase 5 — Checkout | ⏳ Pendiente |

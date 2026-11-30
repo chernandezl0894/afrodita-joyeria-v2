@@ -4,16 +4,16 @@
 
 ## Estado actual
 
-- **Hito:** A — Fundaciones + CI/CD (completado)
-- **Último paso completado:** Monorepo Go + SvelteKit + CDK, quality gates y deploy automático a `dev` vía GitHub Actions + OIDC.
-- **Próximo paso:** Hito B — Web mínima en CloudFront/S3; luego Hito C — Sync + catálogo.
-- **Bloqueos:** `token` Sanctum y `brand_id` de Afrodita (necesarios para el sync real, Hito C).
+- **Hito:** B — Web mínima + alertas (completado)
+- **Último paso completado:** Web estática SvelteKit desplegada en S3 + CloudFront con invalidación automática; budget con alertas SNS al correo; repo público y `main` protegida con checks.
+- **Próximo paso:** Hito C — Sync + catálogo (cliente `mainstore`, Lambda `sync`, DynamoDB y API de lectura).
+- **Bloqueos:** ninguno. Token y `brand_id` ya están en SSM (`/afrodita/dev/mainstore/*`).
 
 ---
 
 ## Hito A — Fundaciones + CI/CD (completado)
 
-- [x] `git init` + repo GitHub privado `chernandezl0894/afrodita-joyeria-v2`
+- [x] `git init` + repo GitHub `chernandezl0894/afrodita-joyeria-v2`
 - [x] `.editorconfig`, `.gitignore`, `Makefile` raíz
 - [x] Backend Go con `/health`, config, tests y `golangci-lint` v2
 - [x] Frontend SvelteKit 3 + TS + Tailwind v4 + ESLint + Prettier + Vitest
@@ -24,6 +24,18 @@
 - [x] Deploy automático a `dev` en cada merge a `main`
 - [x] `/health` desplegado y respondiendo 200
 
+## Hito B — Web mínima + alertas (completado)
+
+- [x] Build estático SvelteKit (`adapter-static`) como shell inicial
+- [x] Stack `Web`: bucket S3 privado + CloudFront (OAC) + invalidación automática
+- [x] Web accesible en `https://de8870zdv2cu4.cloudfront.net`
+- [x] Budget $5/mes con alertas SNS (50 %, 80 %, 100 %) al correo
+- [x] Repo público y `main` protegida (`backend-quality`, `frontend-quality`, `infra-synth`)
+- [ ] Confirmar la suscripción SNS desde el correo (acción del usuario)
+- [ ] Dominio propio (`afrodita-joyeria.com`) + ACM: pendiente para Hito D/Cutover
+
+> Nota: en Hito B la web es estática. El SSR con SEO (producto/categoría) llega en Hito D; ahí se evalúa `adapter-node` en Lambda o prerender por catálogo.
+
 ---
 
 ## Fase 0 — Preparación
@@ -32,14 +44,14 @@
 - [x] `.editorconfig` y `.gitignore`
 - [x] `PROGRESS.md` creado
 - [x] Perfil AWS SSO (`chernandezl`) configurado
-- [x] AWS Budgets ($5/mes) creado (alertas por correo pendientes de definir email)
+- [x] AWS Budgets ($5/mes) con alertas por email
 - [ ] Inventario DNS actual (A, CNAME, MX, TXT)
 - [ ] Baseline: Lighthouse, costos, deploy, uptime
 - [ ] Evidencias en `docs/evidencias/antes/`
-- [x] Repositorio en GitHub (privado)
-- [ ] Protección de `main` con checks obligatorios
+- [x] Repositorio en GitHub (público)
+- [x] Protección de `main` con checks obligatorios
 - [x] Prompt de inicio del agente probado
-- [ ] Token y `brand_id` de la tienda principal (el usuario los creará)
+- [x] Token y `brand_id` de la tienda principal en SSM
 
 ## Fase 1 — Calidad base
 
@@ -55,7 +67,7 @@
 - [x] SvelteKit 3 + TypeScript
 - [x] Tailwind CSS v4
 - [x] ESLint + Prettier + `svelte-check`
-- [ ] Playwright (Vitest ya está)
+- [ ] Playwright
 - [x] Vitest
 - [x] Home mínima
 - [x] Primer test unitario
@@ -65,7 +77,7 @@
 - [x] `frontend.yml`
 - [x] `infra.yml`
 - [ ] Pre-commit con `lefthook`
-- [ ] Checks obligatorios en `main`
+- [x] Checks obligatorios en `main`
 
 ## Fase 2 — Infraestructura base
 
@@ -73,14 +85,14 @@
 - [x] Stack `Data` (DynamoDB)
 - [ ] Stack `Auth` (Cognito) — no requerido para web + sync
 - [x] Stack `Api` (health)
-- [ ] Stack `Web` (S3 + CloudFront + SSR) — Hito B
+- [x] Stack `Web` (S3 + CloudFront)
 - [x] Stack `Cicd` (OIDC)
-- [x] Stack `Budget`
+- [x] Stack `Budget` (con alertas)
 - [x] `cdk bootstrap`
 - [x] Deploy a `dev`
 - [x] GitHub Actions con OIDC
 - [x] `/health` accesible
-- [ ] Frontend accesible en CloudFront
+- [x] Frontend accesible en CloudFront
 
 ## Fase 3 — Catálogo + sync
 
