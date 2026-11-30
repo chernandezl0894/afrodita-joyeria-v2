@@ -2,6 +2,7 @@
 	"name": "afrodita-joyeria-web",
 	"version": "0.0.1",
 	"private": true,
+	"packageManager": "pnpm@10.28.2",
 	"type": "module",
 	"imports": {
 		"#lib": "./src/lib/index.js",
