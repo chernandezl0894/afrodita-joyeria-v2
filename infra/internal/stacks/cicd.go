@@ -22,13 +22,16 @@ func NewCicdStack(scope constructs.Construct, id string, props *CicdStackProps) 
 		ClientIds: &[]*string{jsii.String("sts.amazonaws.com")},
 	})
 
-	subject := "repo:" + props.GitHubRepo + ":ref:refs/heads/main"
+	subjectRef := "repo:" + props.GitHubRepo + ":ref:refs/heads/main"
+	subjectEnv := "repo:" + props.GitHubRepo + ":environment:dev"
 	role := awsiam.NewRole(stack, jsii.String("GitHubDeployRole"), &awsiam.RoleProps{
 		RoleName: jsii.String("afrodita-github-deploy"),
 		AssumedBy: awsiam.NewWebIdentityPrincipal(provider.OpenIdConnectProviderArn(), &map[string]interface{}{
 			"StringEquals": map[string]interface{}{
 				"token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-				"token.actions.githubusercontent.com:sub": subject,
+			},
+			"StringLike": map[string]interface{}{
+				"token.actions.githubusercontent.com:sub": []string{subjectRef, subjectEnv},
 			},
 		}),
 		ManagedPolicies: &[]awsiam.IManagedPolicy{
