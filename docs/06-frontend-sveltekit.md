@@ -1,6 +1,6 @@
 # 06 — Frontend en SvelteKit
 
-> **Nota de implementación:** el proyecto se construyó con **SvelteKit 3 + Vite 8** (el scaffold actual). En SvelteKit 3 el alias `$lib` fue reemplazado por `#lib`; mantener eso en mente al leer ejemplos de este documento.
+> **Nota de implementación:** el proyecto se construyó con **SvelteKit 3 + Vite 8** (el scaffold actual). En SvelteKit 3 el alias `$lib` fue reemplazado por `#lib`; en este repo se mantiene `$lib` mediante `alias` en la configuración de Vite y `paths` en `tsconfig.json`. La web se despliega con **SSR** (`adapter-node`) en un Lambda container con Lambda Web Adapter, detrás de CloudFront.
 
 ## 1. Stack
 

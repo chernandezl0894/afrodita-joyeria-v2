@@ -4,9 +4,9 @@
 
 ## Estado actual
 
-- **Hito:** C — Sync + catálogo (completado)
-- **Último paso completado:** Sync incremental del catálogo real (brands, categorías, subcategorías, 81 productos, 242 variantes, 484 imágenes e inventario) a DynamoDB, API de lectura y Lambda programada cada 15 min en AWS.
-- **Próximo paso:** Hito D — Storefront consumiendo la API (home, categoría, detalle, SEO).
+- **Hito:** D — Storefront SSR + SEO (completado)
+- **Último paso completado:** Web SvelteKit con SSR en Lambda (container) + CloudFront, páginas de home/categoría/producto, JSON-LD, sitemap y robots. Catálogo real sincronizado desde `ec-shop.store`.
+- **Próximo paso:** Hito E — Admin de solo lectura (Fase 6) o Checkout (Fase 5, requiere endpoints nuevos en `ec-shop.store`).
 - **Bloqueos:** ninguno.
 
 ---
@@ -14,30 +14,38 @@
 ## Hito A — Fundaciones + CI/CD (completado)
 
 - [x] Repo GitHub `chernandezl0894/afrodita-joyeria-v2` (público)
-- [x] Backend Go con `/health`, config, tests y `golangci-lint` v2
-- [x] Frontend SvelteKit 3 + TS + Tailwind v4 + ESLint + Prettier + Vitest
-- [x] Infra CDK Go: `Cicd` (OIDC), `Budget`, `Data`, `Api`
+- [x] Backend Go, frontend SvelteKit 3, infra CDK Go
 - [x] CI/CD OIDC con deploy automático a `dev` en cada merge a `main`
 - [x] `main` protegida (`backend-quality`, `frontend-quality`, `infra-synth`)
 
 ## Hito B — Web mínima + alertas (completado)
 
-- [x] Build estático SvelteKit (`adapter-static`) como shell inicial
-- [x] Stack `Web`: S3 privado + CloudFront (OAC) + invalidación automática
-- [x] Web en `https://de8870zdv2cu4.cloudfront.net`
+- [x] Stack `Web` inicial y CloudFront
 - [x] Budget $5/mes con alertas SNS (50 %, 80 %, 100 %)
 
 ## Hito C — Sync + catálogo (completado)
 
-- [x] Cliente `mainstore` con paginación por cursor, `updated_since`, auth y errores
+- [x] Cliente `mainstore` con cursor, `updated_since`, auth y errores
 - [x] Repositorio DynamoDB `catalog` (lectura + escritura idempotente)
 - [x] Repositorio `sync` (watermark, cursor, historial de runs)
 - [x] Lambda `sync` + EventBridge cada 15 min
-- [x] Permisos IAM: DynamoDB RW + SSM `GetParameter` de `/afrodita/dev/mainstore/*`
-- [x] API: `GET /v1/products`, `/v1/products/{slug}`, `/v1/categories`, `/v1/brands`
-- [x] Sync real en `dev`: 81 productos, 242 variantes, 484 imágenes, inventario
-- [x] Invocación manual en AWS verificada (todos los recursos `success`)
+- [x] API: `GET /v1/products`, `/v1/products/{slug}`, `/v1/categories`, `/v1/brands`, `/v1/sitemap/products`
+- [x] Sync real: 81 productos, 242 variantes, 484 imágenes, inventario
 - [ ] Alarma de sync stale (Fase 7)
+
+## Hito D — Storefront SSR + SEO (completado)
+
+- [x] SvelteKit `adapter-node` con SSR
+- [x] Web en Lambda container (Lambda Web Adapter) + Function URL + CloudFront
+- [x] Home con categorías y destacados desde la API
+- [x] Listado por categoría (`/categoria/[slug]`)
+- [x] Detalle de producto (`/producto/[slug]`) con galería, precio, stock y WhatsApp
+- [x] SEO: title, description, canonical, Open Graph, Twitter
+- [x] JSON-LD: `Organization`, `Product` (precio/stock) y `BreadcrumbList`
+- [x] `sitemap.xml` (87 URLs) y `robots.txt`
+- [x] Página 404 y layout responsive
+- [ ] Lighthouse ≥ 95 (pendiente de medir)
+- [ ] Dominio propio (cutover final)
 
 ---
 
@@ -85,9 +93,9 @@
 
 - [x] CDK Go inicializado
 - [x] Stack `Data` (DynamoDB)
-- [ ] Stack `Auth` (Cognito) — no requerido para web + sync
-- [x] Stack `Api` (health + catálogo)
-- [x] Stack `Web` (S3 + CloudFront)
+- [ ] Stack `Auth` (Cognito) — necesario para el admin
+- [x] Stack `Api` (catálogo)
+- [x] Stack `Web` (SSR Lambda + CloudFront)
 - [x] Stack `Cicd` (OIDC)
 - [x] Stack `Budget` (con alertas)
 - [x] `cdk bootstrap`
@@ -112,15 +120,15 @@
 
 ## Fase 4 — Storefront
 
-- [ ] Layout, header, footer
-- [ ] Home con productos desde la API
-- [ ] Listado por categoría
-- [ ] Detalle de producto
+- [x] Layout, header, footer
+- [x] Home con productos desde la API
+- [x] Listado por categoría
+- [x] Detalle de producto
 - [ ] Carrito
-- [ ] SEO (metadatos, canonical, OG)
-- [ ] JSON-LD
-- [ ] `sitemap.xml` y `robots.txt`
-- [ ] Responsive y accesibilidad
+- [x] SEO (metadatos, canonical, OG)
+- [x] JSON-LD
+- [x] `sitemap.xml` y `robots.txt`
+- [x] Responsive y accesibilidad básica
 - [ ] Lighthouse ≥ 95
 
 ## Fase 5 — Checkout
