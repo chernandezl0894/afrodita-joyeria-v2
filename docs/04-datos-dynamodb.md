@@ -1,5 +1,15 @@
 # 04 — Modelo de datos en DynamoDB
 
+> **Nota de implementación (Hito C):** las tablas se crearon con claves `pk`/`sk`. Para evitar GSIs en esta etapa se usa el **patrón de items puntero** en la tabla base:
+> - Producto: `pk=PRODUCT#<id>`, `sk=META` (variantes en `sk=VARIANT#<id>`, imágenes en `sk=IMAGE#<id>`).
+> - Slug: `pk=SLUG#<slug>`, `sk=META` con `productId`.
+> - Listados: `pk=PRODUCTS#<status>`, `pk=CATEGORY#<id>`, `pk=SUBCATEGORY#<id>`, `pk=BRAND#<id>` con `sk=PRODUCT#<createdAt>#<id>`.
+> - Marcas/categorías/subcategorías: entidad en `pk=BRAND#<id>` y listado en `pk=BRANDS` / `pk=CATEGORIES`.
+> - Variante por ID: `pk=VARIANT#<id>`, `sk=META` con `productId` (para aplicar inventario).
+> - Sync: `pk=SYNC#<resource>`, `sk=STATE` y `pk=SYNCRUN#<ulid>`, `sk=META` (TTL 30 días).
+>
+> Los GSIs de este documento quedan como alternativa si el catálogo crece.
+
 ## 1. Principios
 
 1. **Modelar por patrón de acceso**, no por entidad.

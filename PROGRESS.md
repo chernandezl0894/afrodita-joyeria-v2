@@ -4,37 +4,40 @@
 
 ## Estado actual
 
-- **Hito:** B — Web mínima + alertas (completado)
-- **Último paso completado:** Web estática SvelteKit desplegada en S3 + CloudFront con invalidación automática; budget con alertas SNS al correo; repo público y `main` protegida con checks.
-- **Próximo paso:** Hito C — Sync + catálogo (cliente `mainstore`, Lambda `sync`, DynamoDB y API de lectura).
-- **Bloqueos:** ninguno. Token y `brand_id` ya están en SSM (`/afrodita/dev/mainstore/*`).
+- **Hito:** C — Sync + catálogo (completado)
+- **Último paso completado:** Sync incremental del catálogo real (brands, categorías, subcategorías, 81 productos, 242 variantes, 484 imágenes e inventario) a DynamoDB, API de lectura y Lambda programada cada 15 min en AWS.
+- **Próximo paso:** Hito D — Storefront consumiendo la API (home, categoría, detalle, SEO).
+- **Bloqueos:** ninguno.
 
 ---
 
 ## Hito A — Fundaciones + CI/CD (completado)
 
-- [x] `git init` + repo GitHub `chernandezl0894/afrodita-joyeria-v2`
-- [x] `.editorconfig`, `.gitignore`, `Makefile` raíz
+- [x] Repo GitHub `chernandezl0894/afrodita-joyeria-v2` (público)
 - [x] Backend Go con `/health`, config, tests y `golangci-lint` v2
 - [x] Frontend SvelteKit 3 + TS + Tailwind v4 + ESLint + Prettier + Vitest
-- [x] Infra CDK Go: `Cicd` (OIDC), `Budget`, `Data` (DynamoDB), `Api` (Lambda ARM64 + HTTP API)
-- [x] `cdk bootstrap` y deploy de `dev`
-- [x] GitHub Actions: `backend-quality`, `frontend-quality`, `infra-synth`, `infra-deploy`
-- [x] OIDC sin secretos estáticos (soporta `sub` con IDs inmutables de GitHub)
-- [x] Deploy automático a `dev` en cada merge a `main`
-- [x] `/health` desplegado y respondiendo 200
+- [x] Infra CDK Go: `Cicd` (OIDC), `Budget`, `Data`, `Api`
+- [x] CI/CD OIDC con deploy automático a `dev` en cada merge a `main`
+- [x] `main` protegida (`backend-quality`, `frontend-quality`, `infra-synth`)
 
 ## Hito B — Web mínima + alertas (completado)
 
 - [x] Build estático SvelteKit (`adapter-static`) como shell inicial
-- [x] Stack `Web`: bucket S3 privado + CloudFront (OAC) + invalidación automática
-- [x] Web accesible en `https://de8870zdv2cu4.cloudfront.net`
-- [x] Budget $5/mes con alertas SNS (50 %, 80 %, 100 %) al correo
-- [x] Repo público y `main` protegida (`backend-quality`, `frontend-quality`, `infra-synth`)
-- [ ] Confirmar la suscripción SNS desde el correo (acción del usuario)
-- [ ] Dominio propio (`afrodita-joyeria.com`) + ACM: pendiente para Hito D/Cutover
+- [x] Stack `Web`: S3 privado + CloudFront (OAC) + invalidación automática
+- [x] Web en `https://de8870zdv2cu4.cloudfront.net`
+- [x] Budget $5/mes con alertas SNS (50 %, 80 %, 100 %)
 
-> Nota: en Hito B la web es estática. El SSR con SEO (producto/categoría) llega en Hito D; ahí se evalúa `adapter-node` en Lambda o prerender por catálogo.
+## Hito C — Sync + catálogo (completado)
+
+- [x] Cliente `mainstore` con paginación por cursor, `updated_since`, auth y errores
+- [x] Repositorio DynamoDB `catalog` (lectura + escritura idempotente)
+- [x] Repositorio `sync` (watermark, cursor, historial de runs)
+- [x] Lambda `sync` + EventBridge cada 15 min
+- [x] Permisos IAM: DynamoDB RW + SSM `GetParameter` de `/afrodita/dev/mainstore/*`
+- [x] API: `GET /v1/products`, `/v1/products/{slug}`, `/v1/categories`, `/v1/brands`
+- [x] Sync real en `dev`: 81 productos, 242 variantes, 484 imágenes, inventario
+- [x] Invocación manual en AWS verificada (todos los recursos `success`)
+- [ ] Alarma de sync stale (Fase 7)
 
 ---
 
@@ -50,7 +53,6 @@
 - [ ] Evidencias en `docs/evidencias/antes/`
 - [x] Repositorio en GitHub (público)
 - [x] Protección de `main` con checks obligatorios
-- [x] Prompt de inicio del agente probado
 - [x] Token y `brand_id` de la tienda principal en SSM
 
 ## Fase 1 — Calidad base
@@ -84,7 +86,7 @@
 - [x] CDK Go inicializado
 - [x] Stack `Data` (DynamoDB)
 - [ ] Stack `Auth` (Cognito) — no requerido para web + sync
-- [x] Stack `Api` (health)
+- [x] Stack `Api` (health + catálogo)
 - [x] Stack `Web` (S3 + CloudFront)
 - [x] Stack `Cicd` (OIDC)
 - [x] Stack `Budget` (con alertas)
@@ -96,22 +98,22 @@
 
 ## Fase 3 — Catálogo + sync
 
-- [ ] Cliente `mainstore` + tests de contrato
-- [ ] Repositorios Dynamo `catalog` y `sync`
-- [ ] Lambda `sync`
-- [ ] Scheduler cada 15 min
-- [ ] `GET /v1/products`
-- [ ] `GET /v1/products/{slug}`
-- [ ] `GET /v1/categories`
-- [ ] `GET /v1/brands`
-- [ ] Seed local
-- [ ] Sync real en `dev`
+- [x] Cliente `mainstore` + tests de contrato
+- [x] Repositorios Dynamo `catalog` y `sync`
+- [x] Lambda `sync`
+- [x] Scheduler cada 15 min
+- [x] `GET /v1/products`
+- [x] `GET /v1/products/{slug}`
+- [x] `GET /v1/categories`
+- [x] `GET /v1/brands`
+- [ ] Seed local (opcional; se usó sync real)
+- [x] Sync real en `dev`
 - [ ] Alarma de sync stale
 
 ## Fase 4 — Storefront
 
 - [ ] Layout, header, footer
-- [ ] Home
+- [ ] Home con productos desde la API
 - [ ] Listado por categoría
 - [ ] Detalle de producto
 - [ ] Carrito
