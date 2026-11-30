@@ -17,6 +17,7 @@ func main() {
 
 	envName := getenv("APP_ENV", "dev")
 	githubRepo := getenv("GITHUB_REPO", "chernandezl0894/afrodita-joyeria-v2")
+	budgetEmail := getenv("BUDGET_EMAIL", "cristhianjhl.web@gmail.com")
 	account := strings.TrimSpace(os.Getenv("CDK_DEFAULT_ACCOUNT"))
 	region := strings.TrimSpace(os.Getenv("CDK_DEFAULT_REGION"))
 
@@ -41,12 +42,17 @@ func main() {
 	stacks.NewBudgetStack(app, "Afrodita"+suffix+"Budget", &stacks.BudgetStackProps{
 		StackProps: stackProps,
 		EnvName:    envName,
+		Email:      budgetEmail,
 	})
 	stacks.NewDataStack(app, "Afrodita"+suffix+"Data", &stacks.DataStackProps{
 		StackProps: stackProps,
 		EnvName:    envName,
 	})
 	stacks.NewApiStack(app, "Afrodita"+suffix+"Api", &stacks.ApiStackProps{
+		StackProps: stackProps,
+		EnvName:    envName,
+	})
+	stacks.NewWebStack(app, "Afrodita"+suffix+"Web", &stacks.WebStackProps{
 		StackProps: stackProps,
 		EnvName:    envName,
 	})
