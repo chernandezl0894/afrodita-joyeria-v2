@@ -1,0 +1,169 @@
+# 13 — Runbook de operaciones
+
+> Guía para diagnosticar y resolver incidentes en producción.
+
+---
+
+## 1. Alarmas y primeras acciones
+
+| Alarma | Umbral | Primera acción |
+|---|---|---|
+| `Api5xx` | > 1% en 5 min | Revisar logs de Lambda API; ver dependencia (DynamoDB, tienda principal, Culqi) |
+| `LambdaErrors` | > 0 en 5 min | Ver `request_id` y stack trace |
+| `DlqNotEmpty` | ≥ 1 mensaje | Revisar mensaje; corregir causa; replay |
+| `SyncStale` | > 30 min sin éxito | Revisar credenciales/token, red, rate limit |
+| `CheckoutFailures` | > 5 en 5 min | Revisar Culqi y stock |
+| `Budget80` | 80% de $5 | Revisar Cost Explorer; apagar recursos innecesarios |
+| `SsrErrors` | > 1% | Revisar Lambda Web y API |
+
+---
+
+## 2. DLQ: inspección y replay
+
+### 2.1 Inspeccionar
+
+```bash
+aws sqs receive-message \
+  --queue-url <dlq-url> \
+  --max-number-of-messages 10 \
+  --attribute-names All \
+  --message-attribute-names All
+```
+
+### 2.2 Replay (mover mensajes a la cola principal)
+
+```bash
+# Script de ejemplo; validar antes de ejecutar en prod
+python3 scripts/replay_dlq.py --dlq <dlq-url> --queue <queue-url> --dry-run
+```
+
+Reglas:
+
+- Revisar el `lastError` y el `orderId` antes de reenviar.
+- No reenviar si la orden ya está `synced` (idempotencia).
+- Reenviar en lotes pequeños.
+- Documentar el incidente.
+
+---
+
+## 3. Sync atascado
+
+Síntomas: `SyncStale`, watermark no avanza, admin muestra error.
+
+1. Revisar logs de la Lambda `sync`.
+2. Verificar token y `brand_id`.
+3. Probar el endpoint manualmente:
+
+```bash
+curl -s -H "Authorization: Bearer $TOKEN" \
+  "https://ec-shop.store/api/v1/sync/inventory?per_page=1" | jq
+```
+
+4. Si es `429`, respetar `Retry-After` y esperar.
+5. Si es `5xx`, reintentar; si persiste, contactar a la tienda principal.
+6. Forzar sync desde el admin (Fase 6) o invocar la Lambda manualmente:
+
+```bash
+aws lambda invoke --function-name afrodita-prod-sync /tmp/sync.json
+cat /tmp/sync.json
+```
+
+7. Si hay un lock huérfano, esperar el TTL (10 min) o eliminarlo con cuidado.
+
+---
+
+## 4. Tienda principal caída
+
+1. El checkout **no debe cobrar** si no puede reservar stock.
+2. Mostrar mensaje claro al usuario.
+3. Monitorear la cola SQS y la DLQ.
+4. Cuando vuelva, reintentar confirmaciones pendientes.
+5. Ejecutar reconciliación:
+
+```bash
+aws lambda invoke --function-name afrodita-prod-sync /tmp/reconcile.json
+```
+
+6. Comparar órdenes `paid` locales con el estado remoto.
+
+---
+
+## 5. Culqi
+
+| Síntoma | Acción |
+|---|---|
+| Cobros rechazados masivos | Revisar estado de Culqi; llaves correctas; logs |
+| Webhook no llega | Verificar URL, secreto, logs de API Gateway |
+| Doble cobro | Revisar idempotencia; reembolsar el duplicado |
+| Reembolso | Usar API de Culqi y registrar en la orden |
+
+Nunca loggear números de tarjeta, CVV ni tokens completos.
+
+---
+
+## 6. Rollback de DNS
+
+Si la nueva tienda falla en producción:
+
+1. Cambiar el `A`/`ALIAS` del apex a la IP del VPS antiguo (TTL 300 s).
+2. Verificar `https://afrodita-joyeria.com`.
+3. Comunicar el incidente.
+4. Mantener la nueva infraestructura para diagnóstico.
+5. Corregir y reintentar el cutover.
+
+El VPS antiguo se mantiene encendido al menos 2 semanas después del cutover.
+
+---
+
+## 7. Rotación de secretos
+
+1. Generar nuevo valor (Culqi, token, webhook).
+2. `aws ssm put-parameter --overwrite`.
+3. Forzar nuevas invocaciones en frío (deploy o actualización de env).
+4. Verificar que los flujos funcionan.
+5. Revocar el valor anterior en el proveedor.
+
+---
+
+## 8. Restauración de DynamoDB
+
+- PITR activado en prod (35 días).
+- Restaurar a una tabla nueva:
+
+```bash
+aws dynamodb restore-table-to-point-in-time \
+  --source-table-name afrodita-prod-orders \
+  --target-table-name afrodita-prod-orders-restored \
+  --restore-date-time 2026-11-25T10:00:00Z
+```
+
+- Validar datos.
+- Cambiar la variable de entorno de la Lambda a la tabla restaurada.
+- Documentar el incidente.
+
+---
+
+## 9. Checklist de incidente
+
+- [ ] Identificar la alarma y el impacto.
+- [ ] Revisar logs con `request_id`.
+- [ ] Determinar si es AWS, tienda principal o Culqi.
+- [ ] Mitigar (rollback, replay, deshabilitar checkout).
+- [ ] Comunicar estado.
+- [ ] Registrar causa raíz.
+- [ ] Agregar test o alarma para prevenirlo.
+- [ ] Actualizar el runbook.
+
+---
+
+## 10. Contactos y recursos
+
+| Recurso | Enlace |
+|---|---|
+| AWS Console | https://console.aws.amazon.com |
+| CloudWatch Logs | `/aws/lambda/afrodita-<env>-*` |
+| Tienda principal | `https://ec-shop.store` |
+| Culqi | Panel de Culqi |
+| Fathom | Panel de Fathom |
+| GitHub Actions | Repositorio del proyecto |
+| Documentación | `docs/` |

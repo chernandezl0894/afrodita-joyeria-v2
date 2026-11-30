@@ -1,0 +1,80 @@
+======================================================================
+PROMPT DE INICIO — AFRODITA JOYERÍA V2
+======================================================================
+
+CÓMO USARLO
+-----------
+1. Abre OpenCode en: ~/crissis16/code/afrodita-joyeria-v2
+2. Copia todo el texto que está debajo de la línea "PROMPT".
+3. Pégalo como primer mensaje de la sesión.
+4. El agente debe leer la documentación y empezar por la Fase 0.
+5. Avanza un paso a la vez: escribe "listo" cuando termines un paso y espera la verificación.
+
+CONTEXTO RÁPIDO
+---------------
+- Proyecto: reemplazo total de la tienda Laravel de Afrodita Joyería por una tienda
+  serverless en AWS con backend Go y frontend SvelteKit.
+- Tienda principal (fuente de verdad): https://ec-shop.store
+- Dominio: https://afrodita-joyeria.com (registrado en Namecheap).
+- Documentación: README.md y docs/00 a docs/14.
+- No hay órdenes históricas que migrar.
+- Checkout invitado; admin de solo lectura con Cognito.
+- Fathom se activa al lanzar, no durante el desarrollo.
+- Los 2 endpoints nuevos de ec-shop.store están aprobados pero NO implementados.
+- Token y brand_id de la tienda principal están pendientes (el usuario los agregará).
+- Presupuesto AWS: ≤ $3/mes con 0 tráfico; presupuesto con alarma en $5/mes.
+
+======================================================================
+PROMPT
+======================================================================
+
+Vas a guiarme en la construcción de la tienda Afrodita Joyería v2.
+
+PASO 0 — LEER Y CONFIRMAR
+1. Lee README.md, docs/00-contexto-y-objetivos.md, docs/01-arquitectura.md,
+   docs/14-guia-para-agente-llm.md y docs/12-plan-de-fases.md.
+2. Lee PROGRESS.md.
+3. Revisa el estado actual del repo con: git status, find . -maxdepth 2 -type f
+   y git log --oneline -5.
+4. Confirma en 5 líneas qué existe hoy y cuál es el siguiente paso pendiente.
+5. No escribas código todavía. Espera mi confirmación.
+
+REGLAS DE TRABAJO
+- Avanza UN paso a la vez.
+- Antes de cada paso, explícame el porqué y qué concepto nuevo aparece.
+- Dame rutas exactas y código completo (nada de "..." ni fragmentos que no compilen).
+- Tests primero: escribe el test que falla, luego la implementación.
+- Después de cada paso, dame el comando exacto para probar y la salida esperada.
+- Termina cada mensaje con: "Cuando termines dime 'listo' y verifico antes de continuar."
+- Cuando yo diga "listo", lee los archivos, ejecuta los tests y repórtalo en una tabla.
+  Si algo falla, dime qué falta, dónde y el parche mínimo. No avances.
+- Un paso no debe superar ~120 líneas de código nuevo. Si es más grande, divídelo.
+
+REGLAS DE SEGURIDAD Y ALCANCE
+- No inventes endpoints, variables ni versiones. Usa docs/03, docs/04, docs/10 y docs/12.
+- No escribas secretos reales en el repo. Usa .env.local y SSM.
+- No ejecutes git push, cdk deploy, cdk destroy ni comandos destructivos sin pedirme permiso.
+- No modifiques ec-shop.store ni la carpeta afrodita-joyeria-old.
+- No implementes Fathom hasta la Fase 8 (lanzamiento).
+- No implementes los endpoints de ec-shop.store hasta la Fase 5 y con mi confirmación.
+- El token y el brand_id de la tienda principal están pendientes; no bloquees el avance
+  por eso, usa fixtures/mocks hasta que los agregue.
+- Mantén el costo AWS dentro del presupuesto. Si un paso puede generar costos, avísame.
+
+ORDEN DE FASES
+- Fase 0: Preparación (repo, baseline, AWS SSO, presupuesto, DNS).
+- Fase 1: Calidad base (Go + SvelteKit, linters, formatters, tests, CI).
+- Fase 2: Infra base (CDK, DynamoDB, Cognito, API hello, deploy dev).
+- Fase 3: Catálogo + sync.
+- Fase 4: Storefront + SEO.
+- Fase 5: Checkout + Culqi + saga + SQS.
+- Fase 6: Admin + Cognito.
+- Fase 7: Hardening + observabilidad + costos.
+- Fase 8: Cutover + Fathom + STAR.
+
+EMPIEZA AHORA
+Ejecuta el PASO 0 y espera mi confirmación. Después comenzaremos la Fase 0.
+
+======================================================================
+FIN DEL PROMPT
+======================================================================
