@@ -51,7 +51,7 @@ func NewBudgetStack(scope constructs.Construct, id string, props *BudgetStackPro
 
 	awsbudgets.NewCfnBudget(stack, jsii.String("MonthlyBudget"), &awsbudgets.CfnBudgetProps{
 		Budget: &awsbudgets.CfnBudget_BudgetDataProperty{
-			BudgetName: jsii.String("afrodita-" + props.EnvName + "-monthly"),
+			BudgetName: jsii.String("afrodita-" + props.EnvName + "-monthly-alerts"),
 			BudgetType: jsii.String("COST"),
 			TimeUnit:   jsii.String("MONTHLY"),
 			BudgetLimit: &awsbudgets.CfnBudget_SpendProperty{
