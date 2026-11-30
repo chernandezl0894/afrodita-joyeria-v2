@@ -13,12 +13,20 @@ type DataStackProps struct {
 	EnvName string
 }
 
+// DataStack exposes the tables so other stacks can wire permissions.
+type DataStack struct {
+	awscdk.Stack
+	CatalogTable awsdynamodb.Table
+	OrdersTable  awsdynamodb.Table
+	SyncTable    awsdynamodb.Table
+}
+
 // NewDataStack creates the catalog, orders and sync tables (on-demand).
-func NewDataStack(scope constructs.Construct, id string, props *DataStackProps) awscdk.Stack {
+func NewDataStack(scope constructs.Construct, id string, props *DataStackProps) *DataStack {
 	stack := awscdk.NewStack(scope, &id, &props.StackProps)
 
-	for _, name := range []string{"catalog", "orders", "sync"} {
-		awsdynamodb.NewTable(stack, jsii.String("Table-"+name), &awsdynamodb.TableProps{
+	create := func(name string) awsdynamodb.Table {
+		return awsdynamodb.NewTable(stack, jsii.String("Table-"+name), &awsdynamodb.TableProps{
 			TableName: jsii.String("afrodita-" + props.EnvName + "-" + name),
 			PartitionKey: &awsdynamodb.Attribute{
 				Name: jsii.String("pk"),
@@ -33,5 +41,10 @@ func NewDataStack(scope constructs.Construct, id string, props *DataStackProps) 
 		})
 	}
 
-	return stack
+	return &DataStack{
+		Stack:        stack,
+		CatalogTable: create("catalog"),
+		OrdersTable:  create("orders"),
+		SyncTable:    create("sync"),
+	}
 }

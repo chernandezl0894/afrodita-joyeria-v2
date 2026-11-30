@@ -18,6 +18,9 @@ func main() {
 	envName := getenv("APP_ENV", "dev")
 	githubRepo := getenv("GITHUB_REPO", "chernandezl0894/afrodita-joyeria-v2")
 	budgetEmail := getenv("BUDGET_EMAIL", "cristhianjhl.web@gmail.com")
+	mainStoreBaseURL := getenv("MAINSTORE_BASE_URL", "https://ec-shop.store")
+	tokenParam := getenv("MAINSTORE_TOKEN_PARAM", "/afrodita/"+envName+"/mainstore/token")
+	brandIDParam := getenv("MAINSTORE_BRAND_ID_PARAM", "/afrodita/"+envName+"/mainstore/brand-id")
 	account := strings.TrimSpace(os.Getenv("CDK_DEFAULT_ACCOUNT"))
 	region := strings.TrimSpace(os.Getenv("CDK_DEFAULT_REGION"))
 
@@ -44,13 +47,23 @@ func main() {
 		EnvName:    envName,
 		Email:      budgetEmail,
 	})
-	stacks.NewDataStack(app, "Afrodita"+suffix+"Data", &stacks.DataStackProps{
+	data := stacks.NewDataStack(app, "Afrodita"+suffix+"Data", &stacks.DataStackProps{
 		StackProps: stackProps,
 		EnvName:    envName,
 	})
 	stacks.NewApiStack(app, "Afrodita"+suffix+"Api", &stacks.ApiStackProps{
-		StackProps: stackProps,
-		EnvName:    envName,
+		StackProps:   stackProps,
+		EnvName:      envName,
+		CatalogTable: data.CatalogTable,
+	})
+	stacks.NewSyncStack(app, "Afrodita"+suffix+"Sync", &stacks.SyncStackProps{
+		StackProps:       stackProps,
+		EnvName:          envName,
+		CatalogTable:     data.CatalogTable,
+		SyncTable:        data.SyncTable,
+		MainStoreBaseURL: mainStoreBaseURL,
+		TokenParam:       tokenParam,
+		BrandIDParam:     brandIDParam,
 	})
 	stacks.NewWebStack(app, "Afrodita"+suffix+"Web", &stacks.WebStackProps{
 		StackProps: stackProps,

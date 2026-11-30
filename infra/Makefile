@@ -6,13 +6,16 @@ build-api:
 build-web:
 	cd ../frontend && pnpm install --frozen-lockfile && pnpm build
 
-synth: build-api build-web
+build-sync:
+	cd ../backend && GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o ../infra/dist/sync/bootstrap ./cmd/sync
+
+synth: build-api build-sync build-web
 	cdk synth
 
-deploy: build-api build-web
+deploy: build-api build-sync build-web
 	cdk deploy --all --require-approval never
 
-diff: build-api build-web
+diff: build-api build-sync build-web
 	cdk diff
 
 fmt:

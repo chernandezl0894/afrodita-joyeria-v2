@@ -4,6 +4,7 @@ import (
 	"github.com/aws/aws-cdk-go/awscdk/v2"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awsapigatewayv2"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awsapigatewayv2integrations"
+	"github.com/aws/aws-cdk-go/awscdk/v2/awsdynamodb"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awslambda"
 	"github.com/aws/constructs-go/constructs/v10"
 	"github.com/aws/jsii-runtime-go"
@@ -12,7 +13,8 @@ import (
 // ApiStackProps configures the public HTTP API.
 type ApiStackProps struct {
 	awscdk.StackProps
-	EnvName string
+	EnvName      string
+	CatalogTable awsdynamodb.ITable
 }
 
 // NewApiStack deploys the Go API Lambda behind an HTTP API Gateway.
@@ -27,7 +29,13 @@ func NewApiStack(scope constructs.Construct, id string, props *ApiStackProps) aw
 		Code:         awslambda.Code_FromAsset(jsii.String("dist/api"), nil),
 		MemorySize:   jsii.Number(256),
 		Timeout:      awscdk.Duration_Seconds(jsii.Number(10)),
+		Environment: &map[string]*string{
+			"APP_ENV":       jsii.String(props.EnvName),
+			"CATALOG_TABLE": props.CatalogTable.TableName(),
+		},
 	})
+
+	props.CatalogTable.GrantReadData(fn)
 
 	api := awsapigatewayv2.NewHttpApi(stack, jsii.String("HttpApi"), &awsapigatewayv2.HttpApiProps{
 		ApiName: jsii.String("afrodita-" + props.EnvName + "-api"),
