@@ -29,14 +29,13 @@ func NewSyncStack(scope constructs.Construct, id string, props *SyncStackProps) 
 	stack := awscdk.NewStack(scope, &id, &props.StackProps)
 
 	fn := awslambda.NewFunction(stack, jsii.String("SyncFunction"), &awslambda.FunctionProps{
-		FunctionName:                 jsii.String("afrodita-" + props.EnvName + "-sync"),
-		Runtime:                      awslambda.Runtime_PROVIDED_AL2023(),
-		Architecture:                 awslambda.Architecture_ARM_64(),
-		Handler:                      jsii.String("bootstrap"),
-		Code:                         awslambda.Code_FromAsset(jsii.String("dist/sync"), nil),
-		MemorySize:                   jsii.Number(512),
-		Timeout:                      awscdk.Duration_Minutes(jsii.Number(5)),
-		ReservedConcurrentExecutions: jsii.Number(1),
+		FunctionName: jsii.String("afrodita-" + props.EnvName + "-sync"),
+		Runtime:      awslambda.Runtime_PROVIDED_AL2023(),
+		Architecture: awslambda.Architecture_ARM_64(),
+		Handler:      jsii.String("bootstrap"),
+		Code:         awslambda.Code_FromAsset(jsii.String("dist/sync"), nil),
+		MemorySize:   jsii.Number(512),
+		Timeout:      awscdk.Duration_Minutes(jsii.Number(5)),
 		Environment: &map[string]*string{
 			"APP_ENV":                  jsii.String(props.EnvName),
 			"CATALOG_TABLE":            props.CatalogTable.TableName(),
