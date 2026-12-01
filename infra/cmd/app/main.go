@@ -17,7 +17,7 @@ func main() {
 
 	envName := getenv("APP_ENV", "dev")
 	githubRepo := getenv("GITHUB_REPO", "chernandezl0894/afrodita-joyeria-v2")
-	budgetEmail := getenv("BUDGET_EMAIL", "cristhianjhl.web@gmail.com")
+	budgetEmail := getenv("BUDGET_EMAIL", "")
 	mainStoreBaseURL := getenv("MAINSTORE_BASE_URL", "https://ec-shop.store")
 	tokenParam := getenv("MAINSTORE_TOKEN_PARAM", "/afrodita/"+envName+"/mainstore/token")
 	brandIDParam := getenv("MAINSTORE_BRAND_ID_PARAM", "/afrodita/"+envName+"/mainstore/brand-id")
@@ -28,16 +28,23 @@ func main() {
 	if awsRegion == "" {
 		awsRegion = "us-east-1"
 	}
-	adminEmail := getenv("ADMIN_EMAIL", "cristhianjhl.web@gmail.com")
-	cognitoDomainPrefix := getenv("COGNITO_DOMAIN_PREFIX", "afrodita-dev-883886327411")
+	adminEmail := getenv("ADMIN_EMAIL", "")
+	cognitoDomainPrefix := getenv("COGNITO_DOMAIN_PREFIX", "")
 	devWebURL := getenv("DEV_WEB_URL", "https://de8870zdv2cu4.cloudfront.net")
-	sessionSecret := getenv("SESSION_SECRET", "afrodita-dev-session-secret")
+	sessionSecret := getenv("SESSION_SECRET", "")
 	adminBaseURL := getenv("ADMIN_BASE_URL", devWebURL)
 	culqiBaseURL := getenv("CULQI_BASE_URL", "https://api.culqi.com")
 	culqiSecretParam := getenv("CULQI_SECRET_KEY_PARAM", "/afrodita/"+envName+"/culqi/secret-key")
 	culqiPublicKey := getenv("CULQI_PUBLIC_KEY", "")
 	culqiFake := boolEnv("CULQI_FAKE", true)
 	checkoutDryRun := boolEnv("CHECKOUT_DRY_RUN", culqiFake)
+
+	// Deployment identity and signing secrets must come from CI, never from source.
+	if account != "" {
+		if budgetEmail == "" || adminEmail == "" || cognitoDomainPrefix == "" || sessionSecret == "" {
+			panic("deployment configuration missing: set BUDGET_EMAIL, ADMIN_EMAIL, COGNITO_DOMAIN_PREFIX and SESSION_SECRET")
+		}
+	}
 
 	callbackURLs := []string{
 		siteURL + "/admin/callback",

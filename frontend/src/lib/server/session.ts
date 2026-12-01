@@ -12,7 +12,11 @@ export type AdminSession = {
 };
 
 function secret(): string {
-	return process.env.SESSION_SECRET ?? 'afrodita-dev-session-secret';
+	const value = process.env.SESSION_SECRET?.trim();
+	if (!value || value === 'change-me-in-production') {
+		throw new Error('SESSION_SECRET is not configured with a strong value');
+	}
+	return value;
 }
 
 function sign(payload: string): string {
@@ -39,9 +43,7 @@ export function decodeSession(value: string): AdminSession | null {
 	}
 
 	try {
-		const session = JSON.parse(
-			Buffer.from(payload, 'base64url').toString('utf8')
-		) as AdminSession;
+		const session = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as AdminSession;
 		if (!session.accessToken || !session.expiresAt) {
 			return null;
 		}

@@ -30,6 +30,12 @@ jobs:
     name: infra-synth
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    env:
+      # Synth runs without AWS credentials and never deploys; keep non-secret placeholders.
+      BUDGET_EMAIL: synth@example.com
+      ADMIN_EMAIL: synth@example.com
+      COGNITO_DOMAIN_PREFIX: afrodita-synth
+      SESSION_SECRET: synth-only-not-a-secret
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -55,6 +61,11 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: dev
+    env:
+      BUDGET_EMAIL: ${{ vars.BUDGET_EMAIL }}
+      ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
+      COGNITO_DOMAIN_PREFIX: ${{ vars.COGNITO_DOMAIN_PREFIX }}
+      SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
     steps:
       - uses: actions/checkout@v4
       - uses: aws-actions/configure-aws-credentials@v4
