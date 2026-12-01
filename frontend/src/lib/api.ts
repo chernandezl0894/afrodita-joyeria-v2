@@ -1,4 +1,4 @@
-import type { ApiItem, ApiList, Brand, Category, Product } from './types';
+import type { ApiItem, ApiList, Brand, Category, Order, Product } from './types';
 
 function baseUrl(): string {
 	return (process.env.API_BASE_URL ?? 'http://localhost:8080').replace(/\/$/, '');
@@ -66,4 +66,8 @@ export async function listCategories(): Promise<ApiList<Category>> {
 
 export async function listBrands(): Promise<ApiList<Brand>> {
 	return get<ApiList<Brand>>('/v1/brands');
+}
+
+export async function getOrder(token: string): Promise<ApiItem<Order>> {
+	return get<ApiItem<Order>>(`/v1/orders/${encodeURIComponent(token)}`);
 }

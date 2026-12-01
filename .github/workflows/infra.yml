@@ -20,6 +20,9 @@ concurrency:
 
 env:
   APP_ENV: dev
+  # Set CULQI_FAKE=false and CULQI_PUBLIC_KEY to enable real payments.
+  CULQI_FAKE: ${{ vars.CULQI_FAKE || 'true' }}
+  CULQI_PUBLIC_KEY: ${{ vars.CULQI_PUBLIC_KEY }}
 
 jobs:
   synth:

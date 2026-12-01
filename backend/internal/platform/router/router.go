@@ -15,10 +15,16 @@ import (
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/catalog"
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/checkout"
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/orders"
+	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/shipping"
 )
 
 // New builds the HTTP router for the public API and the admin panel.
-func New(catalogService *catalog.Service, adminService *admin.Service, checkoutService *checkout.Service) http.Handler {
+func New(
+	catalogService *catalog.Service,
+	adminService *admin.Service,
+	checkoutService *checkout.Service,
+	shippingService *shipping.Service,
+) http.Handler {
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
 	r.Use(middleware.Recoverer)
@@ -40,6 +46,7 @@ func New(catalogService *catalog.Service, adminService *admin.Service, checkoutS
 		r.Get("/categories", listCategories(catalogService))
 		r.Get("/brands", listBrands(catalogService))
 
+		r.Get("/shipping/addresses", listShippingAddresses(shippingService))
 		r.Post("/checkout/prepare", prepareCheckout(checkoutService))
 		r.Post("/checkout/confirm", confirmCheckout(checkoutService))
 		r.Get("/orders/{token}", getOrderByToken(checkoutService))
@@ -196,6 +203,24 @@ func listBrands(service *catalog.Service) http.HandlerFunc {
 			return
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"data": brands})
+	}
+}
+
+func listShippingAddresses(service *shipping.Service) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if service == nil {
+			writeError(w, http.StatusServiceUnavailable, "shipping_unavailable", "Envíos no disponibles")
+			return
+		}
+
+		countries, err := service.Addresses(r.Context())
+		if err != nil {
+			writeError(w, http.StatusBadGateway, "shipping_unavailable", "No se pudo cargar las zonas de envío")
+			return
+		}
+
+		w.Header().Set("Cache-Control", "public, max-age=3600")
+		writeJSON(w, http.StatusOK, map[string]any{"data": countries})
 	}
 }
 

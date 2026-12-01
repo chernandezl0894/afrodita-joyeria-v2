@@ -238,6 +238,12 @@ func (c *Client) CancelOrder(ctx context.Context, externalOrderID string, payloa
 	return c.postJSON[RemoteOrder](ctx, path, payload)
 }
 
+// GetAddresses returns the country/department/province/district tree used at checkout.
+func (c *Client) GetAddresses(ctx context.Context) ([]AddressCountry, error) {
+	countries, _, err := c.fetchPage[AddressCountry](ctx, "addresses", fetchOptions{})
+	return countries, err
+}
+
 // GetProvince returns a province with its shipping price.
 func (c *Client) GetProvince(ctx context.Context, provinceID int64) (Province, error) {
 	provinces, _, err := c.fetchPage[Province](ctx, "provinces", fetchOptions{perPage: 200})

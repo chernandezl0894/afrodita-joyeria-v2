@@ -168,6 +168,48 @@ type Province struct {
 	UpdatedAt     string `json:"updated_at"`
 }
 
+// AddressCountry is the root of the shipping address tree returned by the main store.
+type AddressCountry struct {
+	ID          int64               `json:"id"`
+	Name        string              `json:"name"`
+	ISOCode2    string              `json:"iso_code_2"`
+	ISOCode3    string              `json:"iso_code_3"`
+	IsActive    bool                `json:"is_active"`
+	Departments []AddressDepartment `json:"departments"`
+	UpdatedAt   string              `json:"updated_at"`
+}
+
+type AddressDepartment struct {
+	ID         int64             `json:"id"`
+	CountryID  int64             `json:"country_id"`
+	Name       string            `json:"name"`
+	UbigeoCode string            `json:"ubigeo_code"`
+	Provinces  []AddressProvince `json:"provinces"`
+	UpdatedAt  string            `json:"updated_at"`
+}
+
+type AddressProvince struct {
+	ID            int64             `json:"id"`
+	DepartmentID  int64             `json:"department_id"`
+	Name          string            `json:"name"`
+	UbigeoCode    string            `json:"ubigeo_code"`
+	ShippingPrice string            `json:"shipping_price"`
+	IsActive      bool              `json:"is_active"`
+	Districts     []AddressDistrict `json:"districts"`
+	UpdatedAt     string            `json:"updated_at"`
+}
+
+type AddressDistrict struct {
+	ID                 int64  `json:"id"`
+	ProvinceID         int64  `json:"province_id"`
+	Name               string `json:"name"`
+	UbigeoCode         string `json:"ubigeo_code"`
+	ShippingPrice      string `json:"shipping_price"`
+	HasDeliveryExpress bool   `json:"has_delivery_express"`
+	IsActive           bool   `json:"is_active"`
+	UpdatedAt          string `json:"updated_at"`
+}
+
 type RemoteOrder struct {
 	ID            int64   `json:"id"`
 	CustomerID    *int64  `json:"customer_id"`

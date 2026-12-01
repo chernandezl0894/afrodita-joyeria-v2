@@ -25,6 +25,7 @@ import (
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/platform/config"
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/platform/lambdahttp"
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/platform/router"
+	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/shipping"
 )
 
 func main() {
@@ -59,7 +60,8 @@ func main() {
 	store := mainstore.New(cfg.MainStoreBaseURL, mainStoreToken)
 	culqi := payments.NewCulqi(cfg.CulqiBaseURL, culqiSecret, cfg.CulqiFake)
 	checkoutService := checkout.NewService(store, catalogService, ordersRepo, culqi, logger)
-	handler := router.New(catalogService, adminService, checkoutService)
+	shippingService := shipping.NewService(store)
+	handler := router.New(catalogService, adminService, checkoutService, shippingService)
 
 	if os.Getenv("AWS_LAMBDA_FUNCTION_NAME") != "" {
 		logger.Info("starting in lambda mode", "env", cfg.Env)

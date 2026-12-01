@@ -39,6 +39,7 @@ func NewWebStack(scope constructs.Construct, id string, props *WebStackProps) aw
 		}),
 		Environment: &map[string]*string{
 			"API_BASE_URL":            props.ApiURL,
+			"PUBLIC_API_BASE_URL":     props.ApiURL,
 			"PUBLIC_SITE_URL":         jsii.String(props.SiteURL),
 			"COGNITO_DOMAIN":          jsii.String(props.CognitoDomain),
 			"COGNITO_CLIENT_ID":       props.CognitoClientID,

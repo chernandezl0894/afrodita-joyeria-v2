@@ -1,12 +1,18 @@
 <script lang="ts">
 	import '../app.css';
+	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import favicon from '$lib/assets/favicon.svg';
+	import { cart } from '$lib/cart.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { children, data }: LayoutProps = $props();
 
 	const isAdmin = $derived(page.url.pathname.startsWith('/admin'));
+
+	onMount(() => {
+		cart.init();
+	});
 </script>
 
 <svelte:head>
@@ -16,22 +22,133 @@
 {#if isAdmin}
 	{@render children()}
 {:else}
-	<div class="flex min-h-screen flex-col bg-white text-neutral-900">
-		<header class="border-b border-neutral-200">
-			<div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-				<a href="/" class="text-lg font-semibold tracking-tight">Afrodita Joyería</a>
-				<nav class="hidden items-center gap-5 text-sm text-neutral-600 md:flex">
+	<a
+		class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-surface-inverse focus:px-4 focus:py-3 focus:text-small focus:text-ink-inverse-strong"
+		href="#contenido"
+	>
+		Saltar al contenido
+	</a>
+
+	<div class="flex min-h-screen flex-col bg-surface-base text-ink-strong">
+		<header class="sticky top-0 z-40 border-b border-line-weak bg-surface-base">
+			<div class="mx-auto flex max-w-6xl items-center gap-6 px-4 py-4 sm:px-6">
+				<a class="flex flex-col" href="/" aria-label="Afrodita Joyería, ir al inicio">
+					<span class="text-h4 font-semibold tracking-tight">Afrodita</span>
+					<span class="text-eyebrow uppercase text-ink-weak">Joyería fina</span>
+				</a>
+
+				<nav class="hidden items-center gap-6 md:flex" aria-label="Categorías">
 					{#each data.categories as category (category.id)}
-						<a class="hover:text-neutral-900" href={`/categoria/${category.slug}`}>{category.name}</a>
+						<a
+							class="text-small underline-offset-4 transition hover:text-ink-strong hover:underline {page
+								.url.pathname === `/categoria/${category.slug}`
+								? 'font-semibold text-ink-strong'
+								: 'text-ink-weak'}"
+							href={`/categoria/${category.slug}`}
+							aria-current={page.url.pathname === `/categoria/${category.slug}`
+								? 'page'
+								: undefined}
+						>
+							{category.name}
+						</a>
 					{/each}
 				</nav>
+
+				<a
+					class="relative ml-auto inline-flex min-h-12 items-center gap-2 rounded-lg px-3 text-small font-semibold text-ink-strong transition hover:bg-fill-hover"
+					href="/carrito"
+					aria-label={cart.count > 0 ? `Carrito, ${cart.count} artículos` : 'Carrito'}
+				>
+					<svg
+						aria-hidden="true"
+						class="h-5 w-5"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					>
+						<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+						<path d="M3 6h18" />
+						<path d="M16 10a4 4 0 0 1-8 0" />
+					</svg>
+					<span class="hidden sm:inline">Carrito</span>
+					{#if cart.ready && cart.count > 0}
+						<span
+							class="absolute -right-1 -top-1 inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-fill-brand px-1 text-tiny font-semibold text-ink-inverse-strong"
+						>
+							{cart.count}
+						</span>
+					{/if}
+				</a>
 			</div>
+
+			{#if data.categories.length > 0}
+				<nav
+					class="flex gap-5 overflow-x-auto border-t border-line-weak px-4 py-3 md:hidden"
+					aria-label="Categorías"
+				>
+					{#each data.categories as category (category.id)}
+						<a
+							class="whitespace-nowrap text-small text-ink-weak"
+							href={`/categoria/${category.slug}`}
+						>
+							{category.name}
+						</a>
+					{/each}
+				</nav>
+			{/if}
 		</header>
 
-		<div class="flex-1">{@render children()}</div>
+		<div id="contenido" class="flex-1">{@render children()}</div>
 
-		<footer class="mt-16 border-t border-neutral-200 py-8 text-center text-xs text-neutral-500">
-			<p>© {new Date().getFullYear()} Afrodita Joyería · Joyería fina en Perú</p>
+		<footer class="mt-20 border-t border-line-weak bg-surface-alternate">
+			<div class="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-3">
+				<div>
+					<p class="text-h4 font-semibold">Afrodita</p>
+					<p class="mt-2 max-w-xs text-small text-ink-weak">
+						Joyería fina en plata 925 y oro. Piezas hechas para acompañarte todos los días.
+					</p>
+				</div>
+				<div>
+					<p class="text-small font-semibold">Comprar</p>
+					<ul class="mt-3 space-y-2 text-small text-ink-weak">
+						{#each data.categories.slice(0, 5) as category (category.id)}
+							<li>
+								<a
+									class="underline-offset-4 hover:text-ink-strong hover:underline"
+									href={`/categoria/${category.slug}`}
+								>
+									{category.name}
+								</a>
+							</li>
+						{/each}
+					</ul>
+				</div>
+				<div>
+					<p class="text-small font-semibold">Ayuda</p>
+					<ul class="mt-3 space-y-2 text-small text-ink-weak">
+						<li>
+							<a
+								class="underline-offset-4 hover:text-ink-strong hover:underline"
+								href="https://wa.me/51970866290"
+								target="_blank"
+								rel="noopener"
+							>
+								Escríbenos por WhatsApp
+							</a>
+						</li>
+						<li>Envíos a todo el Perú</li>
+						<li>Pagos seguros con Culqi</li>
+					</ul>
+				</div>
+			</div>
+			<div class="border-t border-line-weak">
+				<p class="mx-auto max-w-6xl px-4 py-6 text-tiny text-ink-weak sm:px-6">
+					© {new Date().getFullYear()} Afrodita Joyería. Todos los derechos reservados.
+				</p>
+			</div>
 		</footer>
 	</div>
 {/if}

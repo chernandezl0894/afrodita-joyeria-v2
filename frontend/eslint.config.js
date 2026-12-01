@@ -19,6 +19,13 @@ export default ts.config(
 		}
 	},
 	{
+		files: ['**/*.svelte.ts'],
+		languageOptions: {
+			parser: ts.parser
+		},
+		plugins: { '@typescript-eslint': ts.plugin }
+	},
+	{
 		rules: {
 			// We intentionally use plain hrefs at the site root.
 			'svelte/no-navigation-without-resolve': 'off'

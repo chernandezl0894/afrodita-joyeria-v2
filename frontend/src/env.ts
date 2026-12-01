@@ -1,0 +1,16 @@
+import { defineEnvVars } from '@sveltejs/kit/env';
+
+export const variables = defineEnvVars({
+	PUBLIC_API_BASE_URL: {
+		public: true,
+		static: false,
+		description: 'Base URL of the public HTTP API used by the browser checkout.',
+		schema: (value) => value?.trim() || 'http://localhost:8080'
+	},
+	PUBLIC_CULQI_PUBLIC_KEY: {
+		public: true,
+		static: false,
+		description: 'Culqi public key. Leave empty to use the development fake payment mode.',
+		schema: (value) => value?.trim() ?? ''
+	}
+});

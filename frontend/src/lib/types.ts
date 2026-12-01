@@ -71,3 +71,65 @@ export type ApiList<T> = {
 };
 
 export type ApiItem<T> = { data: T };
+
+export type OrderStatus =
+	| 'pending_payment'
+	| 'reserved'
+	| 'paid'
+	| 'synced'
+	| 'payment_failed'
+	| 'sync_failed'
+	| 'cancelled';
+
+export type OrderCustomer = {
+	email: string;
+	firstName?: string;
+	lastName?: string;
+	phone?: string;
+	docType?: string;
+	docNumber?: string;
+	observation?: string;
+};
+
+export type OrderShipping = {
+	countryId: number;
+	departmentId: number;
+	provinceId: number;
+	districtId: number;
+	departmentName?: string;
+	provinceName?: string;
+	districtName?: string;
+	addressLine: string;
+	reference?: string;
+	method?: string;
+	cost: number;
+};
+
+export type OrderItem = {
+	variantId: number;
+	sku: string;
+	name: string;
+	image?: string;
+	quantity: number;
+	unitPrice: number;
+	lineTotal: number;
+};
+
+export type Order = {
+	id: string;
+	publicToken: string;
+	status: OrderStatus;
+	paymentStatus: string;
+	currency: string;
+	subtotal: number;
+	shippingTotal: number;
+	discountTotal: number;
+	grandTotal: number;
+	customer: OrderCustomer;
+	shipping: OrderShipping;
+	items: OrderItem[];
+	mainStoreOrderId?: string;
+	culqiChargeId?: string;
+	createdAt: string;
+	updatedAt: string;
+};

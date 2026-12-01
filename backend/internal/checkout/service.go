@@ -281,7 +281,7 @@ func (s *Service) Confirm(ctx context.Context, input ConfirmInput) (Confirmation
 			Phone:       order.Customer.Phone,
 			DocType:     order.Customer.DocType,
 			DocNumber:   order.Customer.DocNumber,
-			Observation: order.Customer.Observation,
+			Observation: shippingObservation(order),
 		},
 		Items: orderItemRequests(order),
 	})
@@ -347,6 +347,50 @@ func (s *Service) Confirm(ctx context.Context, input ConfirmInput) (Confirmation
 	_ = s.repo.Update(ctx, order)
 
 	return confirmation(order), nil
+}
+
+// shippingObservation builds a readable address for the main store order,
+// which only accepts free-form customer observations.
+func shippingObservation(order orders.Order) string {
+	parts := make([]string, 0, 4)
+	location := make([]string, 0, 3)
+	for _, name := range []string{
+		order.Shipping.DistrictName,
+		order.Shipping.ProvinceName,
+		order.Shipping.DepartmentName,
+	} {
+		if name = strings.TrimSpace(name); name != "" {
+			location = append(location, name)
+		}
+	}
+	if len(location) > 0 {
+		parts = append(parts, strings.Join(location, ", "))
+	}
+	if address := strings.TrimSpace(order.Shipping.AddressLine); address != "" {
+		parts = append(parts, address)
+	}
+	if reference := strings.TrimSpace(order.Shipping.Reference); reference != "" {
+		parts = append(parts, "Ref: "+reference)
+	}
+
+	summary := strings.Join(parts, " · ")
+	observation := strings.TrimSpace(order.Customer.Observation)
+	switch {
+	case summary != "" && observation != "":
+		observation = "Envío: " + summary + ". " + observation
+	case summary != "":
+		observation = "Envío: " + summary
+	}
+
+	return truncateRunes(observation, 300)
+}
+
+func truncateRunes(value string, limit int) string {
+	runes := []rune(value)
+	if len(runes) <= limit {
+		return value
+	}
+	return string(runes[:limit])
 }
 
 func confirmation(order orders.Order) Confirmation {

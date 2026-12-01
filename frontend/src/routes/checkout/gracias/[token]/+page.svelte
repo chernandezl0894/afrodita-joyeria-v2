@@ -1,0 +1,147 @@
+<script lang="ts">
+	import Button from '$lib/components/Button.svelte';
+	import { formatPrice } from '$lib/format';
+	import { shippingAddressLabel } from '$lib/shipping';
+	import type { OrderStatus } from '$lib/types';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+
+	const order = $derived(data.order);
+	const createdAt = $derived(
+		new Intl.DateTimeFormat('es-PE', {
+			dateStyle: 'long',
+			timeZone: 'America/Lima'
+		}).format(new Date(order.createdAt))
+	);
+	const address = $derived(shippingAddressLabel(order));
+
+	const statusCopy: Record<
+		OrderStatus,
+		{ label: string; tone: 'success' | 'warning' | 'error' | 'information' }
+	> = {
+		synced: { label: 'Pago confirmado', tone: 'success' },
+		paid: { label: 'Pago confirmado', tone: 'success' },
+		reserved: { label: 'Reservando stock', tone: 'information' },
+		pending_payment: { label: 'Pago pendiente', tone: 'warning' },
+		sync_failed: { label: 'Pago recibido, confirmación pendiente', tone: 'information' },
+		payment_failed: { label: 'Pago no completado', tone: 'error' },
+		cancelled: { label: 'Pedido cancelado', tone: 'error' }
+	};
+	const status = $derived(statusCopy[order.status] ?? statusCopy.pending_payment);
+
+	const toneClasses = {
+		success: 'border-line-success-strong/30 bg-fill-success-weak text-ink-success',
+		warning: 'border-line-warning-strong/30 bg-fill-warning-weak text-ink-warning',
+		error: 'border-line-error-strong/30 bg-fill-error-weak text-ink-error',
+		information: 'border-line-information-strong/30 bg-fill-information-weak text-ink-information'
+	};
+</script>
+
+<svelte:head>
+	<title>Gracias por tu compra | Afrodita Joyería</title>
+	<meta name="robots" content="noindex" />
+</svelte:head>
+
+<main class="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
+	<div class="text-center">
+		<span
+			class="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full border border-line-success-strong/30 bg-fill-success-weak text-ink-success"
+			aria-hidden="true"
+		>
+			<svg
+				class="h-7 w-7"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+			>
+				<path d="m5 12 5 5L20 7" />
+			</svg>
+		</span>
+		<h1 class="mt-5 text-h1 font-semibold text-ink-strong">¡Gracias por tu compra!</h1>
+		<p class="mx-auto mt-3 max-w-lg text-body text-ink-weak">
+			Recibimos tu pedido. Te enviamos la confirmación a
+			<span class="font-semibold text-ink-strong">{order.customer.email}</span>.
+		</p>
+		<span
+			class="mt-5 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-tiny font-semibold {toneClasses[
+				status.tone
+			]}"
+		>
+			{status.label}
+		</span>
+	</div>
+
+	<section class="mt-10 rounded-card border border-line-weak bg-surface-raised shadow-raised">
+		<div
+			class="flex flex-col gap-2 border-b border-line-weak p-5 sm:flex-row sm:items-center sm:justify-between"
+		>
+			<div>
+				<p class="text-tiny uppercase tracking-[2px] text-ink-weak">Pedido</p>
+				<p class="mt-1 text-small font-semibold text-ink-strong">{order.id}</p>
+			</div>
+			<p class="text-tiny text-ink-weak">{createdAt}</p>
+		</div>
+
+		<ul class="divide-y divide-line-weak p-5">
+			{#each order.items as item (item.variantId)}
+				<li class="flex gap-4 py-4 first:pt-0 last:pb-0">
+					<div class="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-surface-sunken">
+						{#if item.image}
+							<img src={item.image} alt="" loading="lazy" class="h-full w-full object-cover" />
+						{/if}
+					</div>
+					<div class="min-w-0 flex-1">
+						<p class="text-small font-semibold text-ink-strong">{item.name}</p>
+						<p class="mt-1 text-tiny text-ink-weak">
+							Cantidad {item.quantity} · {formatPrice(item.unitPrice)}
+						</p>
+					</div>
+					<p class="text-small font-semibold text-ink-strong">{formatPrice(item.lineTotal)}</p>
+				</li>
+			{/each}
+		</ul>
+
+		<dl class="space-y-2 border-t border-line-weak p-5 text-small">
+			<div class="flex justify-between gap-4">
+				<dt class="text-ink-weak">Subtotal</dt>
+				<dd class="text-ink-strong">{formatPrice(order.subtotal)}</dd>
+			</div>
+			<div class="flex justify-between gap-4">
+				<dt class="text-ink-weak">Envío</dt>
+				<dd class="text-ink-strong">{formatPrice(order.shippingTotal)}</dd>
+			</div>
+			{#if order.discountTotal > 0}
+				<div class="flex justify-between gap-4">
+					<dt class="text-ink-weak">Descuento</dt>
+					<dd class="text-ink-success">-{formatPrice(order.discountTotal)}</dd>
+				</div>
+			{/if}
+			<div class="flex justify-between gap-4 border-t border-line-weak pt-3">
+				<dt class="font-semibold text-ink-strong">Total</dt>
+				<dd class="text-h4 font-semibold text-ink-strong">{formatPrice(order.grandTotal)}</dd>
+			</div>
+		</dl>
+	</section>
+
+	<section class="mt-6 rounded-card border border-line-weak bg-surface-alternate p-5">
+		<h2 class="text-small font-semibold text-ink-strong">Envío</h2>
+		<p class="mt-2 text-small text-ink-weak">{address || 'Dirección por confirmar'}</p>
+		{#if order.customer.firstName || order.customer.lastName}
+			<p class="mt-1 text-small text-ink-weak">
+				{[order.customer.firstName, order.customer.lastName].filter(Boolean).join(' ')}
+			</p>
+		{/if}
+		{#if order.customer.phone}
+			<p class="mt-1 text-small text-ink-weak">Teléfono: {order.customer.phone}</p>
+		{/if}
+	</section>
+
+	<div class="mt-8 flex flex-col gap-3 sm:flex-row">
+		<Button href="/">Seguir comprando</Button>
+		<Button href="https://wa.me/51970866290" variant="secondary">Consultar por WhatsApp</Button>
+	</div>
+</main>

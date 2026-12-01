@@ -40,14 +40,17 @@ type Customer struct {
 }
 
 type Shipping struct {
-	CountryID    int64  `json:"countryId"`
-	DepartmentID int64  `json:"departmentId"`
-	ProvinceID   int64  `json:"provinceId"`
-	DistrictID   int64  `json:"districtId"`
-	AddressLine  string `json:"addressLine"`
-	Reference    string `json:"reference,omitempty"`
-	Method       string `json:"method,omitempty"`
-	Cost         int64  `json:"cost"`
+	CountryID      int64  `json:"countryId"`
+	DepartmentID   int64  `json:"departmentId"`
+	ProvinceID     int64  `json:"provinceId"`
+	DistrictID     int64  `json:"districtId"`
+	DepartmentName string `json:"departmentName,omitempty"`
+	ProvinceName   string `json:"provinceName,omitempty"`
+	DistrictName   string `json:"districtName,omitempty"`
+	AddressLine    string `json:"addressLine"`
+	Reference      string `json:"reference,omitempty"`
+	Method         string `json:"method,omitempty"`
+	Cost           int64  `json:"cost"`
 }
 
 type Order struct {

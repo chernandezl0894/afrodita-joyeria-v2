@@ -84,6 +84,20 @@ func NewApiStack(scope constructs.Construct, id string, props *ApiStackProps) *A
 
 	api := awsapigatewayv2.NewHttpApi(stack, jsii.String("HttpApi"), &awsapigatewayv2.HttpApiProps{
 		ApiName: jsii.String("afrodita-" + props.EnvName + "-api"),
+		CorsPreflight: &awsapigatewayv2.CorsPreflightOptions{
+			AllowOrigins: &[]*string{jsii.String("*")},
+			AllowMethods: &[]awsapigatewayv2.CorsHttpMethod{
+				awsapigatewayv2.CorsHttpMethod_GET,
+				awsapigatewayv2.CorsHttpMethod_POST,
+				awsapigatewayv2.CorsHttpMethod_OPTIONS,
+			},
+			AllowHeaders: &[]*string{
+				jsii.String("Accept"),
+				jsii.String("Content-Type"),
+				jsii.String("Authorization"),
+			},
+			MaxAge: awscdk.Duration_Hours(jsii.Number(1)),
+		},
 	})
 
 	integration := awsapigatewayv2integrations.NewHttpLambdaIntegration(jsii.String("ApiIntegration"), fn, nil)
@@ -120,6 +134,7 @@ func NewApiStack(scope constructs.Construct, id string, props *ApiStackProps) *A
 	addRoute(jsii.String("/v1/sitemap/products"), get, nil)
 	addRoute(jsii.String("/v1/categories"), get, nil)
 	addRoute(jsii.String("/v1/brands"), get, nil)
+	addRoute(jsii.String("/v1/shipping/addresses"), get, nil)
 	addRoute(jsii.String("/v1/checkout/prepare"), post, nil)
 	addRoute(jsii.String("/v1/checkout/confirm"), post, nil)
 	addRoute(jsii.String("/v1/orders/{token}"), get, nil)
