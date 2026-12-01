@@ -82,7 +82,7 @@ func NewAuthStack(scope constructs.Construct, id string, props *AuthStackProps) 
 		},
 	})
 
-	userPool.AddDomain(jsii.String("AdminDomain"), &awscognito.UserPoolDomainOptions{
+	domain := userPool.AddDomain(jsii.String("AdminDomain"), &awscognito.UserPoolDomainOptions{
 		CognitoDomain: &awscognito.CognitoDomainOptions{
 			DomainPrefix: jsii.String(props.DomainPrefix),
 		},
@@ -112,6 +112,9 @@ func NewAuthStack(scope constructs.Construct, id string, props *AuthStackProps) 
 		Value: client.UserPoolClientId(),
 	})
 	awscdk.NewCfnOutput(stack, jsii.String("CognitoDomain"), &awscdk.CfnOutputProps{
+		Value: domain.DomainName(),
+	})
+	awscdk.NewCfnOutput(stack, jsii.String("CognitoHostedDomain"), &awscdk.CfnOutputProps{
 		Value: jsii.String(hostedDomain),
 	})
 	awscdk.NewCfnOutput(stack, jsii.String("AdminEmail"), &awscdk.CfnOutputProps{
