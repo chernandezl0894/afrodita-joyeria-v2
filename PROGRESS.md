@@ -4,14 +4,14 @@
 
 ## Estado actual
 
-- **Hito:** F — Checkout (en progreso)
-- **Último paso completado:** Endpoints de `ec-shop.store` desplegados; backend de checkout en la nueva tienda (`prepare`/`confirm`, órdenes en DynamoDB, Culqi fake, compensación); `prepare` y consulta de orden verificados en AWS; corregido el precio actual vs tachado.
-- **Próximo paso:** Frontend de checkout (carrito, formulario, pago y thank-you), Culqi JS real, SQS/DLQ y limpieza de órdenes abandonadas.
+- **Hito:** F — Checkout (UI lista; pago real pendiente)
+- **Último paso completado:** Storefront con diseño Practical UI (tokens en `app.css`), carrito persistente, selección de color/talla, checkout con zonas de envío y resumen, integración de Culqi JS (modo prueba), thank-you con detalle del pedido. Endpoint público `GET /v1/shipping/addresses` con caché y CORS en API Gateway.
+- **Próximo paso:** Activar Culqi real (`CULQI_FAKE=false` + `CULQI_PUBLIC_KEY`), probar un pago real, luego SQS/DLQ y limpieza de órdenes pendientes.
 - **Bloqueos:** ninguno.
 
 ---
 
-## Hito F — Checkout (en progreso)
+## Hito F — Checkout (UI lista; pago real pendiente)
 
 - [x] `ec-shop.store`: inventario batch + confirmación de pago (probado y desplegado por el usuario)
 - [x] Cliente `mainstore`: inventario batch, crear orden, confirmar pago, cancelar, provincia/envío
@@ -19,12 +19,15 @@
 - [x] `POST /v1/checkout/prepare`
 - [x] `POST /v1/checkout/confirm` (reserva → cobro → confirmación, con compensación)
 - [x] `GET /v1/orders/{token}`
+- [x] `GET /v1/shipping/addresses` (árbol de departamentos/provincias/distritos con caché)
+- [x] CORS en API Gateway para el checkout del navegador
 - [x] Culqi en modo **fake** para desarrollo
 - [x] Corregido precio actual (`price`) vs tachado (`sale_price`) en el storefront
-- [x] Tests unitarios del checkout
+- [x] Tests unitarios del checkout y del carrito
 - [x] `prepare` + consulta de orden verificados en AWS
-- [ ] Frontend: carrito, checkout y thank-you
-- [ ] Culqi JS real + secreto en SSM
+- [x] Frontend: carrito persistente, selección de variantes, checkout y thank-you
+- [x] Integración de Culqi JS (modo prueba sin cobro)
+- [ ] Culqi real + secreto en SSM
 - [ ] SQS + DLQ + confirm Lambda asíncrono
 - [ ] Limpieza de órdenes `pending_payment` abandonadas
 

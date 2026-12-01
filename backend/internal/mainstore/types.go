@@ -3,6 +3,8 @@ package mainstore
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
+	"strings"
 	"time"
 )
 
@@ -26,6 +28,21 @@ func (m PageMeta) SyncedAtUTC() time.Time {
 type page[T any] struct {
 	Data []T      `json:"data"`
 	Meta PageMeta `json:"meta"`
+}
+
+// FlexBool accepts the booleans and 0/1 integers returned by the main store.
+type FlexBool bool
+
+func (b *FlexBool) UnmarshalJSON(data []byte) error {
+	switch strings.TrimSpace(string(data)) {
+	case "true", "1":
+		*b = true
+	case "false", "0", "null":
+		*b = false
+	default:
+		return fmt.Errorf("mainstore: invalid boolean %s", data)
+	}
+	return nil
 }
 
 type ImageSizes map[string]string
@@ -159,13 +176,13 @@ type InventoryBatch struct {
 }
 
 type Province struct {
-	ID            int64  `json:"id"`
-	DepartmentID  int64  `json:"department_id"`
-	Name          string `json:"name"`
-	UbigeoCode    string `json:"ubigeo_code"`
-	ShippingPrice string `json:"shipping_price"`
-	IsActive      bool   `json:"is_active"`
-	UpdatedAt     string `json:"updated_at"`
+	ID            int64    `json:"id"`
+	DepartmentID  int64    `json:"department_id"`
+	Name          string   `json:"name"`
+	UbigeoCode    string   `json:"ubigeo_code"`
+	ShippingPrice string   `json:"shipping_price"`
+	IsActive      FlexBool `json:"is_active"`
+	UpdatedAt     string   `json:"updated_at"`
 }
 
 // AddressCountry is the root of the shipping address tree returned by the main store.
@@ -174,7 +191,7 @@ type AddressCountry struct {
 	Name        string              `json:"name"`
 	ISOCode2    string              `json:"iso_code_2"`
 	ISOCode3    string              `json:"iso_code_3"`
-	IsActive    bool                `json:"is_active"`
+	IsActive    FlexBool            `json:"is_active"`
 	Departments []AddressDepartment `json:"departments"`
 	UpdatedAt   string              `json:"updated_at"`
 }
@@ -194,20 +211,20 @@ type AddressProvince struct {
 	Name          string            `json:"name"`
 	UbigeoCode    string            `json:"ubigeo_code"`
 	ShippingPrice string            `json:"shipping_price"`
-	IsActive      bool              `json:"is_active"`
+	IsActive      FlexBool          `json:"is_active"`
 	Districts     []AddressDistrict `json:"districts"`
 	UpdatedAt     string            `json:"updated_at"`
 }
 
 type AddressDistrict struct {
-	ID                 int64  `json:"id"`
-	ProvinceID         int64  `json:"province_id"`
-	Name               string `json:"name"`
-	UbigeoCode         string `json:"ubigeo_code"`
-	ShippingPrice      string `json:"shipping_price"`
-	HasDeliveryExpress bool   `json:"has_delivery_express"`
-	IsActive           bool   `json:"is_active"`
-	UpdatedAt          string `json:"updated_at"`
+	ID                 int64    `json:"id"`
+	ProvinceID         int64    `json:"province_id"`
+	Name               string   `json:"name"`
+	UbigeoCode         string   `json:"ubigeo_code"`
+	ShippingPrice      string   `json:"shipping_price"`
+	HasDeliveryExpress FlexBool `json:"has_delivery_express"`
+	IsActive           FlexBool `json:"is_active"`
+	UpdatedAt          string   `json:"updated_at"`
 }
 
 type RemoteOrder struct {

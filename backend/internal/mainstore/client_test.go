@@ -90,3 +90,61 @@ func TestFetchBrandsMapsErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestGetAddressesAcceptsIntegerBooleans(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{
+			"data": [{
+				"id": 1,
+				"name": "Perú",
+				"iso_code_2": "PE",
+				"iso_code_3": "PER",
+				"is_active": 1,
+				"departments": [{
+					"id": 26,
+					"country_id": 1,
+					"name": "Amazonas",
+					"ubigeo_code": "01",
+					"provinces": [{
+						"id": 2,
+						"department_id": 26,
+						"name": "Bagua",
+						"ubigeo_code": "0102",
+						"shipping_price": "20.00",
+						"is_active": 1,
+						"districts": [{
+							"id": 3,
+							"province_id": 2,
+							"name": "Aramango",
+							"ubigeo_code": "010202",
+							"shipping_price": "20.00",
+							"has_delivery_express": 0,
+							"is_active": true
+						}]
+					}],
+					"updated_at": "2026-01-01T00:00:00Z"
+				}],
+				"updated_at": "2026-01-01T00:00:00Z"
+			}],
+			"meta": {"countries_count": 1, "synced_at": "2026-01-01T00:00:00Z"}
+		}`))
+	}))
+	defer server.Close()
+
+	client := New(server.URL, "token")
+	countries, err := client.GetAddresses(context.Background())
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(countries) != 1 || !bool(countries[0].IsActive) {
+		t.Fatalf("unexpected countries: %+v", countries)
+	}
+	province := countries[0].Departments[0].Provinces[0]
+	if !bool(province.IsActive) || len(province.Districts) != 1 {
+		t.Fatalf("unexpected province: %+v", province)
+	}
+	if bool(province.Districts[0].HasDeliveryExpress) {
+		t.Fatal("expected has_delivery_express to be false")
+	}
+}
