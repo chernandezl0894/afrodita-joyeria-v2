@@ -1,5 +1,7 @@
 # 00 — Contexto y objetivos
 
+> **Estado 2026-12-01:** la v2 está desplegada en AWS y la UI del storefront está completa. El dominio comercial sigue en el stack anterior hasta el cutover. Ver `PROGRESS.md`, `README.md` y `docs/18-ui-storefront.md`.
+
 ## 1. Situación actual
 
 Afrodita Joyería es una marca pequeña que vende joyería en Perú. Hoy tiene dos sistemas:

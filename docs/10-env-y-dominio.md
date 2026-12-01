@@ -355,12 +355,20 @@ aws cognito-idp admin-add-user-to-group \
 
 1. Desplegar el stack `Cicd` con credenciales de administrador.
 2. Copiar el ARN del rol.
-3. GitHub → Settings → Variables:
-   - `AWS_DEPLOY_ROLE_ARN`
-   - `DEV_SITE_URL`
-   - `PROD_SITE_URL`
-4. Verificar que el workflow de deploy asume el rol sin secretos.
-5. Revisar la trust policy (repositorio y rama).
+3. GitHub → Settings → Actions → **Variables**:
+   - `AWS_ROLE_ARN` (ARN del rol OIDC)
+   - `AWS_REGION=us-east-1`
+   - `BUDGET_EMAIL`
+   - `ADMIN_EMAIL`
+   - `COGNITO_DOMAIN_PREFIX`
+   - `CULQI_FAKE`
+   - `CULQI_PUBLIC_KEY`
+   - `CHECKOUT_DRY_RUN`
+4. GitHub → Settings → Actions → **Secrets**:
+   - `SESSION_SECRET` (generar con `openssl rand -hex 32`)
+5. El workflow `infra.yml` inyecta esas variables en el job de deploy. El CDK falla a propósito si faltan `BUDGET_EMAIL`, `ADMIN_EMAIL`, `COGNITO_DOMAIN_PREFIX` o `SESSION_SECRET`.
+6. Verificar que el workflow asume el rol sin access keys estáticas.
+7. Revisar la trust policy (repositorio y rama).
 
 ---
 
@@ -413,9 +421,24 @@ pnpm dev
 - [ ] Registros MX/TXT copiados y verificados.
 - [ ] Certificado ACM emitido.
 - [ ] Parámetros SSM creados (3).
-- [ ] Token y `brand_id` de la tienda principal (pendientes; el usuario los agregará).
-- [ ] Culqi en modo test probado.
+- [x] Token y `brand_id` de la tienda principal configurados.
+- [x] Culqi en modo test probado.
 - [ ] Fathom Site ID configurado (solo al lanzar).
-- [ ] Usuario admin de Cognito creado y en grupo `admin`.
-- [ ] Variables de GitHub configuradas.
-- [ ] Presupuesto AWS con alertas.
+- [x] Usuario admin de Cognito creado y en grupo `admin`.
+- [x] Variables y secretos de GitHub configurados.
+- [x] Presupuesto AWS con alertas.
+
+---
+
+## 14. Estado actual del despliegue (2026-12-01)
+
+- **Preview v2:** `https://de8870zdv2cu4.cloudfront.net`
+- **Dominio comercial:** `https://afrodita-joyeria.com/` sigue apuntando al stack anterior (nginx/Laravel) hasta el cutover; no asumir que el dominio ya sirve la v2.
+- **API:** `https://deqifh3xn5.execute-api.us-east-1.amazonaws.com`
+- **Web stack:** `AfroditaDevWeb`
+- **Checkout:** `CHECKOUT_DRY_RUN=true`; no cobra ni reserva stock.
+- **Variable `CULQI_FAKE`:** `false` en GitHub, pero el dry-run mantiene el checkout sin cobro real.
+- **Sesión admin:** `SESSION_SECRET` se inyecta desde GitHub Actions Secrets y ya fue rotado; no hay fallback en el código.
+- **Configuración de deploy:** `BUDGET_EMAIL`, `ADMIN_EMAIL` y `COGNITO_DOMAIN_PREFIX` viven en GitHub Variables; no en el código.
+- **Historial Git:** los valores antiguos (correo/ID de cuenta y secreto de sesión previo) permanecen en commits históricos. El secreto anterior ya no es válido; una purga total requiere reescritura de historial coordinada.
+- **Documentación de continuidad:** `docs/16-prompt-continuacion.md`, `docs/18-ui-storefront.md` y `PROGRESS.md`.

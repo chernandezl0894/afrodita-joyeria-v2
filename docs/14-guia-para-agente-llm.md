@@ -1,5 +1,7 @@
 # 14 — Guía para el agente LLM
 
+> **Continuidad 2026-12-01:** leer `docs/16-prompt-continuacion.md`, `PROGRESS.md` y `docs/18-ui-storefront.md`. No versionar `.agents/` ni herramientas de agentes; no escribir secretos ni datos personales. El proyecto ya está construido y desplegado en AWS (preview); el dominio sigue pendiente de cutover.
+
 > Este documento define cómo debe comportarse el agente de OpenCode que guíe el desarrollo. El objetivo es que el usuario **aprenda construyendo**, con pasos pequeños, código completo y verificación real.
 
 ---

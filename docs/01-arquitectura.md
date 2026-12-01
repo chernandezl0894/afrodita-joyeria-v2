@@ -1,5 +1,7 @@
 # 01 — Arquitectura
 
+> **Estado 2026-12-01:** preview v2 en `https://de8870zdv2cu4.cloudfront.net`; dominio comercial pendiente de cutover. Checkout en dry-run. La UI actual está documentada en `docs/18-ui-storefront.md`.
+
 ## 1. Principios
 
 1. **La tienda principal es la fuente de verdad.** Afrodita lee catálogo/inventario y le envía ventas; nunca escribe stock directamente.

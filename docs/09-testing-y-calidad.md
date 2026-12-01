@@ -1,5 +1,7 @@
 # 09 — Testing y calidad
 
+> **Estado 2026-12-01:** la suite actual usa Vitest y tests Go; Playwright/E2E y lefthook siguen pendientes. Comandos vigentes en `docs/17-dev-local.md`.
+
 ## 1. Pirámide de pruebas
 
 ```

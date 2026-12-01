@@ -1,5 +1,7 @@
 # 07 — Infraestructura con AWS CDK (Go)
 
+> **Estado 2026-12-01:** el deploy real usa GitHub Variables/Secrets y un guard de configuración. Ver `docs/10-env-y-dominio.md` §11 y `docs/07` §13.
+
 ## 1. Decisiones
 
 - **CDK v2 en Go** para mantener un solo lenguaje con el backend.
@@ -333,7 +335,15 @@ Variables:
 ```bash
 export CDK_DEFAULT_ACCOUNT=<account>
 export CDK_DEFAULT_REGION=us-east-1
+
+# Requeridas para un deploy (no para synth local sin cuenta):
+export BUDGET_EMAIL=<email-de-presupuesto>
+export ADMIN_EMAIL=<email-admin>
+export COGNITO_DOMAIN_PREFIX=<prefijo-cognito>
+export SESSION_SECRET="$(openssl rand -hex 32)"
 ```
+
+En CI esas variables vienen de GitHub Variables/Secrets; el CDK falla si falta alguna al desplegar. Los valores no deben quedar en el código ni en la documentación.
 
 ---
 
@@ -356,3 +366,21 @@ export CDK_DEFAULT_REGION=us-east-1
 - [ ] Alarmas y presupuesto configurados.
 - [ ] Rol OIDC probado desde GitHub Actions.
 - [ ] `dev` desplegado y accesible.
+
+---
+
+## 13. Configuración actual de despliegue (2026-12-01)
+
+- Workflow: `.github/workflows/infra.yml`; el job `infra-deploy` corre en push a `main`.
+- El job `infra-synth` de PR usa placeholders no sensibles y no despliega.
+- Variables de GitHub usadas por el deploy:
+  - `BUDGET_EMAIL`
+  - `ADMIN_EMAIL`
+  - `COGNITO_DOMAIN_PREFIX`
+  - `CULQI_FAKE`, `CULQI_PUBLIC_KEY`, `CHECKOUT_DRY_RUN`
+  - `AWS_ROLE_ARN`, `AWS_REGION`
+- Secreto:
+  - `SESSION_SECRET` (GitHub Actions Secrets), inyectado en el stack Web.
+- El código de `infra/cmd/app/main.go` ya no contiene correo, ID de cuenta ni secreto de sesión; si falta la configuración en un deploy, falla explícitamente.
+- Para rotar el secreto de sesión: `openssl rand -hex 32 | gh secret set SESSION_SECRET` y ejecutar un deploy. Las sesiones admin existentes se invalidan.
+- El dominio comercial sigue en el stack anterior hasta el cutover; el preview v2 es `https://de8870zdv2cu4.cloudfront.net`.

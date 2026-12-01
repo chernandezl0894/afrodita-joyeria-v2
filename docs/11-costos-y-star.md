@@ -8,6 +8,17 @@
 
 ---
 
+## 0. Estado actual (2026-12-01)
+
+- La v2 ya está desplegada en AWS: storefront, API, sync, checkout en dry-run y admin de solo lectura.
+- Preview: `https://de8870zdv2cu4.cloudfront.net`.
+- El dominio `https://afrodita-joyeria.com/` sigue en el stack anterior hasta el cutover; el ahorro real se materializa al retirar el VPS.
+- La UI del storefront está completa (ver `docs/18-ui-storefront.md`) y la seguridad base fue endurecida: `SESSION_SECRET` rotado y fuera del código.
+- La comparativa de esta guía sigue siendo una **proyección** basada en precios y supuestos; aún no hay una factura AWS de varios meses que confirme el ahorro. Usar Cost Explorer después del cutover y registrar los números reales aquí.
+- Presupuesto AWS con alertas activo; no se debe asumir “costo cero” sin revisar el consumo real.
+
+---
+
 ## 1. Línea base actual (Hostinger)
 
 Datos confirmados:

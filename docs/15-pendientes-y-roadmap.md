@@ -1,27 +1,28 @@
 # Pendientes y roadmap
 
-> Actualizado: 2026-12-01. Estado: checkout en modo prueba, dominio pendiente.
+> Actualizado: 2026-12-01. Estado: v2 desplegada en AWS; UI completa; checkout en modo prueba; dominio pendiente de cutover.
 
 ## 1. Estado actual
 
 | Área | Estado |
 |---|---|
 | Catálogo, sync y SEO | ✅ |
-| Storefront SSR, home, categoría y ficha | ✅ |
-| Carrito, checkout y thank-you | ✅ |
-| Culqi JS + SQS + DLQ + worker | ✅ (modo prueba) |
-| Contenido de producto (short, material, talla, cuidados, envío) | ✅ generado y sincronizado |
-| Reseñas globales de tienda | ✅ home y ficha |
+| Storefront SSR y UI (home, categoría, ficha, carrito, checkout, 404) | ✅ |
+| Contenedor, header y footer consistentes | ✅ |
+| Reseñas de tienda (marquee) | ✅ |
 | Reseñas de producto | 🟡 0; falta activar el flujo real |
-| Video YouTube en ficha | ✅ |
+| Checkout, Culqi JS, SQS, DLQ y worker | ✅ en modo prueba |
 | Admin de solo lectura | ✅ |
-| Dominio / cutover | ⏳ |
+| Secretos de despliegue y `SESSION_SECRET` | ✅ movidos a GitHub y rotados |
+| Dominio / cutover | ⏳ el dominio sigue en el stack anterior |
 | Correos transaccionales | ⏳ |
 | WhatsApp / chatbot | ⏳ propuesto |
+| Documentación de continuidad | ✅ README, PROGRESS, docs/16, docs/18 |
 
 URLs actuales:
 
-- Web: `https://de8870zdv2cu4.cloudfront.net`
+- Preview v2: `https://de8870zdv2cu4.cloudfront.net`
+- Tienda actual: `https://afrodita-joyeria.com/` (legacy hasta cutover)
 - API: `https://deqifh3xn5.execute-api.us-east-1.amazonaws.com`
 - Admin: `/admin`
 - Tienda fuente: `https://ec-shop.store`
@@ -32,6 +33,7 @@ Modo actual:
 - `CHECKOUT_DRY_RUN=true`
 - Culqi con llaves de prueba
 - SQS/DLQ desplegados, pero sin mensajes mientras el checkout esté en dry-run
+- `SESSION_SECRET` fuerte en GitHub Actions, sin fallback en el código
 
 ---
 
@@ -62,12 +64,15 @@ Modo actual:
 
 ### 2.3 Seguridad y configuración
 
-- `SESSION_SECRET` de producción.
-- Restringir CORS a los dominios reales (hoy `*`).
-- Revisar IAM de mínimo privilegio.
-- Rotar llaves y secretos.
-- Activar backups/PITR de DynamoDB.
-- Revisar retención de logs.
+- [x] `SESSION_SECRET` fuerte en GitHub Actions y rotado; sin fallback en el código.
+- [x] Correos personales e ID de cuenta fuera de los defaults de infraestructura.
+- [x] Secretos de despliegue en GitHub Variables/Secrets; `.env` fuera de Git.
+- [ ] Restringir CORS a los dominios reales (hoy `*`).
+- [ ] Revisar IAM de mínimo privilegio.
+- [ ] Activar backups/PITR de DynamoDB.
+- [ ] Revisar retención de logs.
+- [ ] Dejar de usar el bypass de required checks; mergear por PR.
+- [ ] Evaluar purga del historial Git (correo/ID de cuenta antiguos; el secreto de sesión ya fue rotado).
 
 ### 2.4 Legal y operación
 

@@ -138,11 +138,14 @@ afrodita-joyeria-v2/
 
 ## Documentación
 
+- [Índice completo de documentación](docs/README.md)
 - [Contexto, objetivos y alcance](docs/00-contexto-y-objetivos.md)
 - [Arquitectura y flujos](docs/01-arquitectura.md)
 - [Decisiones de arquitectura (ADRs)](docs/02-adr.md)
 - [Contratos con la tienda principal](docs/03-contratos-tienda-principal.md)
 - [Costos y narrativa STAR](docs/11-costos-y-star.md)
+- [Estado actual de la UI](docs/18-ui-storefront.md)
+- [Prompt para continuar en otra sesión](docs/16-prompt-continuacion.md)
 - [Desarrollo local](docs/17-dev-local.md)
 - [Runbook de operaciones](docs/13-runbook-operaciones.md)
 - [Estado y pendientes](PROGRESS.md)

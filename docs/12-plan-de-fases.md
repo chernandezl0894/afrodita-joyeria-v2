@@ -4,6 +4,18 @@
 
 ---
 
+## 0. Estado real (2026-12-01)
+
+Este documento es el plan original y sigue siendo útil como referencia. El estado actual ya no es el de Fase 0:
+
+- Fases 0–6: implementadas en lo funcional.
+- Fase 7 (hardening): parcial; secretos rotados, faltan CORS/IAM/PITR/alarmas finas/rate limit.
+- Fase 8 (cutover): pendiente; dominio y pagos reales aún no activados.
+- UI del storefront: completa; ver `docs/18-ui-storefront.md`.
+- No re-ejecutar fases completadas; continuar desde `docs/16-prompt-continuacion.md` y `docs/15-pendientes-y-roadmap.md`.
+
+---
+
 ## 1. Mapa general
 
 | Fase | Nombre | Entregable | Tiempo estimado |

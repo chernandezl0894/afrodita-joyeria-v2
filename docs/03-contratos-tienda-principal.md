@@ -1,5 +1,7 @@
 # 03 — Contratos con la tienda principal (`ec-shop.store`)
 
+> **Estado 2026-12-01:** el inventario batch y la confirmación de pago ya están implementados y los usa el checkout; el token y `brand_id = 6` están configurados en SSM. Este documento se mantiene como contrato de referencia.
+>
 > Este documento describe lo que **ya existe** en la tienda principal, lo que **falta** y los **cambios mínimos** que Afrodita necesita. Se basa en la revisión del código de `~/crissis16/code/ec-shop.store`.
 
 ---
@@ -240,9 +242,9 @@ Ver §2.2.
 
 ## 5. Cambios propuestos en la tienda principal
 
-> **Estado:** los dos endpoints de §5.1 fueron **aprobados por el negocio** el 2026-11-25. Aún **no están implementados** en `ec-shop.store`; se implementarán en la Fase 5. No modificar la tienda principal hasta que el agente lo indique y el usuario lo confirme.
+> **Estado 2026-12-01:** los dos endpoints de §5.1 están implementados y en uso por el checkout de Afrodita. Se mantiene el contrato como referencia; no modificar la tienda principal sin confirmación.
 
-### 5.1 Obligatorios para el flujo recomendado (aprobados, pendientes de implementación)
+### 5.1 Obligatorios para el flujo recomendado (implementados y en uso)
 
 #### A) Consulta batch de inventario
 
@@ -393,8 +395,8 @@ Los fixtures deben basarse en los JSON de este documento. Si la tienda principal
 
 ## 10. Checklist antes de codificar el cliente
 
-- [ ] Token creado con las 3 abilities (**pendiente; el usuario lo agregará**).
-- [ ] `brand_id` de Afrodita confirmado (**pendiente; el usuario lo agregará**).
+- [x] Token creado con las 3 abilities.
+- [x] `brand_id` de Afrodita confirmado (`brand_id = 6`).
 - [ ] Endpoints A y B implementados y desplegados en la tienda principal.
 - [ ] Fixtures de respuesta guardados en `backend/internal/mainstore/testdata/`.
 - [ ] Rate limits y `Retry-After` documentados.

@@ -1,200 +1,159 @@
-# Progreso del proyecto
+# Progreso — Afrodita Joyería v2
 
-> Seguimiento del trabajo. Actualizar al terminar cada hito/fase. El agente debe leer este archivo al inicio de cada sesión.
+> Seguimiento del proyecto. Última actualización: **2026-12-01**. El agente debe leer este archivo, `README.md`, `docs/16-prompt-continuacion.md` y `docs/18-ui-storefront.md` al inicio de cada sesión.
 
 ## Estado actual
 
-- **Hito:** F — Checkout (modo prueba hasta asociar dominio)
-- **Último paso completado:** Contenido de producto generado en `ec-shop.store` y sincronizado; reseñas globales de tienda en home y ficha, separadas de las reseñas de producto; botón de video de YouTube; cache inmutable de assets. Checkout con confirmación de pago asíncrona en SQS + DLQ, worker idempotente y alarmas de cola/DLQ.
-- **Próximo paso:** Asociar el dominio, pasar a modo real, activar reseñas de producto con review requests y subir la concurrencia de Lambda/mover assets a S3.
-- **Bloqueos:** ninguno. Se mantiene `CHECKOUT_DRY_RUN=true` hasta el cutover del dominio.
+- **Fase:** v2 desplegada en AWS; cutover de dominio y pagos reales pendiente.
+- **Último hito:** refresh completo del storefront (home, ficha, checkout, header/footer), endurecimiento de secretos y documentación de continuidad.
+- **Preview AWS:** `https://de8870zdv2cu4.cloudfront.net` (HTTP 200).
+- **Dominio comercial:** `https://afrodita-joyeria.com/` sigue apuntando al stack anterior (nginx/Laravel) hasta el cutover de DNS.
+- **Tienda fuente:** `https://ec-shop.store` — catálogo, stock y pedidos.
+- **Checkout:** implementado, en `CHECKOUT_DRY_RUN=true` con llaves de prueba.
+- **Próximo paso:** cutover de dominio + Culqi live + hardening final.
+- **Bloqueos:** DNS/TLS, pago controlado real y protección de rama (el push directo omite los checks).
 
 ---
 
-## Hito F — Checkout (UI lista; pago real pendiente)
+## Hito G — UI, seguridad y documentación (completado 2026-12-01)
 
-- [x] `ec-shop.store`: inventario batch + confirmación de pago (probado y desplegado por el usuario)
-- [x] Cliente `mainstore`: inventario batch, crear orden, confirmar pago, cancelar, provincia/envío
-- [x] Órdenes locales en DynamoDB (`orders`) con token público
-- [x] `POST /v1/checkout/prepare`
-- [x] `POST /v1/checkout/confirm` (reserva → cobro → confirmación, con compensación)
-- [x] `GET /v1/orders/{token}`
-- [x] `GET /v1/shipping/addresses` (árbol de departamentos/provincias/distritos con caché)
-- [x] CORS en API Gateway para el checkout del navegador
-- [x] Culqi en modo **fake** para desarrollo
-- [x] Corregido precio actual (`price`) vs tachado (`sale_price`) en el storefront
-- [x] Tests unitarios del checkout y del carrito
-- [x] `prepare` + consulta de orden verificados en AWS
-- [x] Frontend: carrito persistente, selección de variantes, checkout y thank-you
-- [x] Flujo carrito → checkout verificado en navegador headless
-- [x] Ficha de producto: reseñas, acordeones de talla/material/cuidados/envío y layout de agotado
-- [x] Integración de Culqi JS
-- [x] Modo dry-run automático con Culqi fake (no reserva stock ni crea pedidos reales)
-- [x] UI alineada al frame _Shop de Practical UI (radios 8px, botones y cards consistentes)
-- [x] Logo y favicon del proyecto antiguo
-- [x] Sombras eliminadas del storefront
-- [x] `CHECKOUT_DRY_RUN=true` activo hasta el cutover del dominio
-- [x] Sync de `short_description`, material, cuidados, talla/ajuste y envío desde la main store
-- [x] Sync de reseñas de tienda y de producto (endpoint + servicio con caché)
-- [x] Reseñas globales en home y ficha; reseñas de producto separadas
-- [x] Botón de video de YouTube en la ficha
-- [x] Cache inmutable de assets en CloudFront (1 año)
-- [ ] Activar reseñas de producto reales con `reviews:send-product-review-requests`
-- [ ] Subir cuota de concurrencia de Lambda o mover assets a S3
-- [ ] Culqi real + secreto en SSM
-- [x] SQS + DLQ + worker de confirmación de pago asíncrono
-- [x] Alarmas de DLQ y antigüedad de cola con SNS
-- [ ] Limpieza de órdenes `pending_payment` abandonadas
+### Storefront
+
+- [x] Contenedor compartido `page-container` (`max-w-6xl`, paddings consistentes) en header, footer, home, categoría, ficha, carrito, checkout, 404 y confirmación.
+- [x] Header responsive: nav en desktop, barra horizontal de categorías con targets de 48px, estado activo y `aria-current`.
+- [x] Footer con landmarks, headings semánticos y separación consistente.
+- [x] Home: hero con mosaico 3×2, colecciones y última selección de 8 productos por categoría en 4×2.
+- [x] Marquee de reseñas en CSS, pausa manual/hover/focus y respeto a `prefers-reduced-motion`.
+- [x] Ficha: galería sincronizada, estados de color/talla, cantidad, feedback de carrito, CTA de agotado, relacionados y modal de video accesible.
+- [x] Checkout: placeholders en español, resumen 1fr + 360px, errores por campo y resumen superior, foco en el primer error, limpieza de errores al corregir.
+- [x] Carrito, categoría, 404 y thank-you alineados al mismo sistema visual.
+- [x] Sin fuentes nuevas ni cambios de identidad; se mantiene Practical UI/Inter y los tokens existentes.
+
+### Seguridad
+
+- [x] Eliminados del código el `SESSION_SECRET` por defecto, correos personales y el prefijo de Cognito con ID de cuenta.
+- [x] `SESSION_SECRET` movido a GitHub Actions Secrets y rotado.
+- [x] `BUDGET_EMAIL`, `ADMIN_EMAIL` y `COGNITO_DOMAIN_PREFIX` movidos a GitHub Variables.
+- [x] Guard en CDK: un deploy sin esas variables falla en vez de usar defaults inseguros.
+- [x] Fallback de sesión en frontend eliminado; el admin exige `SESSION_SECRET` fuerte.
+- [x] `.env` fuera de Git; `.env.example` y docs solo con placeholders.
+- [x] Auditoría del árbol actual: sin claves privadas, tokens reales ni credenciales AWS.
+- [ ] Purga del historial Git de valores antiguos (correo/ID de cuenta; el secreto viejo ya fue rotado). Requiere reescritura coordinada.
+
+### Documentación y despliegue
+
+- [x] README reescrito con narrativa STAR, comparativa VPS/serverless, badges, enlaces y uso.
+- [x] About de GitHub con descripción, homepage y topics.
+- [x] Documentación de continuidad (`docs/16`, `docs/18`, `docs/README.md`).
+- [x] Deploy de seguridad en AWS exitoso; Frontend y Infra en verde.
+- [ ] Cutover de dominio.
 
 ---
 
-## Hito A — Fundaciones + CI/CD (completado)
+## Hito F — Checkout (UI y backend listos; cobro real pendiente)
 
-- [x] Repo GitHub `chernandezl0894/afrodita-joyeria-v2` (público)
-- [x] Backend Go, frontend SvelteKit 3, infra CDK Go
-- [x] CI/CD OIDC con deploy automático a `dev` en cada merge a `main`
-- [x] `main` protegida (`backend-quality`, `frontend-quality`, `infra-synth`)
-
-## Hito B — Web mínima + alertas (completado)
-
-- [x] Stack `Web` inicial y CloudFront
-- [x] Budget $5/mes con alertas SNS (50 %, 80 %, 100 %)
-
-## Hito C — Sync + catálogo (completado)
-
-- [x] Cliente `mainstore` con cursor, `updated_since`, auth y errores
-- [x] Repositorios DynamoDB `catalog` y `sync`
-- [x] Lambda `sync` + EventBridge cada 15 min
-- [x] API: `/v1/products`, `/v1/products/{slug}`, `/v1/categories`, `/v1/brands`, `/v1/sitemap/products`
-- [x] Sync real: 81 productos, 242 variantes, 484 imágenes, inventario
-
-## Hito D — Storefront SSR + SEO (completado)
-
-- [x] SvelteKit `adapter-node` con SSR en Lambda container + CloudFront
-- [x] Home, categoría y producto desde la API
-- [x] SEO: metadatos, canonical, OG, JSON-LD (`Product`, `BreadcrumbList`, `Organization`)
-- [x] `sitemap.xml` y `robots.txt`
-- [ ] Lighthouse ≥ 95 (pendiente de medir)
-
-## Hito E — Admin de solo lectura (completado)
-
-- [x] Cognito User Pool, grupo `admin` y Hosted UI
-- [x] Usuario admin creado vía CDK (invitación por email)
-- [x] Login OIDC + PKCE desde SvelteKit
-- [x] Sesión firmada en cookie httpOnly y guard en `hooks.server.ts`
-- [x] API admin con JWT Authorizer + validación de grupo en Go
-- [x] Dashboard (productos, variantes, órdenes, sync)
-- [x] Inventario (stock por variante, búsqueda)
-- [x] Órdenes (vacío hasta checkout)
-- [x] Sync (estados y ejecuciones recientes)
-- [ ] Cambiar `SESSION_SECRET` de dev por un secreto fuerte en producción
-- [ ] Reintento/forzar sync (acción de escritura, opcional)
+- [x] Inventario batch + confirmación de pago en `ec-shop.store`.
+- [x] Cliente `mainstore`: inventario, crear orden, confirmar, cancelar, provincia/envío.
+- [x] Órdenes locales en DynamoDB con token público.
+- [x] `POST /v1/checkout/prepare`, `POST /v1/checkout/confirm`, `GET /v1/orders/{token}`.
+- [x] `GET /v1/shipping/addresses` con árbol de departamentos/provincias/distritos.
+- [x] CORS en API Gateway para checkout del navegador.
+- [x] Culqi JS + modo fake/dry-run.
+- [x] Flujo carrito → checkout → thank-you verificado en navegador.
+- [x] SQS + DLQ + worker idempotente de confirmación asíncrona.
+- [x] Alarmas de DLQ y antigüedad de cola.
+- [x] UI de checkout actualizada: placeholders, validación accesible, resumen sticky, modo prueba.
+- [ ] Culqi live + SSM secret + `CHECKOUT_DRY_RUN=false`.
+- [ ] Pago controlado real y verificación `paid → synced`.
+- [ ] Limpieza de órdenes `pending_payment` abandonadas.
 
 ---
 
-## Fase 0 — Preparación
+## Hitos anteriores
 
-- [x] Repo, `.editorconfig`, `.gitignore`, `PROGRESS.md`
-- [x] Perfil AWS SSO (`chernandezl`) configurado
-- [x] AWS Budgets ($5/mes) con alertas por email
-- [ ] Inventario DNS actual (A, CNAME, MX, TXT)
-- [ ] Baseline: Lighthouse, costos, deploy, uptime
-- [ ] Evidencias en `docs/evidencias/antes/`
-- [x] Repositorio en GitHub (público)
-- [x] Protección de `main` con checks obligatorios
-- [x] Token y `brand_id` de la tienda principal en SSM
+### Hito A — Fundaciones + CI/CD (completado)
 
-## Fase 1 — Calidad base
+- [x] Repo GitHub público, backend Go, frontend SvelteKit, infra CDK Go.
+- [x] CI/CD OIDC y deploy a `dev` al mergear a `main`.
+- [x] Protección de `main` configurada; **pendiente dejar de usar el bypass** de checks.
 
-### Backend
-- [x] `go mod init`, `cmd/api` con `/health`
-- [x] Configuración + test
-- [x] `gofmt`, `go vet`, `golangci-lint`
-- [x] `Makefile`
+### Hito B — Web mínima + alertas (completado)
 
-### Frontend
-- [x] SvelteKit 3 + TypeScript + Tailwind v4
-- [x] ESLint + Prettier + `svelte-check`
-- [x] Vitest
-- [ ] Playwright
-- [ ] Pre-commit con `lefthook`
+- [x] Stack Web + CloudFront.
+- [x] Budget con alertas SNS.
 
-### CI
-- [x] `backend.yml`, `frontend.yml`, `infra.yml`
-- [x] Checks obligatorios en `main`
+### Hito C — Sync + catálogo (completado)
 
-## Fase 2 — Infraestructura base
+- [x] Cliente mainstore con cursor/auth, DynamoDB catalog/sync, Lambda sync + EventBridge cada 15 min.
+- [x] API de catálogo, sync real (81 productos, 242 variantes, 484 imágenes).
+- [ ] Alarma de sync stale.
 
-- [x] Stack `Data` (DynamoDB)
-- [x] Stack `Auth` (Cognito)
-- [x] Stack `Api` (catálogo + admin JWT)
-- [x] Stack `Web` (SSR Lambda + CloudFront)
-- [x] Stack `Sync` (Lambda + EventBridge)
-- [x] Stack `Cicd` (OIDC)
-- [x] Stack `Budget` (con alertas)
+### Hito D — Storefront SSR + SEO (completado)
 
-## Fase 3 — Catálogo + sync
+- [x] SSR en Lambda + CloudFront, home/categoría/producto.
+- [x] SEO, canonical, Open Graph, JSON-LD, sitemap y robots.
+- [ ] Lighthouse ≥ 95 (pendiente de medir).
 
-- [x] Cliente `mainstore` + tests de contrato
-- [x] Repositorios Dynamo `catalog` y `sync`
-- [x] Lambda `sync`, scheduler cada 15 min
-- [x] Endpoints de catálogo y sync real en `dev`
-- [ ] Alarma de sync stale
+### Hito E — Admin de solo lectura (completado)
 
-## Fase 4 — Storefront
+- [x] Cognito, login OIDC + PKCE, sesión httpOnly, API JWT + grupo admin.
+- [x] Dashboard, inventario, órdenes y sync runs.
+- [x] `SESSION_SECRET` fuerte inyectado desde GitHub Actions.
+- [ ] Reintento/forzar sync (acción de escritura opcional).
 
-- [x] Layout, home, categoría, producto
-- [ ] Carrito
-- [x] SEO, JSON-LD, sitemap, robots
-- [x] Responsive básico
-- [ ] Lighthouse ≥ 95
+---
 
-## Fase 5 — Checkout
+## Fases
 
-- [ ] Endpoints aprobados en `ec-shop.store` (pendientes de implementar)
-- [ ] `POST /checkout/prepare`
-- [ ] Reserva `unpaid` en tienda principal
-- [ ] Culqi JS + `POST /checkout/confirm`
-- [ ] Confirmación de pago
-- [ ] Cancelación/compensación
-- [ ] SQS + Lambda confirm + DLQ
-- [ ] Thank-you
-- [ ] Limpieza de `unpaid`
+| Fase | Estado |
+|---|---|
+| 0 — Preparación | 🟡 DNS/baseline/evidencias pendientes |
+| 1 — Calidad base | ✅ (Playwright y lefthook pendientes) |
+| 2 — Infra base | ✅ |
+| 3 — Catálogo + sync | ✅ (alarma stale pendiente) |
+| 4 — Storefront | ✅ (Lighthouse pendiente) |
+| 5 — Checkout | 🟡 UI/backend listos; cobro real pendiente |
+| 6 — Admin | ✅ solo lectura |
+| 7 — Hardening | 🟡 secretos rotados; faltan CORS, IAM, PITR, rate limit, headers y pruebas de carga |
+| 8 — Cutover + STAR | 🟡 README y About listos; faltan DNS, Culqi live, Fathom y release |
 
-## Fase 6 — Admin
+---
 
-- [x] Login Cognito (OIDC + PKCE)
-- [x] Guard en `hooks.server.ts`
-- [x] Dashboard
-- [x] Inventario
-- [x] Órdenes
-- [x] Sync runs
-- [ ] Reintento / acción de escritura
-- [x] Tests de autorización (grupo `admin` y JWT)
+## Próximos pasos priorizados
 
-## Fase 7 — Hardening
+1. **Cutover de dominio:** ACM, alias CloudFront, Route 53/Namecheap, `SITE_URL`, callbacks de Cognito, cookies/CORS y redirects.
+2. **Culqi live:** secret en SSM, llave pública live, `CHECKOUT_DRY_RUN=false`, pago controlado y verificación de orden `synced`.
+3. **Hardening:** CORS restringido, IAM mínimo, PITR/backups, alarmas de API/worker/5xx, rate limiting y headers de seguridad.
+4. **Concurrencia/assets:** subir cuota de Lambda y evaluar `/_app/*` en S3 + CloudFront.
+5. **Reseñas de producto:** activar `reviews:send-product-review-requests` y moderación.
+6. **Correos transaccionales:** SES, DKIM/SPF/DMARC y envío asíncrono.
+7. **Operación:** replay de DLQ, reconciliación `sync_failed`, limpieza de órdenes.
+8. **Gobierno del repo:** usar PR y exigir checks; no volver a pushear directo a `main` salvo emergencia.
+9. **Historial:** evaluar purga de correo/ID de cuenta antiguos; el secreto de sesión anterior ya fue rotado.
 
-- [ ] Alarmas (5xx, Lambda, DLQ, sync, budget)
-- [ ] Dashboard CloudWatch
-- [ ] Rate limiting checkout
-- [ ] Headers de seguridad
-- [ ] Validación webhook
-- [ ] Prueba de carga
-- [ ] Revisión de costos
-- [ ] Rotación de secretos (`SESSION_SECRET`)
-- [ ] PITR verificado
+---
 
-## Fase 8 — Cutover + STAR
+## URLs y entornos
 
-- [ ] TTL DNS bajo
-- [ ] Validación en CloudFront
-- [ ] DNS a CloudFront
-- [ ] `ADMIN_BASE_URL` y callback al dominio final
-- [ ] Search Console + sitemap
-- [ ] Redirects
-- [ ] VPS antiguo 2 semanas
-- [ ] Fathom activo
-- [ ] `docs/11-costos-y-star.md` con números reales
-- [ ] Demo/GIF
-- [ ] README con badges
-- [ ] Release `v1.0.0`
+| Recurso | Valor |
+|---|---|
+| Preview v2 | `https://de8870zdv2cu4.cloudfront.net` |
+| Tienda actual (legacy hasta cutover) | `https://afrodita-joyeria.com/` |
+| API | `https://deqifh3xn5.execute-api.us-east-1.amazonaws.com` |
+| Admin | `/admin` (Cognito) |
+| Tienda fuente | `https://ec-shop.store` |
+| Brand Afrodita | `brand_id = 6` |
+| Web stack | `AfroditaDevWeb` |
+
+Variables de despliegue relevantes (GitHub): `AWS_ROLE_ARN`, `AWS_REGION`, `BUDGET_EMAIL`, `ADMIN_EMAIL`, `COGNITO_DOMAIN_PREFIX`, `CULQI_FAKE`, `CULQI_PUBLIC_KEY`, `CHECKOUT_DRY_RUN`; secreto `SESSION_SECRET`.
+
+---
+
+## Reglas para la siguiente sesión
+
+- Leer `README.md`, `docs/16-prompt-continuacion.md`, `docs/18-ui-storefront.md` y `docs/15-pendientes-y-roadmap.md`.
+- No versionar herramientas de agentes (`.agents/`, `skills-lock.json`); ya fueron retiradas del repo.
+- No escribir secretos ni correos personales en el código; usar GitHub Variables/Secrets o SSM.
+- No tocar DNS, dominio ni pagos reales sin confirmación explícita.
+- Verificar con `pnpm check`, `pnpm lint`, `pnpm test`, `pnpm build`, `go test ./...` y `cdk synth`.
+- Los cambios de frontend/infra empujan CI y despliegue al mergear a `main`; los docs no.

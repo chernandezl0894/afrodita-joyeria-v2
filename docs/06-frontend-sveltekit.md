@@ -1,6 +1,8 @@
 # 06 — Frontend en SvelteKit
 
 > **Nota de implementación:** el proyecto se construyó con **SvelteKit 3 + Vite 8** (el scaffold actual). En SvelteKit 3 el alias `$lib` fue reemplazado por `#lib`; en este repo se mantiene `$lib` mediante `alias` en la configuración de Vite y `paths` en `tsconfig.json`. La web se despliega con **SSR** (`adapter-node`) en un Lambda container con Lambda Web Adapter, detrás de CloudFront.
+>
+> **Estado UI (2026-12-01):** esta guía describe la arquitectura general. El sistema de contenedores, home, ficha, carrito, checkout, marquee y componentes actuales están documentados en [`docs/18-ui-storefront.md`](18-ui-storefront.md).
 
 ## 1. Stack
 

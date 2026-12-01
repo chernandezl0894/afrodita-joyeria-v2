@@ -1,5 +1,7 @@
 # 08 — CI/CD con GitHub Actions
 
+> **Estado 2026-12-01:** el deploy usa GitHub Variables/Secrets (`SESSION_SECRET` incluido) y OIDC. La rama `main` tiene required checks, pero el usuario administrador puede saltarlos con push directo; preferir PR. Ver `docs/10-env-y-dominio.md` y `docs/13-runbook-operaciones.md`.
+
 ## 1. Estrategia
 
 - **Trunk-based:** `main` siempre desplegable; ramas cortas `feat/...`, `fix/...`.

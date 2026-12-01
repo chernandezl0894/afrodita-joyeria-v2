@@ -167,3 +167,33 @@ aws dynamodb restore-table-to-point-in-time \
 | Fathom | Panel de Fathom |
 | GitHub Actions | Repositorio del proyecto |
 | Documentación | `docs/` |
+
+---
+
+## 11. Despliegue y rotación de secretos (2026-12-01)
+
+### 11.1 Pipeline
+
+- Un push a `main` con cambios en `frontend/**` o `infra/**` dispara:
+  - `Frontend`: lint, check, test y build.
+  - `Infra`: build de artefactos y CDK deploy.
+- Los cambios solo de documentación no despliegan.
+- El job de infra usa GitHub Variables (`BUDGET_EMAIL`, `ADMIN_EMAIL`, `COGNITO_DOMAIN_PREFIX`, `CULQI_*`, `CHECKOUT_DRY_RUN`, `AWS_ROLE_ARN`, `AWS_REGION`) y el secreto `SESSION_SECRET`.
+- El CDK falla de forma explícita si falta configuración de despliegue; no usa defaults inseguros.
+- La rama `main` tiene required checks, pero un administrador puede saltarlos con push directo. Preferir PR y verificar los workflows.
+
+### 11.2 Rotar `SESSION_SECRET`
+
+```bash
+openssl rand -hex 32 | gh secret set SESSION_SECRET
+```
+
+1. Ejecutar un deploy de infra (push a `main` o re-run del workflow).
+2. Las sesiones admin existentes quedan invalidadas; es esperado.
+3. Verificar login admin y que el storefront público siga en 200.
+
+### 11.3 Dominio
+
+- `https://afrodita-joyeria.com/` sigue en el stack anterior hasta el cutover.
+- El preview v2 es `https://de8870zdv2cu4.cloudfront.net`.
+- No cambiar DNS ni callbacks de Cognito sin una ventana de cutover y confirmación del usuario.
