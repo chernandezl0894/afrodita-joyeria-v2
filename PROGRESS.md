@@ -5,8 +5,8 @@
 ## Estado actual
 
 - **Hito:** F — Checkout (modo prueba hasta asociar dominio)
-- **Último paso completado:** Contenido de producto generado en `ec-shop.store` y sincronizado (short description, material, talla/ajuste, cuidados y envío); reseñas globales de tienda en home y ficha, separadas de las reseñas de producto; botón de video de YouTube; cache inmutable de assets en CloudFront. Flujo de compra verificado con assets cacheados.
-- **Próximo paso:** Asociar el dominio, pasar a modo real, activar reseñas de producto con review requests, SQS/DLQ y subir la concurrencia de Lambda/mover assets a S3.
+- **Último paso completado:** Contenido de producto generado en `ec-shop.store` y sincronizado; reseñas globales de tienda en home y ficha, separadas de las reseñas de producto; botón de video de YouTube; cache inmutable de assets. Checkout con confirmación de pago asíncrona en SQS + DLQ, worker idempotente y alarmas de cola/DLQ.
+- **Próximo paso:** Asociar el dominio, pasar a modo real, activar reseñas de producto con review requests y subir la concurrencia de Lambda/mover assets a S3.
 - **Bloqueos:** ninguno. Se mantiene `CHECKOUT_DRY_RUN=true` hasta el cutover del dominio.
 
 ---
@@ -42,7 +42,8 @@
 - [ ] Activar reseñas de producto reales con `reviews:send-product-review-requests`
 - [ ] Subir cuota de concurrencia de Lambda o mover assets a S3
 - [ ] Culqi real + secreto en SSM
-- [ ] SQS + DLQ + confirm Lambda asíncrono
+- [x] SQS + DLQ + worker de confirmación de pago asíncrono
+- [x] Alarmas de DLQ y antigüedad de cola con SNS
 - [ ] Limpieza de órdenes `pending_payment` abandonadas
 
 ---
