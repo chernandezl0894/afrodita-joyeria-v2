@@ -71,6 +71,28 @@ func NewWebStack(scope constructs.Construct, id string, props *WebStackProps) aw
 		EnableAcceptEncodingBrotli: jsii.Bool(true),
 	})
 
+	staticCachePolicy := awscloudfront.NewCachePolicy(stack, jsii.String("WebStaticCachePolicy"), &awscloudfront.CachePolicyProps{
+		CachePolicyName:            jsii.String("afrodita-" + props.EnvName + "-web-static"),
+		Comment:                    jsii.String("Immutable SvelteKit assets"),
+		DefaultTtl:                 awscdk.Duration_Days(jsii.Number(365)),
+		MaxTtl:                     awscdk.Duration_Days(jsii.Number(365)),
+		MinTtl:                     awscdk.Duration_Seconds(jsii.Number(0)),
+		CookieBehavior:             awscloudfront.CacheCookieBehavior_None(),
+		HeaderBehavior:             awscloudfront.CacheHeaderBehavior_None(),
+		QueryStringBehavior:        awscloudfront.CacheQueryStringBehavior_None(),
+		EnableAcceptEncodingGzip:   jsii.Bool(true),
+		EnableAcceptEncodingBrotli: jsii.Bool(true),
+	})
+
+	staticBehavior := func() *awscloudfront.BehaviorOptions {
+		return &awscloudfront.BehaviorOptions{
+			Origin:               origin,
+			ViewerProtocolPolicy: awscloudfront.ViewerProtocolPolicy_REDIRECT_TO_HTTPS,
+			CachePolicy:          staticCachePolicy,
+			Compress:             jsii.Bool(true),
+		}
+	}
+
 	adminBehavior := &awscloudfront.BehaviorOptions{
 		Origin:               origin,
 		ViewerProtocolPolicy: awscloudfront.ViewerProtocolPolicy_REDIRECT_TO_HTTPS,
@@ -88,8 +110,13 @@ func NewWebStack(scope constructs.Construct, id string, props *WebStackProps) aw
 			Compress:             jsii.Bool(true),
 		},
 		AdditionalBehaviors: &map[string]*awscloudfront.BehaviorOptions{
-			"/admin":   adminBehavior,
-			"/admin/*": adminBehavior,
+			"/admin":             adminBehavior,
+			"/admin/*":           adminBehavior,
+			"/_app/*":            staticBehavior(),
+			"/afrodita-logo.png": staticBehavior(),
+			"/favicon.svg":       staticBehavior(),
+			"/favicon.ico":       staticBehavior(),
+			"/favicon-96x96.png": staticBehavior(),
 		},
 	})
 
