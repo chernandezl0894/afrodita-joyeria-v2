@@ -35,14 +35,17 @@ type orderCustomerItem struct {
 }
 
 type orderShippingItem struct {
-	CountryID    int64  `dynamodbav:"countryId"`
-	DepartmentID int64  `dynamodbav:"departmentId"`
-	ProvinceID   int64  `dynamodbav:"provinceId"`
-	DistrictID   int64  `dynamodbav:"districtId"`
-	AddressLine  string `dynamodbav:"addressLine"`
-	Reference    string `dynamodbav:"reference,omitempty"`
-	Method       string `dynamodbav:"method,omitempty"`
-	Cost         int64  `dynamodbav:"cost"`
+	CountryID      int64  `dynamodbav:"countryId"`
+	DepartmentID   int64  `dynamodbav:"departmentId"`
+	ProvinceID     int64  `dynamodbav:"provinceId"`
+	DistrictID     int64  `dynamodbav:"districtId"`
+	DepartmentName string `dynamodbav:"departmentName,omitempty"`
+	ProvinceName   string `dynamodbav:"provinceName,omitempty"`
+	DistrictName   string `dynamodbav:"districtName,omitempty"`
+	AddressLine    string `dynamodbav:"addressLine"`
+	Reference      string `dynamodbav:"reference,omitempty"`
+	Method         string `dynamodbav:"method,omitempty"`
+	Cost           int64  `dynamodbav:"cost"`
 }
 
 type orderLineItem struct {
@@ -195,14 +198,17 @@ func orderToItem(order orders.Order) orderItem {
 			Observation: order.Customer.Observation,
 		},
 		Shipping: orderShippingItem{
-			CountryID:    order.Shipping.CountryID,
-			DepartmentID: order.Shipping.DepartmentID,
-			ProvinceID:   order.Shipping.ProvinceID,
-			DistrictID:   order.Shipping.DistrictID,
-			AddressLine:  order.Shipping.AddressLine,
-			Reference:    order.Shipping.Reference,
-			Method:       order.Shipping.Method,
-			Cost:         order.Shipping.Cost,
+			CountryID:      order.Shipping.CountryID,
+			DepartmentID:   order.Shipping.DepartmentID,
+			ProvinceID:     order.Shipping.ProvinceID,
+			DistrictID:     order.Shipping.DistrictID,
+			DepartmentName: order.Shipping.DepartmentName,
+			ProvinceName:   order.Shipping.ProvinceName,
+			DistrictName:   order.Shipping.DistrictName,
+			AddressLine:    order.Shipping.AddressLine,
+			Reference:      order.Shipping.Reference,
+			Method:         order.Shipping.Method,
+			Cost:           order.Shipping.Cost,
 		},
 		Items:            items,
 		MainStoreOrderID: order.MainStoreOrderID,
@@ -253,14 +259,17 @@ func orderFromItem(item map[string]types.AttributeValue) (orders.Order, error) {
 			Observation: entry.Customer.Observation,
 		},
 		Shipping: orders.Shipping{
-			CountryID:    entry.Shipping.CountryID,
-			DepartmentID: entry.Shipping.DepartmentID,
-			ProvinceID:   entry.Shipping.ProvinceID,
-			DistrictID:   entry.Shipping.DistrictID,
-			AddressLine:  entry.Shipping.AddressLine,
-			Reference:    entry.Shipping.Reference,
-			Method:       entry.Shipping.Method,
-			Cost:         entry.Shipping.Cost,
+			CountryID:      entry.Shipping.CountryID,
+			DepartmentID:   entry.Shipping.DepartmentID,
+			ProvinceID:     entry.Shipping.ProvinceID,
+			DistrictID:     entry.Shipping.DistrictID,
+			DepartmentName: entry.Shipping.DepartmentName,
+			ProvinceName:   entry.Shipping.ProvinceName,
+			DistrictName:   entry.Shipping.DistrictName,
+			AddressLine:    entry.Shipping.AddressLine,
+			Reference:      entry.Shipping.Reference,
+			Method:         entry.Shipping.Method,
+			Cost:           entry.Shipping.Cost,
 		},
 		Items:            items,
 		MainStoreOrderID: entry.MainStoreOrderID,

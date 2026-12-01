@@ -70,9 +70,13 @@
 		const cached = sessionStorage.getItem(GEO_CACHE_KEY);
 		if (cached) {
 			try {
-				const parsed = JSON.parse(cached) as ShippingCountry[];
-				if (Array.isArray(parsed) && parsed.length > 0) {
-					addresses = parsed;
+				const parsed = JSON.parse(cached) as { at: number; data: ShippingCountry[] };
+				if (
+					Array.isArray(parsed.data) &&
+					parsed.data.length > 0 &&
+					Date.now() - parsed.at < 60 * 60 * 1000
+				) {
+					addresses = parsed.data;
 					loadingGeo = false;
 					return;
 				}
@@ -83,7 +87,7 @@
 
 		try {
 			addresses = await fetchShippingAddresses();
-			sessionStorage.setItem(GEO_CACHE_KEY, JSON.stringify(addresses));
+			sessionStorage.setItem(GEO_CACHE_KEY, JSON.stringify({ at: Date.now(), data: addresses }));
 		} catch {
 			geoError =
 				'No pudimos cargar las zonas de envío. Recarga la página para intentarlo otra vez.';

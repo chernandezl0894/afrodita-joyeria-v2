@@ -29,6 +29,21 @@
 		cancelled: { label: 'Pedido cancelado', tone: 'error' }
 	};
 	const status = $derived(statusCopy[order.status] ?? statusCopy.pending_payment);
+	const isSuccess = $derived(order.status === 'synced' || order.status === 'paid');
+	const heading = $derived(
+		isSuccess
+			? '¡Gracias por tu compra!'
+			: order.status === 'payment_failed'
+				? 'No pudimos completar el pago'
+				: 'Tu pedido está en proceso'
+	);
+	const intro = $derived(
+		isSuccess
+			? `Recibimos tu pedido. Te enviamos la confirmación a ${order.customer.email}.`
+			: order.status === 'payment_failed'
+				? 'No se realizó ningún cobro. Vuelve al carrito para intentarlo de nuevo.'
+				: `Estamos confirmando tu pedido. Te avisaremos en ${order.customer.email} cuando esté listo.`
+	);
 
 	const toneClasses = {
 		success: 'border-line-success-strong/30 bg-fill-success-weak text-ink-success',
@@ -46,26 +61,41 @@
 <main class="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
 	<div class="text-center">
 		<span
-			class="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full border border-line-success-strong/30 bg-fill-success-weak text-ink-success"
+			class="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full border {toneClasses[
+				status.tone
+			]}"
 			aria-hidden="true"
 		>
-			<svg
-				class="h-7 w-7"
-				viewBox="0 0 24 24"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="2"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-			>
-				<path d="m5 12 5 5L20 7" />
-			</svg>
+			{#if isSuccess}
+				<svg
+					class="h-7 w-7"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+				>
+					<path d="m5 12 5 5L20 7" />
+				</svg>
+			{:else}
+				<svg
+					class="h-7 w-7"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+				>
+					<circle cx="12" cy="12" r="9" />
+					<path d="M12 8v5" />
+					<path d="M12 16h.01" />
+				</svg>
+			{/if}
 		</span>
-		<h1 class="mt-5 text-h1 font-semibold text-ink-strong">¡Gracias por tu compra!</h1>
-		<p class="mx-auto mt-3 max-w-lg text-body text-ink-weak">
-			Recibimos tu pedido. Te enviamos la confirmación a
-			<span class="font-semibold text-ink-strong">{order.customer.email}</span>.
-		</p>
+		<h1 class="mt-5 text-h1 font-semibold text-ink-strong">{heading}</h1>
+		<p class="mx-auto mt-3 max-w-lg break-words text-body text-ink-weak">{intro}</p>
 		<span
 			class="mt-5 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-tiny font-semibold {toneClasses[
 				status.tone
@@ -141,7 +171,11 @@
 	</section>
 
 	<div class="mt-8 flex flex-col gap-3 sm:flex-row">
-		<Button href="/">Seguir comprando</Button>
+		{#if order.status === 'payment_failed'}
+			<Button href="/carrito">Volver al carrito</Button>
+		{:else}
+			<Button href="/">Seguir comprando</Button>
+		{/if}
 		<Button href="https://wa.me/51970866290" variant="secondary">Consultar por WhatsApp</Button>
 	</div>
 </main>
