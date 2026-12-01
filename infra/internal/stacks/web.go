@@ -66,6 +66,14 @@ func NewWebStack(scope constructs.Construct, id string, props *WebStackProps) aw
 		EnableAcceptEncodingBrotli: jsii.Bool(true),
 	})
 
+	adminBehavior := &awscloudfront.BehaviorOptions{
+		Origin:               origin,
+		ViewerProtocolPolicy: awscloudfront.ViewerProtocolPolicy_REDIRECT_TO_HTTPS,
+		CachePolicy:          awscloudfront.CachePolicy_CACHING_DISABLED(),
+		OriginRequestPolicy:  awscloudfront.OriginRequestPolicy_ALL_VIEWER_EXCEPT_HOST_HEADER(),
+		Compress:             jsii.Bool(true),
+	}
+
 	distribution := awscloudfront.NewDistribution(stack, jsii.String("WebDistribution"), &awscloudfront.DistributionProps{
 		Comment: jsii.String("Afrodita " + props.EnvName + " web"),
 		DefaultBehavior: &awscloudfront.BehaviorOptions{
@@ -75,13 +83,8 @@ func NewWebStack(scope constructs.Construct, id string, props *WebStackProps) aw
 			Compress:             jsii.Bool(true),
 		},
 		AdditionalBehaviors: &map[string]*awscloudfront.BehaviorOptions{
-			"/admin/*": {
-				Origin:               origin,
-				ViewerProtocolPolicy: awscloudfront.ViewerProtocolPolicy_REDIRECT_TO_HTTPS,
-				CachePolicy:          awscloudfront.CachePolicy_CACHING_DISABLED(),
-				OriginRequestPolicy:  awscloudfront.OriginRequestPolicy_ALL_VIEWER_EXCEPT_HOST_HEADER(),
-				Compress:             jsii.Bool(true),
-			},
+			"/admin":   adminBehavior,
+			"/admin/*": adminBehavior,
 		},
 	})
 
