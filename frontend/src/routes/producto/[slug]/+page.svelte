@@ -138,17 +138,20 @@
 	<meta property="og:image" content={imageSrc} />
 	<meta property="og:url" content={canonical} />
 	<meta name="twitter:card" content="summary_large_image" />
-	<JsonLd data={productJsonLd(product, site)} />
-	<JsonLd
-		data={breadcrumbJsonLd(
+</svelte:head>
+
+<JsonLd
+	data={[
+		productJsonLd(product, site),
+		breadcrumbJsonLd(
 			[
 				{ name: 'Inicio', path: '/' },
 				{ name: product.name, path: `/producto/${product.slug}` }
 			],
 			site
-		)}
-	/>
-</svelte:head>
+		)
+	]}
+/>
 
 <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
 	<nav class="mb-6 text-tiny text-ink-weak" aria-label="Migas de pan">
@@ -158,18 +161,18 @@
 	</nav>
 
 	<div class="grid gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-16">
-		<div>
+		<div class="min-w-0">
 			<div class="aspect-square overflow-hidden rounded-card bg-surface-sunken">
 				{#if imageSrc}
 					<img src={imageSrc} alt={product.name} class="h-full w-full object-cover" />
 				{/if}
 			</div>
 			{#if gallery.length > 1}
-				<div class="mt-3 grid grid-cols-5 gap-2">
+				<div class="mt-3 flex max-w-full gap-2 overflow-x-auto pb-1">
 					{#each gallery as image (image.id)}
 						<button
 							type="button"
-							class="aspect-square overflow-hidden rounded-lg border bg-surface-sunken transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus focus-visible:ring-offset-2 {manualImage ===
+							class="h-20 w-20 shrink-0 overflow-hidden rounded-lg border bg-surface-sunken transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus focus-visible:ring-offset-2 {manualImage ===
 							image.url
 								? 'border-line-brand'
 								: 'border-line-weak hover:border-line-strong'}"
@@ -189,7 +192,7 @@
 			{/if}
 		</div>
 
-		<div class="lg:pt-2">
+		<div class="min-w-0 lg:pt-2">
 			<h1 class="text-h2 font-semibold text-ink-strong sm:text-h1">{product.name}</h1>
 			<div class="mt-4 flex items-baseline gap-3">
 				<Price {current} {original} class="text-h3" />

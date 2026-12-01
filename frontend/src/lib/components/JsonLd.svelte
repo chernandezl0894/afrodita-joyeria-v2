@@ -4,7 +4,6 @@
 	const json = $derived(JSON.stringify(data).replace(/</g, '\\u003c'));
 </script>
 
-<svelte:head>
-	<!-- eslint-disable-next-line svelte/no-at-html-tags -->
-	{@html `<script type="application/ld+json">${json}</script>`}
-</svelte:head>
+<!-- JSON-LD vive en el body: dentro de <svelte:head> la hidratación de Svelte elimina el CSS inyectado. -->
+<!-- eslint-disable-next-line svelte/no-at-html-tags -->
+{@html `<script type="application/ld+json">${json}</script>`}

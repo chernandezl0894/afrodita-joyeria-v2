@@ -22,16 +22,17 @@
 	<meta property="og:title" content={`${data.category.name} | Afrodita Joyería`} />
 	<meta property="og:url" content={canonical} />
 	<meta name="twitter:card" content="summary_large_image" />
-	<JsonLd
-		data={breadcrumbJsonLd(
-			[
-				{ name: 'Inicio', path: '/' },
-				{ name: data.category.name, path: `/categoria/${data.category.slug}` }
-			],
-			site
-		)}
-	/>
 </svelte:head>
+
+<JsonLd
+	data={breadcrumbJsonLd(
+		[
+			{ name: 'Inicio', path: '/' },
+			{ name: data.category.name, path: `/categoria/${data.category.slug}` }
+		],
+		site
+	)}
+/>
 
 <main class="mx-auto max-w-6xl px-4 py-10">
 	<nav class="mb-6 text-xs text-neutral-500">

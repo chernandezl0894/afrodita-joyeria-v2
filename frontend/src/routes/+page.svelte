@@ -2,6 +2,7 @@
 	import Button from '$lib/components/Button.svelte';
 	import JsonLd from '$lib/components/JsonLd.svelte';
 	import ProductCard from '$lib/components/ProductCard.svelte';
+	import { productImage } from '$lib/images';
 	import { organizationJsonLd } from '$lib/seo';
 	import { siteUrl } from '$lib/site';
 	import type { PageProps } from './$types';
@@ -10,8 +11,10 @@
 
 	const site = siteUrl();
 	const canonical = `${site}/`;
-	const ogImage = $derived(data.products[0]?.image ?? `${site}/favicon.svg`);
-	const heroImage = $derived(data.products[0]?.imageSizes?.medium ?? data.products[0]?.image);
+	const heroImage = $derived(
+		data.products[0] ? productImage(data.products[0], 'medium') : undefined
+	);
+	const ogImage = $derived(heroImage ?? `${site}/favicon.svg`);
 </script>
 
 <svelte:head>
@@ -30,8 +33,9 @@
 	<meta property="og:url" content={canonical} />
 	<meta property="og:image" content={ogImage} />
 	<meta name="twitter:card" content="summary_large_image" />
-	<JsonLd data={organizationJsonLd(site)} />
 </svelte:head>
+
+<JsonLd data={organizationJsonLd(site)} />
 
 <main class="mx-auto max-w-6xl px-4 sm:px-6">
 	<section class="grid items-center gap-10 py-12 md:grid-cols-2 md:py-20">

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { productImage } from '$lib/images';
 	import { inStock, productPrice } from '$lib/pricing';
 	import type { Product } from '$lib/types';
 	import Price from './Price.svelte';
@@ -6,7 +7,7 @@
 	let { product }: { product: Product } = $props();
 
 	const price = $derived(productPrice(product));
-	const image = $derived(product.imageSizes?.small ?? product.image);
+	const image = $derived(productImage(product, 'small'));
 	const discount = $derived(
 		price.original && price.original > price.current
 			? Math.round((1 - price.current / price.original) * 100)
