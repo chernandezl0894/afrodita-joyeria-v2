@@ -105,7 +105,7 @@
 		</span>
 	</div>
 
-	<section class="mt-10 rounded-card border border-line-weak bg-surface-raised shadow-raised">
+	<section class="mt-10 rounded-lg border border-line-weak bg-surface-raised">
 		<div
 			class="flex flex-col gap-2 border-b border-line-weak p-5 sm:flex-row sm:items-center sm:justify-between"
 		>
@@ -157,7 +157,7 @@
 		</dl>
 	</section>
 
-	<section class="mt-6 rounded-card border border-line-weak bg-surface-alternate p-5">
+	<section class="mt-6 rounded-lg border border-line-weak bg-surface-alternate p-5">
 		<h2 class="text-small font-semibold text-ink-strong">Envío</h2>
 		<p class="mt-2 text-small text-ink-weak">{address || 'Dirección por confirmar'}</p>
 		{#if order.customer.firstName || order.customer.lastName}

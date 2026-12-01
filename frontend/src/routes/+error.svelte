@@ -16,7 +16,7 @@
 		{page.error?.message ?? 'No pudimos mostrar esta página. Inténtalo de nuevo.'}
 	</p>
 	<a
-		class="mt-8 inline-flex min-h-12 items-center justify-center rounded-lg bg-fill-brand px-6 text-small font-semibold text-ink-inverse-strong shadow-raised transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus focus-visible:ring-offset-2"
+		class="mt-8 inline-flex min-h-12 items-center justify-center rounded-lg bg-fill-brand px-6 text-small font-semibold text-ink-inverse-strong transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus focus-visible:ring-offset-2"
 		href="/"
 	>
 		Volver al inicio

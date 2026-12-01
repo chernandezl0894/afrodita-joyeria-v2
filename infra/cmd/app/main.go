@@ -121,6 +121,7 @@ func main() {
 		AdminBaseURL:    adminBaseURL,
 		SessionSecret:   sessionSecret,
 		CulqiPublicKey:  culqiPublicKey,
+		CheckoutDryRun:  checkoutDryRun,
 	})
 
 	app.Synth(nil)

@@ -2,7 +2,6 @@
 	import '../app.css';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import favicon from '$lib/assets/favicon.svg';
 	import { cart } from '$lib/cart.svelte';
 	import type { LayoutProps } from './$types';
 
@@ -16,7 +15,8 @@
 </script>
 
 <svelte:head>
-	<link rel="icon" href={favicon} />
+	<link rel="icon" href="/favicon.svg" />
+	<link rel="apple-touch-icon" href="/favicon-96x96.png" />
 </svelte:head>
 
 {#if isAdmin}
@@ -31,19 +31,24 @@
 
 	<div class="flex min-h-screen flex-col bg-surface-base text-ink-strong">
 		<header class="sticky top-0 z-40 border-b border-line-weak bg-surface-base">
-			<div class="mx-auto flex max-w-6xl items-center gap-6 px-4 py-4 sm:px-6">
-				<a class="flex flex-col" href="/" aria-label="Afrodita Joyería, ir al inicio">
-					<span class="text-h4 font-semibold tracking-tight">Afrodita</span>
-					<span class="text-eyebrow uppercase text-ink-weak">Joyería fina</span>
+			<div class="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:h-[72px] sm:px-6">
+				<a class="flex items-center" href="/" aria-label="Afrodita Joyería, ir al inicio">
+					<img
+						src="/afrodita-logo.png"
+						alt="Afrodita Joyería"
+						width="437"
+						height="65"
+						class="h-7 w-auto sm:h-8"
+					/>
 				</a>
 
-				<nav class="hidden items-center gap-6 md:flex" aria-label="Categorías">
+				<nav class="hidden h-full items-center gap-4 md:flex" aria-label="Categorías">
 					{#each data.categories as category (category.id)}
 						<a
-							class="text-small underline-offset-4 transition hover:text-ink-strong hover:underline {page
+							class="flex h-full items-center border-b-4 px-1 text-small transition hover:text-ink-strong {page
 								.url.pathname === `/categoria/${category.slug}`
-								? 'font-semibold text-ink-strong'
-								: 'text-ink-weak'}"
+								? 'border-line-brand font-semibold text-ink-strong'
+								: 'border-transparent text-ink-weak'}"
 							href={`/categoria/${category.slug}`}
 							aria-current={page.url.pathname === `/categoria/${category.slug}`
 								? 'page'
@@ -91,7 +96,10 @@
 				>
 					{#each data.categories as category (category.id)}
 						<a
-							class="whitespace-nowrap text-small text-ink-weak"
+							class="whitespace-nowrap border-b-2 pb-1 text-small {page.url.pathname ===
+							`/categoria/${category.slug}`
+								? 'border-line-brand font-semibold text-ink-strong'
+								: 'border-transparent text-ink-weak'}"
 							href={`/categoria/${category.slug}`}
 						>
 							{category.name}
@@ -106,8 +114,14 @@
 		<footer class="mt-20 border-t border-line-weak bg-surface-alternate">
 			<div class="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-3">
 				<div>
-					<p class="text-h4 font-semibold">Afrodita</p>
-					<p class="mt-2 max-w-xs text-small text-ink-weak">
+					<img
+						src="/afrodita-logo.png"
+						alt="Afrodita Joyería"
+						width="437"
+						height="65"
+						class="h-7 w-auto"
+					/>
+					<p class="mt-3 max-w-xs text-small text-ink-weak">
 						Joyería fina en plata 925 y oro. Piezas hechas para acompañarte todos los días.
 					</p>
 				</div>

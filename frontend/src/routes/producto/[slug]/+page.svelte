@@ -3,6 +3,7 @@
 	import Button from '$lib/components/Button.svelte';
 	import JsonLd from '$lib/components/JsonLd.svelte';
 	import Price from '$lib/components/Price.svelte';
+	import ProductCard from '$lib/components/ProductCard.svelte';
 	import QuantityStepper from '$lib/components/QuantityStepper.svelte';
 	import { cart } from '$lib/cart.svelte';
 	import { currentPrice, displayVariant, originalPrice } from '$lib/pricing';
@@ -65,6 +66,9 @@
 
 	const imageSrc = $derived(
 		manualImage ?? selectedVariant?.imageSizes?.large ?? selectedVariant?.image ?? primaryImage
+	);
+	const imageIndex = $derived(
+		Math.max(1, gallery.findIndex((image) => image.url === imageSrc) + 1)
 	);
 	const description = $derived(stripHtml(product.description).slice(0, 160));
 	const site = siteUrl();
@@ -160,42 +164,67 @@
 		<span class="text-ink-strong">{product.name}</span>
 	</nav>
 
-	<div class="grid gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-16">
-		<div class="min-w-0">
-			<div class="aspect-square overflow-hidden rounded-card bg-surface-sunken">
-				{#if imageSrc}
-					<img src={imageSrc} alt={product.name} class="h-full w-full object-cover" />
+	<div class="flex flex-col gap-10 lg:flex-row lg:gap-16">
+		<div class="contents lg:flex lg:w-7/12 lg:flex-col lg:gap-12">
+			<div class="order-1 min-w-0">
+				<div class="relative aspect-[687/747] overflow-hidden rounded-lg bg-surface-sunken">
+					{#if imageSrc}
+						<img
+							src={imageSrc}
+							alt={product.name}
+							class="h-full w-full object-cover"
+							fetchpriority="high"
+						/>
+					{/if}
+					{#if gallery.length > 0}
+						<span
+							class="absolute bottom-4 left-4 rounded-full bg-surface-base px-2 py-1 text-tiny font-semibold text-ink-weak"
+						>
+							{imageIndex} / {gallery.length}
+						</span>
+					{/if}
+				</div>
+				{#if gallery.length > 1}
+					<div class="mt-3 flex max-w-full gap-2 overflow-x-auto pb-1">
+						{#each gallery as image (image.id)}
+							<button
+								type="button"
+								class="h-20 w-20 shrink-0 overflow-hidden rounded-lg border bg-surface-sunken transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus focus-visible:ring-offset-2 {manualImage ===
+								image.url
+									? 'border-line-brand'
+									: 'border-line-weak hover:border-line-strong'}"
+								aria-label={`Ver imagen ${gallery.indexOf(image) + 1} de ${product.name}`}
+								aria-pressed={manualImage === image.url}
+								onclick={() => (manualImage = image.url)}
+							>
+								<img
+									src={image.sizes?.thumbnail ?? image.url}
+									alt=""
+									loading="lazy"
+									class="h-full w-full object-cover"
+								/>
+							</button>
+						{/each}
+					</div>
 				{/if}
 			</div>
-			{#if gallery.length > 1}
-				<div class="mt-3 flex max-w-full gap-2 overflow-x-auto pb-1">
-					{#each gallery as image (image.id)}
-						<button
-							type="button"
-							class="h-20 w-20 shrink-0 overflow-hidden rounded-lg border bg-surface-sunken transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus focus-visible:ring-offset-2 {manualImage ===
-							image.url
-								? 'border-line-brand'
-								: 'border-line-weak hover:border-line-strong'}"
-							aria-label={`Ver imagen ${gallery.indexOf(image) + 1} de ${product.name}`}
-							aria-pressed={manualImage === image.url}
-							onclick={() => (manualImage = image.url)}
-						>
-							<img
-								src={image.sizes?.thumbnail ?? image.url}
-								alt=""
-								loading="lazy"
-								class="h-full w-full object-cover"
-							/>
-						</button>
-					{/each}
-				</div>
+
+			{#if data.related.length > 0}
+				<section class="order-3 border-t border-line-weak pt-8" aria-labelledby="combina-con">
+					<h2 id="combina-con" class="text-h3 font-semibold">Combina con</h2>
+					<div class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
+						{#each data.related as relatedProduct (relatedProduct.id)}
+							<ProductCard product={relatedProduct} />
+						{/each}
+					</div>
+				</section>
 			{/if}
 		</div>
 
-		<div class="min-w-0 lg:pt-2">
+		<div class="order-2 min-w-0 lg:w-5/12 lg:pt-2">
 			<h1 class="text-h2 font-semibold text-ink-strong sm:text-h1">{product.name}</h1>
-			<div class="mt-4 flex items-baseline gap-3">
-				<Price {current} {original} class="text-h3" />
+			<div class="mt-2 flex items-baseline gap-3">
+				<Price {current} {original} class="text-h3 text-ink-weak" />
 			</div>
 			<p class="mt-2 text-small {available ? 'text-ink-success' : 'text-ink-error'}">
 				{available
@@ -216,7 +245,7 @@
 								type="button"
 								class="inline-flex min-h-12 items-center gap-2 rounded-lg border px-3 text-small transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus focus-visible:ring-offset-2 {selectedVariant?.color ===
 								color
-									? 'border-line-brand bg-fill-weak font-semibold text-ink-strong'
+									? 'border-line-brand bg-surface-raised font-semibold text-ink-strong'
 									: 'border-line-strong bg-surface-base text-ink-weak hover:bg-fill-hover'}"
 								aria-pressed={selectedVariant?.color === color}
 								onclick={() => pickColor(color)}
@@ -237,18 +266,19 @@
 					<legend class="text-small text-ink-strong">
 						Talla: <span class="font-semibold">{selectedVariant?.size}</span>
 					</legend>
-					<div class="mt-3 flex flex-wrap gap-2">
+					<div
+						class="mt-3 inline-flex max-w-full flex-wrap rounded-lg border border-line-weak bg-fill-weak"
+					>
 						{#each sizes as size (size)}
 							{@const option = variantForSize(size)}
 							{@const optionStock = option?.stockAvailable ?? 0}
 							<button
 								type="button"
-								class="inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg border px-3 text-small transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus focus-visible:ring-offset-2 {selectedVariant?.size ===
+								class="inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg border px-4 text-small transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus focus-visible:ring-offset-2 {selectedVariant?.size ===
 								size
-									? 'border-line-brand bg-fill-weak font-semibold text-ink-strong'
-									: 'border-line-strong bg-surface-base text-ink-weak hover:bg-fill-hover'} {optionStock ===
-								0
-									? 'text-ink-weak line-through'
+									? 'border-line-brand bg-surface-raised font-semibold text-ink-strong'
+									: 'border-transparent text-ink-weak hover:bg-fill-hover'} {optionStock === 0
+									? 'line-through'
 									: ''}"
 								aria-pressed={selectedVariant?.size === size}
 								aria-label={optionStock === 0 ? `Talla ${size}, agotada` : `Talla ${size}`}
@@ -273,9 +303,9 @@
 				</div>
 			</div>
 
-			<div class="mt-8 flex flex-col gap-3">
+			<div class="mt-8 flex flex-col gap-3 sm:flex-row">
 				{#if available}
-					<Button full onclick={addToCart}>Agregar al carrito</Button>
+					<Button onclick={addToCart} class="w-full sm:w-auto">Agregar al carrito</Button>
 				{:else}
 					<Alert
 						tone="warning"
@@ -283,8 +313,62 @@
 						message="Elige otra talla o color. Si necesitas ayuda, escríbenos por WhatsApp."
 					/>
 				{/if}
-				<Button href={whatsapp} variant="secondary" full>Consultar por WhatsApp</Button>
+				<Button href={whatsapp} variant="secondary" class="w-full sm:w-auto">
+					Consultar por WhatsApp
+				</Button>
 			</div>
+
+			<ul class="mt-8 space-y-3 text-small text-ink-weak">
+				<li class="flex items-center gap-3">
+					<svg
+						aria-hidden="true"
+						class="h-6 w-6 shrink-0"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					>
+						<path d="M14 18V6a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h1" />
+						<path d="M14 9h4l3 3v5a1 1 0 0 1-1 1h-1" />
+						<circle cx="7" cy="18" r="2" />
+						<circle cx="17" cy="18" r="2" />
+					</svg>
+					Envío a todo el Perú
+				</li>
+				<li class="flex items-center gap-3">
+					<svg
+						aria-hidden="true"
+						class="h-6 w-6 shrink-0"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					>
+						<rect x="3" y="11" width="18" height="11" rx="2" />
+						<path d="M7 11V7a5 5 0 0 1 10 0v4" />
+					</svg>
+					Pagos seguros con Culqi
+				</li>
+				<li class="flex items-center gap-3">
+					<svg
+						aria-hidden="true"
+						class="h-6 w-6 shrink-0"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					>
+						<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+					</svg>
+					Atención por WhatsApp de lunes a sábado
+				</li>
+			</ul>
 
 			{#if added}
 				<div class="mt-4">
@@ -299,14 +383,11 @@
 			{/if}
 
 			<div class="mt-10 border-t border-line-weak pt-6">
-				<h2 class="text-h4 font-semibold">Detalles</h2>
-				<div class="prose prose-sm mt-3 max-w-none text-ink-weak">
+				<h2 class="text-small font-semibold">Detalles</h2>
+				<div class="prose mt-3 max-w-none text-ink-weak">
 					<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 					{@html product.description}
 				</div>
-				<p class="mt-4 text-tiny text-ink-weak">
-					Envío calculado en el checkout. Pagos seguros con Culqi.
-				</p>
 			</div>
 		</div>
 	</div>

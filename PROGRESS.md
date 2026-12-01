@@ -4,10 +4,10 @@
 
 ## Estado actual
 
-- **Hito:** F — Checkout (UI lista; pago real pendiente)
-- **Último paso completado:** Storefront con diseño Practical UI, carrito persistente, selección de color/talla, checkout con zonas de envío y resumen, integración de Culqi JS, thank-you adaptado al estado del pedido. Flujo carrito → checkout verificado con navegador headless. Corregida la hidratación de JSON-LD que eliminaba el CSS y persistidos los nombres de envío en la orden. Llaves de Culqi dev ya configuradas.
-- **Próximo paso:** Probar un pago real con tarjeta de prueba de Culqi, verificar la orden en `ec-shop.store`, luego SQS/DLQ, limpieza de órdenes pendientes y mover estáticos a S3/CloudFront en hardening.
-- **Bloqueos:** ninguno.
+- **Hito:** F — Checkout (modo prueba hasta asociar dominio)
+- **Último paso completado:** UI alineada al frame _Shop de Practical UI (radios 8px, botones neutros, cards planas, sin sombras), logo y favicon del proyecto antiguo, checkout con modo prueba (dry-run) activo, carrito persistente, zonas de envío, Culqi JS y thank-you por estado. Flujo carrito → checkout verificado en navegador headless.
+- **Próximo paso:** Asociar el dominio, pasar a modo real, SQS/DLQ, limpieza de órdenes pendientes y mover estáticos a S3/CloudFront en hardening.
+- **Bloqueos:** ninguno. Se mantiene `CHECKOUT_DRY_RUN=true` hasta el cutover del dominio.
 
 ---
 
@@ -29,6 +29,10 @@
 - [x] Flujo carrito → checkout verificado en navegador headless
 - [x] Integración de Culqi JS
 - [x] Modo dry-run automático con Culqi fake (no reserva stock ni crea pedidos reales)
+- [x] UI alineada al frame _Shop de Practical UI (radios 8px, botones y cards consistentes)
+- [x] Logo y favicon del proyecto antiguo
+- [x] Sombras eliminadas del storefront
+- [x] `CHECKOUT_DRY_RUN=true` activo hasta el cutover del dominio
 - [ ] Culqi real + secreto en SSM
 - [ ] SQS + DLQ + confirm Lambda asíncrono
 - [ ] Limpieza de órdenes `pending_payment` abandonadas

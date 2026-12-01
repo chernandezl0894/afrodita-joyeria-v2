@@ -7,7 +7,7 @@
 	/* Ink */
 	--color-ink-strong: rgba(0, 6, 38, 0.9);
 	--color-ink-weak: rgba(0, 9, 51, 0.65);
-	--color-ink-brand: #4c64d9;
+	--color-ink-brand: rgba(0, 6, 38, 0.9);
 	--color-ink-error: #c73a3a;
 	--color-ink-warning: #8f6c1a;
 	--color-ink-success: #067a57;
@@ -18,8 +18,8 @@
 	/* Lines */
 	--color-line-strong: rgba(0, 13, 77, 0.45);
 	--color-line-weak: rgba(0, 17, 102, 0.1);
-	--color-line-focus: #4c64d9;
-	--color-line-brand: rgba(76, 100, 217, 0.8);
+	--color-line-focus: rgba(0, 6, 38, 0.9);
+	--color-line-brand: rgba(0, 13, 77, 0.45);
 	--color-line-error-strong: rgba(199, 58, 58, 0.8);
 	--color-line-success-strong: rgba(6, 122, 87, 0.8);
 	--color-line-warning-strong: rgba(143, 108, 26, 0.8);
@@ -30,11 +30,11 @@
 	--color-surface-raised: #ffffff;
 	--color-surface-sunken: #f5f6fa;
 	--color-surface-alternate: #f5f6fa;
-	--color-surface-brand: #4c64d9;
+	--color-surface-brand: rgba(0, 6, 38, 0.9);
 	--color-surface-inverse: #12131a;
 
 	/* Fills */
-	--color-fill-brand: #4c64d9;
+	--color-fill-brand: rgba(0, 6, 38, 0.9);
 	--color-fill-weak: rgba(0, 21, 128, 0.04);
 	--color-fill-weaker: rgba(0, 21, 128, 0.02);
 	--color-fill-hover: rgba(0, 21, 128, 0.04);
@@ -67,13 +67,8 @@
 	--text-eyebrow--line-height: 20px;
 	--text-eyebrow--letter-spacing: 2px;
 
-	/* Elevation */
-	--shadow-raised: 0 4px 8px -2px #0000000a, 0 2px 4px -2px #00000014;
-	--shadow-overlay: 0 20px 24px -4px #00000014, 0 8px 8px -4px #0000000a;
-	--shadow-sunken: inset 0 1px 4px #00000014;
-
 	/* Radii */
-	--radius-card: 16px;
+	--radius-card: 8px;
 }
 
 @layer base {
@@ -91,7 +86,7 @@
 	}
 
 	::selection {
-		background: rgba(76, 100, 217, 0.18);
+		background: rgba(0, 6, 38, 0.12);
 	}
 }
 

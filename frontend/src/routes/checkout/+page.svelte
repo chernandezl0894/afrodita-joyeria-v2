@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { PUBLIC_CHECKOUT_DRY_RUN } from '$app/env/public';
 	import { goto } from '$app/navigation';
 	import Alert from '$lib/components/Alert.svelte';
 	import CheckoutSummary from '$lib/components/CheckoutSummary.svelte';
@@ -33,6 +34,7 @@
 	let formElement: HTMLFormElement | undefined = $state();
 
 	const fakePayment = isFakePaymentMode();
+	const testMode = fakePayment || PUBLIC_CHECKOUT_DRY_RUN;
 
 	let form = $state({
 		email: '',
@@ -419,19 +421,21 @@
 
 				<section aria-labelledby="pago">
 					<h2 id="pago" class="text-h3 font-semibold">Pago</h2>
-					<p class="mt-1 text-small text-ink-weak">
-						Al confirmar, se abrirá la pasarela segura de Culqi para ingresar los datos de tu
-						tarjeta.
-					</p>
-
-					{#if fakePayment}
+					{#if testMode}
 						<div class="mt-4">
 							<Alert
 								tone="information"
 								title="Modo de prueba"
-								message="Culqi no está configurado: no se hará un cobro real ni se reservará stock en la tienda."
+								message={fakePayment
+									? 'Culqi no está configurado. El pedido se registrará en modo de prueba, sin cobro ni reserva de stock.'
+									: 'Se abrirá la pasarela de Culqi, pero el pedido no se cobrará ni reservará stock en la tienda hasta conectar el dominio.'}
 							/>
 						</div>
+					{:else}
+						<p class="mt-1 text-small text-ink-weak">
+							Al confirmar, se abrirá la pasarela segura de Culqi para ingresar los datos de tu
+							tarjeta.
+						</p>
 					{/if}
 				</section>
 
@@ -440,7 +444,7 @@
 						{estimatedTotal}
 						{shippingCents}
 						provinceName={province?.name}
-						{fakePayment}
+						{testMode}
 						{submitting}
 					/>
 				</div>
@@ -451,7 +455,7 @@
 					{estimatedTotal}
 					{shippingCents}
 					provinceName={province?.name}
-					{fakePayment}
+					{testMode}
 					{submitting}
 				/>
 			</aside>

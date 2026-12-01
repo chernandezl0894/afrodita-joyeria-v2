@@ -17,7 +17,7 @@
 	};
 </script>
 
-<div class="rounded-xl border p-4 {tones[tone]}" role="alert">
+<div class="rounded-lg border p-4 {tones[tone]}" role="alert">
 	{#if title}<p class="text-small font-semibold text-ink-strong">{title}</p>{/if}
 	<p class="text-small text-ink-weak">{message}</p>
 </div>

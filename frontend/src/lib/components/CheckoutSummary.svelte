@@ -7,18 +7,18 @@
 		estimatedTotal,
 		shippingCents,
 		provinceName,
-		fakePayment,
+		testMode,
 		submitting
 	}: {
 		estimatedTotal: number;
 		shippingCents: number;
 		provinceName?: string;
-		fakePayment: boolean;
+		testMode: boolean;
 		submitting: boolean;
 	} = $props();
 </script>
 
-<div class="rounded-card border border-line-weak bg-surface-raised p-6 shadow-raised">
+<div class="rounded-lg border border-line-weak bg-surface-raised p-6">
 	<h2 class="text-h4 font-semibold">Tu pedido</h2>
 	<ul class="mt-4 divide-y divide-line-weak border-y border-line-weak">
 		{#each cart.items as item (item.variantId)}
@@ -64,8 +64,8 @@
 		<Button type="submit" full disabled={submitting}>
 			{submitting
 				? 'Procesando pago…'
-				: fakePayment
-					? `Confirmar pedido de prueba · ${formatPrice(estimatedTotal)}`
+				: testMode
+					? 'Confirmar pedido de prueba'
 					: `Pagar ${formatPrice(estimatedTotal)}`}
 		</Button>
 	</div>

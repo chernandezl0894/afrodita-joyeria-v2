@@ -20,6 +20,7 @@ type WebStackProps struct {
 	AdminBaseURL    string
 	SessionSecret   string
 	CulqiPublicKey  string
+	CheckoutDryRun  bool
 }
 
 // NewWebStack deploys the SvelteKit SSR app as a container Lambda behind CloudFront.
@@ -46,6 +47,7 @@ func NewWebStack(scope constructs.Construct, id string, props *WebStackProps) aw
 			"ADMIN_BASE_URL":          jsii.String(props.AdminBaseURL),
 			"SESSION_SECRET":          jsii.String(props.SessionSecret),
 			"PUBLIC_CULQI_PUBLIC_KEY": jsii.String(props.CulqiPublicKey),
+			"PUBLIC_CHECKOUT_DRY_RUN": jsii.String(boolString(props.CheckoutDryRun)),
 			"NODE_ENV":                jsii.String("production"),
 		},
 	})

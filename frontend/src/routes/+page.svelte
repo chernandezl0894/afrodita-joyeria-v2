@@ -54,7 +54,7 @@
 			</div>
 		</div>
 		{#if heroImage}
-			<div class="aspect-square overflow-hidden rounded-card bg-surface-sunken shadow-raised">
+			<div class="aspect-square overflow-hidden rounded-lg bg-surface-sunken">
 				<img
 					src={heroImage}
 					alt="Joyería Afrodita"
@@ -75,21 +75,18 @@
 			</div>
 			<div class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
 				{#each data.categories as category (category.id)}
-					<a
-						class="group overflow-hidden rounded-card border border-line-weak bg-surface-raised shadow-raised transition hover:-translate-y-0.5 hover:shadow-overlay"
-						href={`/categoria/${category.slug}`}
-					>
-						<div class="aspect-[4/3] overflow-hidden bg-surface-sunken">
+					<a class="group flex flex-col gap-2" href={`/categoria/${category.slug}`}>
+						<div class="aspect-[4/3] overflow-hidden rounded-lg bg-surface-sunken">
 							{#if category.image}
 								<img
 									src={category.imageSizes?.small ?? category.image}
 									alt={category.name}
 									loading="lazy"
-									class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+									class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
 								/>
 							{/if}
 						</div>
-						<p class="p-4 text-small font-semibold">{category.name}</p>
+						<p class="text-small text-ink-strong">{category.name}</p>
 					</a>
 				{/each}
 			</div>

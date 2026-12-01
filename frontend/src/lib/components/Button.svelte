@@ -24,7 +24,7 @@
 	} = $props();
 
 	const base =
-		'inline-flex items-center justify-center gap-2 font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface-base';
+		'inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface-base disabled:cursor-not-allowed disabled:opacity-60';
 
 	const sizes = {
 		small: 'min-h-8 px-3 text-tiny',
@@ -33,9 +33,9 @@
 	};
 
 	const variants = {
-		primary: 'bg-fill-brand text-ink-inverse-strong shadow-raised hover:brightness-95',
-		secondary: 'border border-line-brand bg-surface-base text-ink-brand hover:bg-fill-weak',
-		tertiary: 'text-ink-brand underline underline-offset-4 hover:no-underline'
+		primary: 'bg-fill-brand text-ink-inverse-strong hover:brightness-110 active:brightness-95',
+		secondary: 'border border-line-brand bg-surface-base text-ink-strong hover:bg-fill-weak',
+		tertiary: 'text-ink-strong underline underline-offset-4 hover:no-underline'
 	};
 
 	const classes = $derived(

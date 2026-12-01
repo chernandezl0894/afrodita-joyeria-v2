@@ -107,7 +107,7 @@
 			</section>
 
 			<aside class="lg:sticky lg:top-24">
-				<div class="rounded-card border border-line-weak bg-surface-raised p-6 shadow-raised">
+				<div class="rounded-lg border border-line-weak bg-surface-raised p-6">
 					<h2 class="text-h4 font-semibold">Resumen</h2>
 					<dl class="mt-4 space-y-2 border-b border-line-weak pb-4 text-small">
 						<div class="flex justify-between gap-4">

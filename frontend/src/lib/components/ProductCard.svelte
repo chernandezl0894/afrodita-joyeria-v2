@@ -1,8 +1,8 @@
 <script lang="ts">
+	import { formatPrice } from '$lib/format';
 	import { productImage } from '$lib/images';
 	import { inStock, productPrice } from '$lib/pricing';
 	import type { Product } from '$lib/types';
-	import Price from './Price.svelte';
 
 	let { product }: { product: Product } = $props();
 
@@ -15,31 +15,33 @@
 	);
 </script>
 
-<a
-	class="group flex h-full flex-col overflow-hidden rounded-card border border-line-weak bg-surface-raised p-3 shadow-raised transition hover:-translate-y-0.5 hover:shadow-overlay"
-	href={`/producto/${product.slug}`}
->
-	<div class="relative aspect-square overflow-hidden rounded-xl bg-surface-sunken">
+<a class="group flex h-full flex-col gap-2" href={`/producto/${product.slug}`}>
+	<div class="relative aspect-square overflow-hidden rounded-lg bg-surface-sunken">
 		{#if image}
 			<img
 				src={image}
 				alt={product.name}
 				loading="lazy"
-				class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+				class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
 			/>
 		{/if}
 		{#if discount > 0}
 			<span
-				class="absolute left-2 top-2 rounded-full bg-fill-brand px-2 py-1 text-tiny font-semibold text-ink-inverse-strong"
+				class="absolute left-2 top-2 rounded-full bg-surface-base px-2 py-1 text-tiny font-semibold text-ink-weak"
 			>
 				-{discount}%
 			</span>
 		{/if}
 	</div>
-	<div class="mt-3 flex flex-1 flex-col">
-		<h3 class="text-small font-semibold text-ink-strong">{product.name}</h3>
-		<div class="mt-auto pt-2">
-			<Price current={price.current} original={price.original} />
+	<div class="flex flex-1 flex-col">
+		<h3 class="text-small text-ink-strong">{product.name}</h3>
+		<div class="mt-auto pt-0.5">
+			<p class="text-small text-ink-weak">
+				{formatPrice(price.current)}
+				{#if price.original}
+					<span class="ml-1 text-tiny line-through">{formatPrice(price.original)}</span>
+				{/if}
+			</p>
 			{#if !inStock(product)}
 				<p class="mt-1 text-tiny text-ink-error">Agotado</p>
 			{/if}
