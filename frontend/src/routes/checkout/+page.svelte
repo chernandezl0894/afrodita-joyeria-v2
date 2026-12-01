@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { PUBLIC_CHECKOUT_DRY_RUN } from '$app/env/public';
 	import { goto } from '$app/navigation';
 	import Alert from '$lib/components/Alert.svelte';
@@ -31,7 +31,6 @@
 	let formError = $state<string | null>(null);
 	let stockDetails = $state<string[]>([]);
 	let fieldErrors = $state<Record<string, string>>({});
-	let formElement: HTMLFormElement | undefined = $state();
 
 	const fakePayment = isFakePaymentMode();
 	const testMode = fakePayment || PUBLIC_CHECKOUT_DRY_RUN;
@@ -60,6 +59,18 @@
 	const district = $derived(districts.find((entry) => entry.id === form.districtId));
 	const shippingCents = $derived(parseShippingCents(province?.shipping_price));
 	const estimatedTotal = $derived(cart.subtotal + shippingCents);
+	const hasFieldErrors = $derived(Object.keys(fieldErrors).length > 0);
+
+	const fieldLabels: Record<string, string> = {
+		email: 'Email',
+		firstName: 'Nombres',
+		lastName: 'Apellidos',
+		phone: 'Teléfono',
+		departmentId: 'Departamento',
+		provinceId: 'Provincia',
+		districtId: 'Distrito',
+		addressLine: 'Dirección'
+	};
 
 	onMount(async () => {
 		cart.init();
@@ -107,8 +118,35 @@
 		form.districtId = 0;
 	}
 
-	function inputClassFor(field: keyof typeof form): string {
-		return `${inputClass} ${fieldErrors[field] ? 'border-2 border-line-error-strong bg-fill-error-weak' : ''}`;
+	function validationMessage(count: number): string {
+		return count === 1 ? 'Hay un campo por corregir.' : `Hay ${count} campos por corregir.`;
+	}
+
+	function clearFieldError(field: keyof typeof form): void {
+		if (!fieldErrors[field]) {
+			return;
+		}
+		const rest = { ...fieldErrors };
+		delete rest[field];
+		fieldErrors = rest;
+		formError = Object.keys(rest).length > 0 ? validationMessage(Object.keys(rest).length) : null;
+	}
+
+	function handleDepartmentChange(): void {
+		resetProvince();
+		clearFieldError('departmentId');
+		clearFieldError('provinceId');
+		clearFieldError('districtId');
+	}
+
+	function handleProvinceChange(): void {
+		resetDistrict();
+		clearFieldError('provinceId');
+		clearFieldError('districtId');
+	}
+
+	function handleDistrictChange(): void {
+		clearFieldError('districtId');
 	}
 
 	function validate(): boolean {
@@ -144,8 +182,7 @@
 
 		fieldErrors = errors;
 		if (Object.keys(errors).length > 0) {
-			formError = `Revisa ${Object.keys(errors).length === 1 ? 'el campo marcado' : `los ${Object.keys(errors).length} campos marcados`}.`;
-			formElement?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+			formError = validationMessage(Object.keys(errors).length);
 			return false;
 		}
 
@@ -161,6 +198,13 @@
 
 		stockDetails = [];
 		if (!validate()) {
+			await tick();
+			const firstField = Object.keys(fieldErrors)[0];
+			if (firstField) {
+				const element = document.getElementById(firstField);
+				element?.focus({ preventScroll: true });
+				element?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+			}
 			return;
 		}
 
@@ -219,28 +263,66 @@
 </script>
 
 <svelte:head>
-	<title>Checkout | Afrodita Joyería</title>
+	<title>Finalizar compra | Afrodita Joyería</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
 {#if !ready}
-	<main class="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-		<p class="text-small text-ink-weak">Preparando tu checkout…</p>
+	<main class="page-container py-10 sm:py-14">
+		<p class="text-small text-ink-weak">Preparando tu compra…</p>
 	</main>
 {:else}
-	<main class="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+	<main class="page-container py-10 sm:py-14">
+		<a
+			class="mb-6 inline-flex min-h-12 items-center gap-2 text-small text-ink-weak transition hover:text-ink-strong"
+			href="/carrito"
+		>
+			<svg
+				aria-hidden="true"
+				class="h-4 w-4"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="1.75"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+			>
+				<path d="M19 12H5" />
+				<path d="m12 19-7-7 7-7" />
+			</svg>
+			Volver al carrito
+		</a>
+
 		<h1 class="text-h1 font-semibold text-ink-strong">Finalizar compra</h1>
 		<p class="mt-2 text-small text-ink-weak">Completa tus datos y elige dónde recibir tu pedido.</p>
+		<p class="mt-1 text-tiny text-ink-weak">Los campos con * son obligatorios.</p>
 
 		<form
-			class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start"
-			bind:this={formElement}
+			class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-10"
 			onsubmit={submit}
 			novalidate
 		>
 			<div class="flex flex-col gap-10">
 				{#if formError}
-					<Alert tone="error" title="No pudimos completar el pedido" message={formError} />
+					<Alert
+						tone="error"
+						title={hasFieldErrors ? 'Revisa tus datos' : 'No pudimos completar el pedido'}
+						message={formError}
+					/>
+					{#if hasFieldErrors}
+						<ul class="-mt-6 space-y-1 text-small">
+							{#each Object.entries(fieldErrors) as [field, message] (field)}
+								<li>
+									<a
+										class="font-semibold text-ink-strong underline decoration-line-strong underline-offset-4 hover:decoration-ink-strong"
+										href={`#${field}`}
+									>
+										{fieldLabels[field] ?? field}: {message}
+									</a>
+								</li>
+							{/each}
+						</ul>
+					{/if}
 					{#if stockDetails.length > 0}
 						<ul class="-mt-6 list-disc space-y-1 pl-5 text-small text-ink-weak">
 							{#each stockDetails as detail (detail)}
@@ -259,8 +341,11 @@
 								id="email"
 								type="email"
 								autocomplete="email"
-								class={inputClassFor('email')}
+								class={inputClass}
+								placeholder="tu@email.com"
 								aria-invalid={Boolean(fieldErrors.email)}
+								aria-errormessage={fieldErrors.email ? 'email-error' : undefined}
+								oninput={() => clearFieldError('email')}
 								bind:value={form.email}
 							/>
 						</Field>
@@ -270,8 +355,11 @@
 								id="firstName"
 								type="text"
 								autocomplete="given-name"
-								class={inputClassFor('firstName')}
+								class={inputClass}
+								placeholder="María Fernanda"
 								aria-invalid={Boolean(fieldErrors.firstName)}
+								aria-errormessage={fieldErrors.firstName ? 'firstName-error' : undefined}
+								oninput={() => clearFieldError('firstName')}
 								bind:value={form.firstName}
 							/>
 						</Field>
@@ -281,19 +369,32 @@
 								id="lastName"
 								type="text"
 								autocomplete="family-name"
-								class={inputClassFor('lastName')}
+								class={inputClass}
+								placeholder="García López"
 								aria-invalid={Boolean(fieldErrors.lastName)}
+								aria-errormessage={fieldErrors.lastName ? 'lastName-error' : undefined}
+								oninput={() => clearFieldError('lastName')}
 								bind:value={form.lastName}
 							/>
 						</Field>
 
-						<Field label="Teléfono" forId="phone" required error={fieldErrors.phone}>
+						<Field
+							label="Teléfono"
+							forId="phone"
+							required
+							hint="Incluye el código de país."
+							error={fieldErrors.phone}
+						>
 							<input
 								id="phone"
 								type="tel"
 								autocomplete="tel"
-								class={inputClassFor('phone')}
+								class={inputClass}
+								placeholder="+51 987 654 321"
 								aria-invalid={Boolean(fieldErrors.phone)}
+								aria-describedby="phone-hint"
+								aria-errormessage={fieldErrors.phone ? 'phone-error' : undefined}
+								oninput={() => clearFieldError('phone')}
 								bind:value={form.phone}
 							/>
 						</Field>
@@ -307,7 +408,13 @@
 								</select>
 							</Field>
 							<Field label="Número de documento" forId="docNumber" optional>
-								<input id="docNumber" type="text" class={inputClass} bind:value={form.docNumber} />
+								<input
+									id="docNumber"
+									type="text"
+									class={inputClass}
+									placeholder="Ej. 12345678"
+									bind:value={form.docNumber}
+								/>
 							</Field>
 						</div>
 					</div>
@@ -328,15 +435,20 @@
 							label="Departamento"
 							forId="departmentId"
 							required
+							hint={loadingGeo
+								? 'Cargando zonas de envío…'
+								: 'Lo usamos para calcular el costo de envío.'}
 							error={fieldErrors.departmentId}
 						>
 							<select
 								id="departmentId"
-								class={inputClassFor('departmentId')}
+								class={inputClass}
 								aria-invalid={Boolean(fieldErrors.departmentId)}
+								aria-describedby="departmentId-hint"
+								aria-errormessage={fieldErrors.departmentId ? 'departmentId-error' : undefined}
 								autocomplete="address-level1"
 								bind:value={form.departmentId}
-								onchange={resetProvince}
+								onchange={handleDepartmentChange}
 								disabled={loadingGeo}
 							>
 								<option value={0}>Selecciona un departamento</option>
@@ -349,11 +461,12 @@
 						<Field label="Provincia" forId="provinceId" required error={fieldErrors.provinceId}>
 							<select
 								id="provinceId"
-								class={inputClassFor('provinceId')}
+								class={inputClass}
 								aria-invalid={Boolean(fieldErrors.provinceId)}
+								aria-errormessage={fieldErrors.provinceId ? 'provinceId-error' : undefined}
 								autocomplete="address-level2"
 								bind:value={form.provinceId}
-								onchange={resetDistrict}
+								onchange={handleProvinceChange}
 								disabled={!department}
 							>
 								<option value={0}>Selecciona una provincia</option>
@@ -366,10 +479,12 @@
 						<Field label="Distrito" forId="districtId" required error={fieldErrors.districtId}>
 							<select
 								id="districtId"
-								class={inputClassFor('districtId')}
+								class={inputClass}
 								aria-invalid={Boolean(fieldErrors.districtId)}
+								aria-errormessage={fieldErrors.districtId ? 'districtId-error' : undefined}
 								autocomplete="address-level3"
 								bind:value={form.districtId}
+								onchange={handleDistrictChange}
 								disabled={!province || districts.length === 0}
 							>
 								<option value={0}>Selecciona un distrito</option>
@@ -390,8 +505,12 @@
 								id="addressLine"
 								type="text"
 								autocomplete="address-line1"
-								class={inputClassFor('addressLine')}
+								class={inputClass}
+								placeholder="Av. Ejemplo 123, dpto. 401"
 								aria-invalid={Boolean(fieldErrors.addressLine)}
+								aria-describedby="addressLine-hint"
+								aria-errormessage={fieldErrors.addressLine ? 'addressLine-error' : undefined}
+								oninput={() => clearFieldError('addressLine')}
 								bind:value={form.addressLine}
 							/>
 						</Field>
@@ -402,7 +521,14 @@
 							optional
 							hint="Un dato que ayude al repartidor a llegar."
 						>
-							<input id="reference" type="text" class={inputClass} bind:value={form.reference} />
+							<input
+								id="reference"
+								type="text"
+								class={inputClass}
+								placeholder="Frente al parque, portón azul"
+								aria-describedby="reference-hint"
+								bind:value={form.reference}
+							/>
 						</Field>
 
 						<Field
@@ -414,6 +540,8 @@
 							<textarea
 								id="observation"
 								class={`${inputClass} min-h-24 py-3`}
+								placeholder="Indicaciones para la entrega o el pedido"
+								aria-describedby="observation-hint"
 								bind:value={form.observation}></textarea>
 						</Field>
 					</div>
@@ -437,6 +565,17 @@
 							tarjeta.
 						</p>
 					{/if}
+					<p class="mt-4 text-small text-ink-weak">
+						¿Tienes dudas con tu pedido?
+						<a
+							class="font-semibold text-ink-strong underline underline-offset-4 hover:no-underline"
+							href="https://wa.me/51970866290"
+							target="_blank"
+							rel="noopener"
+						>
+							Escríbenos por WhatsApp
+						</a>.
+					</p>
 				</section>
 
 				<div class="lg:hidden">
