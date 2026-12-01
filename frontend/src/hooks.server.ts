@@ -26,17 +26,14 @@ export const handle: Handle = async ({ event, resolve }) => {
 	return response;
 };
 
-export const handleError: HandleServerError = ({ error, event, status, message }) => {
+export const handleError: HandleServerError = ({ error, event, kind }) => {
 	console.error(
 		JSON.stringify({
 			level: 'error',
 			msg: 'ssr.error',
-			status,
-			message,
+			kind,
 			path: event.url.pathname,
 			error: error instanceof Error ? (error.stack ?? error.message) : String(error)
 		})
 	);
-
-	return { message: 'Internal Error' };
 };
