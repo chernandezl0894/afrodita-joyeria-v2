@@ -1,4 +1,3 @@
-import { redirect } from '@sveltejs/kit';
 import { createHash, randomBytes } from 'node:crypto';
 import { authorizeUrl } from '$lib/server/cognito';
 import type { RequestHandler } from './$types';
@@ -24,5 +23,8 @@ export const GET: RequestHandler = ({ url, cookies }) => {
 		maxAge: 600
 	});
 
-	throw redirect(302, authorizeUrl(url.origin, state, challenge));
+	return new Response(null, {
+		status: 302,
+		headers: { Location: authorizeUrl(url.origin, state, challenge) }
+	});
 };
