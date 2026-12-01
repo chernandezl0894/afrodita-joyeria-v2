@@ -1,5 +1,5 @@
 import { error, redirect } from '@sveltejs/kit';
-import { decodeJwt, exchangeCode, groupsFromClaims } from '$lib/server/cognito';
+import { adminBaseUrl, decodeJwt, exchangeCode, groupsFromClaims } from '$lib/server/cognito';
 import { setSession } from '$lib/server/session';
 import type { RequestHandler } from './$types';
 
@@ -13,7 +13,11 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 		error(400, 'Solicitud de autenticación inválida');
 	}
 
-	const tokens = await exchangeCode(code, `${url.origin}/admin/callback`, verifier);
+	const tokens = await exchangeCode(
+		code,
+		`${adminBaseUrl(url.origin)}/admin/callback`,
+		verifier
+	);
 	const accessClaims = decodeJwt(tokens.access_token);
 	const idClaims = decodeJwt(tokens.id_token);
 	const accessGroups = groupsFromClaims(accessClaims);

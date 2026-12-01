@@ -26,6 +26,10 @@ export function isCognitoConfigured(): boolean {
 	return Boolean(process.env.COGNITO_DOMAIN && process.env.COGNITO_CLIENT_ID);
 }
 
+export function adminBaseUrl(fallback: string): string {
+	return (process.env.ADMIN_BASE_URL ?? fallback).replace(/\/$/, '');
+}
+
 export function authorizeUrl(origin: string, state: string, codeChallenge: string): string {
 	const { domain, clientId } = config();
 	const params = new URLSearchParams({

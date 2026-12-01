@@ -32,6 +32,7 @@ func main() {
 	cognitoDomainPrefix := getenv("COGNITO_DOMAIN_PREFIX", "afrodita-dev-883886327411")
 	devWebURL := getenv("DEV_WEB_URL", "https://de8870zdv2cu4.cloudfront.net")
 	sessionSecret := getenv("SESSION_SECRET", "afrodita-dev-session-secret")
+	adminBaseURL := getenv("ADMIN_BASE_URL", devWebURL)
 
 	callbackURLs := []string{
 		siteURL + "/admin/callback",
@@ -106,6 +107,7 @@ func main() {
 		SiteURL:         siteURL,
 		CognitoDomain:   auth.CognitoDomain,
 		CognitoClientID: auth.UserPoolClient.UserPoolClientId(),
+		AdminBaseURL:    adminBaseURL,
 		SessionSecret:   sessionSecret,
 	})
 

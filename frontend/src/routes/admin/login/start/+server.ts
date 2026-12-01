@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { authorizeUrl } from '$lib/server/cognito';
+import { adminBaseUrl, authorizeUrl } from '$lib/server/cognito';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = ({ url, cookies }) => {
@@ -7,6 +7,7 @@ export const GET: RequestHandler = ({ url, cookies }) => {
 	const verifier = randomBytes(32).toString('base64url');
 	const challenge = createHash('sha256').update(verifier).digest('base64url');
 	const secure = url.protocol === 'https:';
+	const base = adminBaseUrl(url.origin);
 
 	cookies.set('afrodita_pkce', verifier, {
 		path: '/',
@@ -25,6 +26,6 @@ export const GET: RequestHandler = ({ url, cookies }) => {
 
 	return new Response(null, {
 		status: 302,
-		headers: { Location: authorizeUrl(url.origin, state, challenge) }
+		headers: { Location: authorizeUrl(base, state, challenge) }
 	});
 };
