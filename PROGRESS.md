@@ -27,12 +27,15 @@
 - [x] `prepare` + consulta de orden verificados en AWS
 - [x] Frontend: carrito persistente, selección de variantes, checkout y thank-you
 - [x] Flujo carrito → checkout verificado en navegador headless
+- [x] Ficha de producto: reseñas, acordeones de talla/material/cuidados/envío y layout de agotado
 - [x] Integración de Culqi JS
 - [x] Modo dry-run automático con Culqi fake (no reserva stock ni crea pedidos reales)
 - [x] UI alineada al frame _Shop de Practical UI (radios 8px, botones y cards consistentes)
 - [x] Logo y favicon del proyecto antiguo
 - [x] Sombras eliminadas del storefront
 - [x] `CHECKOUT_DRY_RUN=true` activo hasta el cutover del dominio
+- [ ] Sync de `short_description`, material, cuidados, talla/ajuste y envío desde la main store
+- [ ] Sync de reseñas (tienda/producto) y flujo de review requests
 - [ ] Culqi real + secreto en SSM
 - [ ] SQS + DLQ + confirm Lambda asíncrono
 - [ ] Limpieza de órdenes `pending_payment` abandonadas
