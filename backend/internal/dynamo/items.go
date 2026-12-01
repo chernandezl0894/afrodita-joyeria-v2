@@ -26,24 +26,29 @@ type tagItem struct {
 }
 
 type productItem struct {
-	PK             string            `dynamodbav:"pk"`
-	SK             string            `dynamodbav:"sk"`
-	Entity         string            `dynamodbav:"entity"`
-	ID             int64             `dynamodbav:"id"`
-	Name           string            `dynamodbav:"name"`
-	Slug           string            `dynamodbav:"slug"`
-	Description    string            `dynamodbav:"description"`
-	Status         string            `dynamodbav:"status"`
-	BrandID        int64             `dynamodbav:"brandId"`
-	CategoryID     int64             `dynamodbav:"categoryId"`
-	SubcategoryID  int64             `dynamodbav:"subcategoryId"`
-	Image          string            `dynamodbav:"image,omitempty"`
-	ImageSizes     map[string]string `dynamodbav:"imageSizes,omitempty"`
-	YoutubeVideoID string            `dynamodbav:"youtubeVideoId,omitempty"`
-	Tags           []tagItem         `dynamodbav:"tags,omitempty"`
-	CreatedAt      string            `dynamodbav:"createdAt"`
-	UpdatedAt      string            `dynamodbav:"updatedAt"`
-	DeletedAt      string            `dynamodbav:"deletedAt,omitempty"`
+	PK               string            `dynamodbav:"pk"`
+	SK               string            `dynamodbav:"sk"`
+	Entity           string            `dynamodbav:"entity"`
+	ID               int64             `dynamodbav:"id"`
+	Name             string            `dynamodbav:"name"`
+	Slug             string            `dynamodbav:"slug"`
+	Description      string            `dynamodbav:"description"`
+	ShortDescription string            `dynamodbav:"shortDescription,omitempty"`
+	Material         string            `dynamodbav:"material,omitempty"`
+	CareInstructions string            `dynamodbav:"careInstructions,omitempty"`
+	SizeAndFit       string            `dynamodbav:"sizeAndFit,omitempty"`
+	DeliveryInfo     string            `dynamodbav:"deliveryInfo,omitempty"`
+	Status           string            `dynamodbav:"status"`
+	BrandID          int64             `dynamodbav:"brandId"`
+	CategoryID       int64             `dynamodbav:"categoryId"`
+	SubcategoryID    int64             `dynamodbav:"subcategoryId"`
+	Image            string            `dynamodbav:"image,omitempty"`
+	ImageSizes       map[string]string `dynamodbav:"imageSizes,omitempty"`
+	YoutubeVideoID   string            `dynamodbav:"youtubeVideoId,omitempty"`
+	Tags             []tagItem         `dynamodbav:"tags,omitempty"`
+	CreatedAt        string            `dynamodbav:"createdAt"`
+	UpdatedAt        string            `dynamodbav:"updatedAt"`
+	DeletedAt        string            `dynamodbav:"deletedAt,omitempty"`
 }
 
 type variantItem struct {

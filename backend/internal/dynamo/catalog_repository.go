@@ -412,23 +412,28 @@ func (r *CatalogRepository) UpsertProduct(ctx context.Context, product mainstore
 	}
 
 	entity := productItem{
-		PK:             productPK(product.ID),
-		SK:             metaSK,
-		Entity:         entityProduct,
-		ID:             product.ID,
-		Name:           product.Name,
-		Slug:           product.Slug,
-		Description:    product.Description,
-		Status:         product.Status,
-		BrandID:        product.BrandID,
-		CategoryID:     categoryID,
-		SubcategoryID:  product.SubcategoryID,
-		Image:          product.Image,
-		ImageSizes:     product.ImageSizes,
-		YoutubeVideoID: derefString(product.YoutubeVideoID),
-		Tags:           tags,
-		CreatedAt:      createdAt,
-		UpdatedAt:      now,
+		PK:               productPK(product.ID),
+		SK:               metaSK,
+		Entity:           entityProduct,
+		ID:               product.ID,
+		Name:             product.Name,
+		Slug:             product.Slug,
+		Description:      product.Description,
+		ShortDescription: product.ShortDescription,
+		Material:         product.Material,
+		CareInstructions: product.CareInstructions,
+		SizeAndFit:       product.SizeAndFit,
+		DeliveryInfo:     product.DeliveryInfo,
+		Status:           product.Status,
+		BrandID:          product.BrandID,
+		CategoryID:       categoryID,
+		SubcategoryID:    product.SubcategoryID,
+		Image:            product.Image,
+		ImageSizes:       product.ImageSizes,
+		YoutubeVideoID:   derefString(product.YoutubeVideoID),
+		Tags:             tags,
+		CreatedAt:        createdAt,
+		UpdatedAt:        now,
 	}
 
 	if err := r.putEntity(ctx, entity, now); err != nil {
@@ -837,6 +842,11 @@ func buildProduct(items []map[string]types.AttributeValue) (catalog.Product, err
 			product.Name = entry.Name
 			product.Slug = entry.Slug
 			product.Description = entry.Description
+			product.ShortDescription = entry.ShortDescription
+			product.Material = entry.Material
+			product.CareInstructions = entry.CareInstructions
+			product.SizeAndFit = entry.SizeAndFit
+			product.DeliveryInfo = entry.DeliveryInfo
 			product.Status = entry.Status
 			product.BrandID = entry.BrandID
 			product.CategoryID = entry.CategoryID

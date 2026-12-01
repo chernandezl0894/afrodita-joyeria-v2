@@ -104,20 +104,25 @@ type Tag struct {
 }
 
 type Product struct {
-	ID             int64      `json:"id"`
-	Name           string     `json:"name"`
-	Slug           string     `json:"slug"`
-	Description    string     `json:"description"`
-	Image          string     `json:"image"`
-	ImageSizes     ImageSizes `json:"image_sizes"`
-	Status         string     `json:"status"`
-	SubcategoryID  int64      `json:"subcategory_id"`
-	BrandID        int64      `json:"brand_id"`
-	YoutubeVideoID *string    `json:"youtube_video_id"`
-	CreatedAt      string     `json:"created_at"`
-	UpdatedAt      string     `json:"updated_at"`
-	DeletedAt      *string    `json:"deleted_at"`
-	Tags           []Tag      `json:"tags"`
+	ID               int64      `json:"id"`
+	Name             string     `json:"name"`
+	Slug             string     `json:"slug"`
+	Description      string     `json:"description"`
+	ShortDescription string     `json:"short_description"`
+	Material         string     `json:"material"`
+	CareInstructions string     `json:"care_instructions"`
+	SizeAndFit       string     `json:"size_and_fit"`
+	DeliveryInfo     string     `json:"delivery_info"`
+	Image            string     `json:"image"`
+	ImageSizes       ImageSizes `json:"image_sizes"`
+	Status           string     `json:"status"`
+	SubcategoryID    int64      `json:"subcategory_id"`
+	BrandID          int64      `json:"brand_id"`
+	YoutubeVideoID   *string    `json:"youtube_video_id"`
+	CreatedAt        string     `json:"created_at"`
+	UpdatedAt        string     `json:"updated_at"`
+	DeletedAt        *string    `json:"deleted_at"`
+	Tags             []Tag      `json:"tags"`
 }
 
 type Variant struct {
@@ -186,6 +191,21 @@ type Province struct {
 }
 
 // AddressCountry is the root of the shipping address tree returned by the main store.
+// Review is an approved store or product review from the main store.
+type Review struct {
+	ID                 int64   `json:"id"`
+	Type               string  `json:"type"`
+	Source             string  `json:"source"`
+	Rating             int     `json:"rating"`
+	Comment            string  `json:"comment"`
+	ReviewerName       string  `json:"reviewer_name"`
+	ReviewerAvatarURL  string  `json:"reviewer_avatar_url"`
+	ProductID          int64   `json:"product_id"`
+	SubmittedAt        *string `json:"submitted_at"`
+	IsVerifiedPurchase bool    `json:"is_verified_purchase"`
+	UpdatedAt          *string `json:"updated_at"`
+}
+
 type AddressCountry struct {
 	ID          int64               `json:"id"`
 	Name        string              `json:"name"`

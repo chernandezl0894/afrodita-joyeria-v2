@@ -137,6 +137,7 @@ func NewApiStack(scope constructs.Construct, id string, props *ApiStackProps) *A
 	addRoute(jsii.String("/v1/categories"), get, nil)
 	addRoute(jsii.String("/v1/brands"), get, nil)
 	addRoute(jsii.String("/v1/shipping/addresses"), get, nil)
+	addRoute(jsii.String("/v1/reviews"), get, nil)
 	addRoute(jsii.String("/v1/checkout/prepare"), post, nil)
 	addRoute(jsii.String("/v1/checkout/confirm"), post, nil)
 	addRoute(jsii.String("/v1/orders/{token}"), get, nil)

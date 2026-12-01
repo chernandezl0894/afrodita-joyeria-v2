@@ -35,22 +35,27 @@ type Variant struct {
 }
 
 type Product struct {
-	ID             int64             `json:"id"`
-	Name           string            `json:"name"`
-	Slug           string            `json:"slug"`
-	Description    string            `json:"description"`
-	Status         string            `json:"status"`
-	BrandID        int64             `json:"brandId"`
-	CategoryID     int64             `json:"categoryId"`
-	SubcategoryID  int64             `json:"subcategoryId"`
-	Image          string            `json:"image"`
-	ImageSizes     map[string]string `json:"imageSizes,omitempty"`
-	YoutubeVideoID string            `json:"youtubeVideoId,omitempty"`
-	Tags           []Tag             `json:"tags,omitempty"`
-	Variants       []Variant         `json:"variants,omitempty"`
-	Images         []Image           `json:"images,omitempty"`
-	CreatedAt      time.Time         `json:"createdAt"`
-	UpdatedAt      time.Time         `json:"updatedAt"`
+	ID               int64             `json:"id"`
+	Name             string            `json:"name"`
+	Slug             string            `json:"slug"`
+	Description      string            `json:"description"`
+	ShortDescription string            `json:"shortDescription,omitempty"`
+	Material         string            `json:"material,omitempty"`
+	CareInstructions string            `json:"careInstructions,omitempty"`
+	SizeAndFit       string            `json:"sizeAndFit,omitempty"`
+	DeliveryInfo     string            `json:"deliveryInfo,omitempty"`
+	Status           string            `json:"status"`
+	BrandID          int64             `json:"brandId"`
+	CategoryID       int64             `json:"categoryId"`
+	SubcategoryID    int64             `json:"subcategoryId"`
+	Image            string            `json:"image"`
+	ImageSizes       map[string]string `json:"imageSizes,omitempty"`
+	YoutubeVideoID   string            `json:"youtubeVideoId,omitempty"`
+	Tags             []Tag             `json:"tags,omitempty"`
+	Variants         []Variant         `json:"variants,omitempty"`
+	Images           []Image           `json:"images,omitempty"`
+	CreatedAt        time.Time         `json:"createdAt"`
+	UpdatedAt        time.Time         `json:"updatedAt"`
 }
 
 type Brand struct {

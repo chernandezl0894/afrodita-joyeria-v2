@@ -15,6 +15,7 @@ import (
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/catalog"
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/checkout"
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/orders"
+	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/reviews"
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/shipping"
 )
 
@@ -24,6 +25,7 @@ func New(
 	adminService *admin.Service,
 	checkoutService *checkout.Service,
 	shippingService *shipping.Service,
+	reviewsService *reviews.Service,
 ) http.Handler {
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
@@ -47,6 +49,7 @@ func New(
 		r.Get("/brands", listBrands(catalogService))
 
 		r.Get("/shipping/addresses", listShippingAddresses(shippingService))
+		r.Get("/reviews", listReviews(reviewsService))
 		r.Post("/checkout/prepare", prepareCheckout(checkoutService))
 		r.Post("/checkout/confirm", confirmCheckout(checkoutService))
 		r.Get("/orders/{token}", getOrderByToken(checkoutService))
@@ -203,6 +206,44 @@ func listBrands(service *catalog.Service) http.HandlerFunc {
 			return
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"data": brands})
+	}
+}
+
+func listReviews(service *reviews.Service) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if service == nil {
+			writeError(w, http.StatusServiceUnavailable, "reviews_unavailable", "Reseñas no disponibles")
+			return
+		}
+
+		reviewType := strings.TrimSpace(r.URL.Query().Get("type"))
+		if reviewType == "" {
+			reviewType = "store"
+		}
+
+		switch reviewType {
+		case "store":
+			summary, err := service.StoreReviews(r.Context())
+			if err != nil {
+				writeError(w, http.StatusBadGateway, "reviews_unavailable", "No se pudieron cargar las reseñas")
+				return
+			}
+			writeJSON(w, http.StatusOK, map[string]any{"data": summary})
+		case "product":
+			productID, err := strconv.ParseInt(r.URL.Query().Get("productId"), 10, 64)
+			if err != nil || productID <= 0 {
+				writeError(w, http.StatusBadRequest, "invalid_product", "Solicitud inválida")
+				return
+			}
+			summary, err := service.ProductReviews(r.Context(), productID)
+			if err != nil {
+				writeError(w, http.StatusBadGateway, "reviews_unavailable", "No se pudieron cargar las reseñas")
+				return
+			}
+			writeJSON(w, http.StatusOK, map[string]any{"data": summary})
+		default:
+			writeError(w, http.StatusBadRequest, "invalid_type", "Tipo de reseña inválido")
+		}
 	}
 }
 

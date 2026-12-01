@@ -244,6 +244,21 @@ func (c *Client) GetAddresses(ctx context.Context) ([]AddressCountry, error) {
 	return countries, err
 }
 
+// FetchReviews returns approved store or product reviews.
+func (c *Client) FetchReviews(ctx context.Context, reviewType string, productID int64) ([]Review, error) {
+	extra := url.Values{}
+	extra.Set("per_page", "100")
+	if reviewType != "" {
+		extra.Set("type", reviewType)
+	}
+	if productID > 0 {
+		extra.Set("product_id", strconv.FormatInt(productID, 10))
+	}
+
+	data, _, err := c.fetchPage[Review](ctx, "reviews", fetchOptions{extraQuery: extra})
+	return data, err
+}
+
 // GetProvince returns a province with its shipping price.
 func (c *Client) GetProvince(ctx context.Context, provinceID int64) (Province, error) {
 	provinces, _, err := c.fetchPage[Province](ctx, "provinces", fetchOptions{perPage: 200})

@@ -4,6 +4,7 @@
 	import JsonLd from '$lib/components/JsonLd.svelte';
 	import Price from '$lib/components/Price.svelte';
 	import ProductCard from '$lib/components/ProductCard.svelte';
+	import ReviewCard from '$lib/components/ReviewCard.svelte';
 	import QuantityStepper from '$lib/components/QuantityStepper.svelte';
 	import Stars from '$lib/components/Stars.svelte';
 	import { cart } from '$lib/cart.svelte';
@@ -12,8 +13,7 @@
 		productCare,
 		productDelivery,
 		productMaterial,
-		productSizeAndFit,
-		reviewDate
+		productSizeAndFit
 	} from '$lib/product-info';
 	import { breadcrumbJsonLd, productJsonLd, stripHtml } from '$lib/seo';
 	import { siteUrl } from '$lib/site';
@@ -33,6 +33,7 @@
 	let manualImage = $state<string | null>(null);
 	let quantity = $state(1);
 	let added = $state(false);
+	let videoOpen = $state(false);
 
 	const selectedVariant = $derived(
 		variants.find((variant) => variant.id === selectedId) ?? displayVariant(product) ?? variants[0]
@@ -80,7 +81,8 @@
 	);
 	const description = $derived(stripHtml(product.description).slice(0, 160));
 	const shortDescription = $derived(product.shortDescription?.trim() ?? '');
-	const reviews = $derived(product.reviews);
+	const reviews = $derived(data.productReviews);
+	const storeReviews = $derived(data.storeReviews);
 	const site = siteUrl();
 	const canonical = $derived(`${site}/producto/${product.slug}`);
 	const whatsapp = $derived(
@@ -167,6 +169,12 @@
 	]}
 />
 
+<svelte:window
+	onkeydown={(event) => {
+		if (event.key === 'Escape') videoOpen = false;
+	}}
+/>
+
 <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
 	<nav class="mb-6 text-tiny text-ink-weak" aria-label="Migas de pan">
 		<a class="underline-offset-4 hover:text-ink-strong hover:underline" href="/">Inicio</a>
@@ -192,6 +200,18 @@
 						>
 							{imageIndex} / {gallery.length}
 						</span>
+					{/if}
+					{#if product.youtubeVideoId}
+						<button
+							type="button"
+							class="absolute bottom-4 right-4 inline-flex min-h-10 items-center gap-2 rounded-lg bg-fill-brand px-3 text-tiny font-semibold text-ink-inverse-strong transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus focus-visible:ring-offset-2"
+							onclick={() => (videoOpen = true)}
+						>
+							<svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+								<path d="M8 5v14l11-7z" />
+							</svg>
+							Ver video
+						</button>
 					{/if}
 				</div>
 				{#if gallery.length > 1}
@@ -430,25 +450,7 @@
 		{#if reviews && reviews.items.length > 0}
 			<ul class="mt-6 grid gap-4 md:grid-cols-2">
 				{#each reviews.items as review (review.id)}
-					<li class="rounded-lg border border-line-weak p-4">
-						<div class="flex items-start justify-between gap-3">
-							<div>
-								<p class="text-small font-semibold">{review.reviewerName}</p>
-								<Stars rating={review.rating} class="mt-1" />
-							</div>
-							{#if reviewDate(review.submittedAt)}
-								<time class="text-tiny text-ink-weak" datetime={review.submittedAt ?? undefined}>
-									{reviewDate(review.submittedAt)}
-								</time>
-							{/if}
-						</div>
-						{#if review.comment}
-							<p class="mt-2 text-small text-ink-weak">{review.comment}</p>
-						{/if}
-						{#if review.isVerifiedPurchase}
-							<p class="mt-2 text-tiny text-ink-success">Compra verificada</p>
-						{/if}
-					</li>
+					<ReviewCard {review} />
 				{/each}
 			</ul>
 		{:else}
@@ -458,6 +460,31 @@
 			</p>
 		{/if}
 	</section>
+
+	{#if storeReviews.count > 0}
+		<section class="mt-12 border-t border-line-weak pt-8" aria-labelledby="opiniones-tienda">
+			<div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+				<div>
+					<p class="text-eyebrow uppercase text-ink-weak">Opiniones de la tienda</p>
+					<h2 id="opiniones-tienda" class="mt-2 text-h3 font-semibold">
+						Lo que dicen nuestras clientas
+					</h2>
+				</div>
+				<div class="flex items-center gap-2">
+					<Stars rating={storeReviews.average} />
+					<span class="text-small text-ink-weak">
+						{storeReviews.average.toFixed(1)} · {storeReviews.count}
+						{storeReviews.count === 1 ? 'reseña' : 'reseñas'}
+					</span>
+				</div>
+			</div>
+			<ul class="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+				{#each storeReviews.items.slice(0, 6) as review (review.id)}
+					<ReviewCard {review} />
+				{/each}
+			</ul>
+		</section>
+	{/if}
 
 	<section class="mt-12" aria-labelledby="informacion-producto">
 		<h2 id="informacion-producto" class="text-h3 font-semibold">Información del producto</h2>
@@ -575,3 +602,57 @@
 		</div>
 	</section>
 </main>
+
+{#if videoOpen && product.youtubeVideoId}
+	<div
+		class="fixed inset-0 z-50 flex items-center justify-center bg-surface-inverse/90 p-4"
+		role="dialog"
+		aria-modal="true"
+		aria-label="Video del producto"
+		tabindex="-1"
+		onclick={(event) => {
+			if (event.target === event.currentTarget) {
+				videoOpen = false;
+			}
+		}}
+		onkeydown={(event) => {
+			if (event.key === 'Escape') {
+				videoOpen = false;
+			}
+		}}
+	>
+		<div class="w-full max-w-4xl overflow-hidden rounded-lg bg-surface-base">
+			<div class="flex items-center justify-between border-b border-line-weak px-4 py-3">
+				<p class="text-small font-semibold">Video del producto</p>
+				<button
+					type="button"
+					class="flex min-h-10 min-w-10 items-center justify-center rounded-lg text-ink-weak transition hover:bg-fill-hover hover:text-ink-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus focus-visible:ring-offset-2"
+					aria-label="Cerrar video"
+					onclick={() => (videoOpen = false)}
+				>
+					<svg
+						aria-hidden="true"
+						class="h-5 w-5"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					>
+						<path d="M18 6 6 18M6 6l12 12" />
+					</svg>
+				</button>
+			</div>
+			<div class="aspect-video bg-black">
+				<iframe
+					class="h-full w-full"
+					src={`https://www.youtube.com/embed/${product.youtubeVideoId}?autoplay=1&rel=0`}
+					title={`Video de ${product.name}`}
+					allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+					allowfullscreen
+				></iframe>
+			</div>
+		</div>
+	</div>
+{/if}

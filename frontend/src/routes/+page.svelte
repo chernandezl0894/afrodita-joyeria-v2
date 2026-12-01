@@ -2,6 +2,8 @@
 	import Button from '$lib/components/Button.svelte';
 	import JsonLd from '$lib/components/JsonLd.svelte';
 	import ProductCard from '$lib/components/ProductCard.svelte';
+	import ReviewCard from '$lib/components/ReviewCard.svelte';
+	import Stars from '$lib/components/Stars.svelte';
 	import { productImage } from '$lib/images';
 	import { organizationJsonLd } from '$lib/seo';
 	import { siteUrl } from '$lib/site';
@@ -111,4 +113,27 @@
 			{/each}
 		</div>
 	</section>
+
+	{#if data.storeReviews.count > 0}
+		<section class="border-t border-line-weak py-12" aria-labelledby="opiniones">
+			<div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+				<div>
+					<p class="text-eyebrow uppercase text-ink-weak">Opiniones</p>
+					<h2 id="opiniones" class="mt-2 text-h2 font-semibold">Lo que dicen nuestras clientas</h2>
+				</div>
+				<div class="flex items-center gap-2">
+					<Stars rating={data.storeReviews.average} />
+					<span class="text-small text-ink-weak">
+						{data.storeReviews.average.toFixed(1)} · {data.storeReviews.count}
+						{data.storeReviews.count === 1 ? 'reseña' : 'reseñas'}
+					</span>
+				</div>
+			</div>
+			<ul class="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+				{#each data.storeReviews.items.slice(0, 6) as review (review.id)}
+					<ReviewCard {review} />
+				{/each}
+			</ul>
+		</section>
+	{/if}
 </main>

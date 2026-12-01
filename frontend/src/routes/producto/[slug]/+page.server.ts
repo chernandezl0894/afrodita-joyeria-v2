@@ -1,26 +1,38 @@
 import { error } from '@sveltejs/kit';
-import { getProduct, listProducts } from '$lib/api';
+import { getProduct, listProductReviews, listProducts, listStoreReviews } from '$lib/api';
 import type { Product } from '$lib/types';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params }) => {
 	try {
 		const product = await getProduct(params.slug);
+		const emptyReviews = { average: 0, count: 0, items: [] };
 
-		let related: Product[] = [];
-		if (product.data.categoryId) {
-			try {
-				const listing = await listProducts({
-					category: String(product.data.categoryId),
-					limit: 6
-				});
-				related = listing.data.filter((entry) => entry.id !== product.data.id).slice(0, 3);
-			} catch {
-				related = [];
-			}
-		}
+		const [related, productReviews, storeReviews] = await Promise.all([
+			(async () => {
+				if (!product.data.categoryId) {
+					return [] as Product[];
+				}
+				try {
+					const listing = await listProducts({
+						category: String(product.data.categoryId),
+						limit: 6
+					});
+					return listing.data.filter((entry) => entry.id !== product.data.id).slice(0, 3);
+				} catch {
+					return [] as Product[];
+				}
+			})(),
+			listProductReviews(product.data.id).catch(() => ({ data: emptyReviews })),
+			listStoreReviews().catch(() => ({ data: emptyReviews }))
+		]);
 
-		return { product: product.data, related };
+		return {
+			product: product.data,
+			related,
+			productReviews: productReviews.data,
+			storeReviews: storeReviews.data
+		};
 	} catch {
 		error(404, 'Producto no encontrado');
 	}
