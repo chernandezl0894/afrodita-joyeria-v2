@@ -32,15 +32,17 @@ func NewAdminRepository(db *dynamodb.Client, catalogTable, ordersTable, syncTabl
 }
 
 func (r *AdminRepository) Dashboard(ctx context.Context) (admin.Dashboard, error) {
-	products, err := r.count(ctx, r.catalogTable, "entity = :e", map[string]types.AttributeValue{
-		":e": stringAttr(entityProduct),
+	products, err := r.count(ctx, r.catalogTable, "entity = :e AND sk = :sk", map[string]types.AttributeValue{
+		":e":  stringAttr(entityProduct),
+		":sk": stringAttr(metaSK),
 	})
 	if err != nil {
 		return admin.Dashboard{}, err
 	}
 
-	variants, err := r.count(ctx, r.catalogTable, "entity = :e", map[string]types.AttributeValue{
-		":e": stringAttr(entityVariant),
+	variants, err := r.count(ctx, r.catalogTable, "entity = :e AND begins_with(sk, :sk)", map[string]types.AttributeValue{
+		":e":  stringAttr(entityVariant),
+		":sk": stringAttr("VARIANT#"),
 	})
 	if err != nil {
 		return admin.Dashboard{}, err
@@ -76,8 +78,11 @@ func (r *AdminRepository) ListInventory(ctx context.Context, limit int32, cursor
 	items, lastKey, err := r.scanPage(
 		ctx,
 		r.catalogTable,
-		"entity = :e",
-		map[string]types.AttributeValue{":e": stringAttr(entityVariant)},
+		"entity = :e AND begins_with(sk, :sk)",
+		map[string]types.AttributeValue{
+			":e":  stringAttr(entityVariant),
+			":sk": stringAttr("VARIANT#"),
+		},
 		limit,
 		decodeCursor(cursor),
 	)

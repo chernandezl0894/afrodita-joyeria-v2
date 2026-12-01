@@ -47,7 +47,7 @@
 			</tr>
 		</thead>
 		<tbody>
-			{#each rows as row (row.variantId)}
+			{#each rows as row (`${row.productId}-${row.variantId}`)}
 				<tr class="border-t border-neutral-100">
 					<td class="px-4 py-3">
 						<a class="font-medium hover:underline" href={`/producto/${row.productSlug}`}>
