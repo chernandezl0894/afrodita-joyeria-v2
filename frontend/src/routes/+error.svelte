@@ -1,5 +1,14 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import Button from '$lib/components/Button.svelte';
+
+	const description = $derived(
+		page.status === 404
+			? 'La página que buscas no existe o cambió de dirección.'
+			: page.status >= 500
+				? 'No pudimos cargar esta página. Inténtalo de nuevo en unos minutos.'
+				: (page.error?.message ?? 'No pudimos mostrar esta página. Inténtalo de nuevo.')
+	);
 </script>
 
 <svelte:head>
@@ -7,18 +16,19 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<main class="mx-auto max-w-xl px-4 py-24 text-center">
-	<p class="text-tiny uppercase tracking-[2px] text-ink-weak">Error {page.status}</p>
-	<h1 class="mt-3 text-h2 font-semibold text-ink-strong">
-		{page.status === 404 ? 'Página no encontrada' : 'Algo salió mal'}
-	</h1>
-	<p class="mt-4 text-small text-ink-weak">
-		{page.error?.message ?? 'No pudimos mostrar esta página. Inténtalo de nuevo.'}
-	</p>
-	<a
-		class="mt-8 inline-flex min-h-12 items-center justify-center rounded-lg bg-fill-brand px-6 text-small font-semibold text-ink-inverse-strong transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus focus-visible:ring-offset-2"
-		href="/"
-	>
-		Volver al inicio
-	</a>
+<main class="page-container py-10 sm:py-14">
+	<div class="mx-auto max-w-xl text-center">
+		<span
+			class="inline-flex rounded-full bg-fill-weak px-3 py-1 text-tiny font-semibold text-ink-weak"
+		>
+			Error {page.status}
+		</span>
+		<h1 class="mt-4 text-h1 font-semibold text-ink-strong">
+			{page.status === 404 ? 'Página no encontrada' : 'Algo salió mal'}
+		</h1>
+		<p class="mt-4 text-small text-ink-weak">{description}</p>
+		<div class="mt-8 flex justify-center">
+			<Button href="/">Volver al inicio</Button>
+		</div>
+	</div>
 </main>

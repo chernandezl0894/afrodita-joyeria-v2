@@ -31,23 +31,23 @@
 
 	<div class="flex min-h-screen flex-col bg-surface-base text-ink-strong">
 		<header class="sticky top-0 z-40 border-b border-line-weak bg-surface-base">
-			<div class="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:h-[72px] sm:px-6">
+			<div class="page-container flex h-16 items-center gap-6 sm:h-[72px]">
 				<a class="flex items-center" href="/" aria-label="Afrodita Joyería, ir al inicio">
 					<img
 						src="/afrodita-logo.png"
 						alt="Afrodita Joyería"
 						width="437"
 						height="65"
-						class="h-7 w-auto sm:h-8"
+						class="h-8 w-auto sm:h-9"
 					/>
 				</a>
 
-				<nav class="hidden h-full items-center gap-4 md:flex" aria-label="Categorías">
+				<nav class="hidden h-full items-center gap-6 xl:flex" aria-label="Categorías">
 					{#each data.categories as category (category.id)}
 						<a
-							class="flex h-full items-center border-b-4 px-1 text-small transition hover:text-ink-strong {page
+							class="flex h-full items-center whitespace-nowrap border-b-4 px-1 text-small transition hover:text-ink-strong {page
 								.url.pathname === `/categoria/${category.slug}`
-								? 'border-line-brand font-semibold text-ink-strong'
+								? 'border-line-focus font-semibold text-ink-strong'
 								: 'border-transparent text-ink-weak'}"
 							href={`/categoria/${category.slug}`}
 							aria-current={page.url.pathname === `/categoria/${category.slug}`
@@ -90,29 +90,31 @@
 			</div>
 
 			{#if data.categories.length > 0}
-				<nav
-					class="flex gap-5 overflow-x-auto border-t border-line-weak px-4 py-3 md:hidden"
-					aria-label="Categorías"
-				>
-					{#each data.categories as category (category.id)}
-						<a
-							class="whitespace-nowrap border-b-2 pb-1 text-small {page.url.pathname ===
-							`/categoria/${category.slug}`
-								? 'border-line-brand font-semibold text-ink-strong'
-								: 'border-transparent text-ink-weak'}"
-							href={`/categoria/${category.slug}`}
-						>
-							{category.name}
-						</a>
-					{/each}
-				</nav>
+				<div class="border-t border-line-weak xl:hidden">
+					<nav class="page-container flex gap-5 overflow-x-auto" aria-label="Categorías">
+						{#each data.categories as category (category.id)}
+							<a
+								class="inline-flex min-h-12 shrink-0 items-center whitespace-nowrap border-b-2 text-small {page
+									.url.pathname === `/categoria/${category.slug}`
+									? 'border-line-focus font-semibold text-ink-strong'
+									: 'border-transparent text-ink-weak'}"
+								href={`/categoria/${category.slug}`}
+								aria-current={page.url.pathname === `/categoria/${category.slug}`
+									? 'page'
+									: undefined}
+							>
+								{category.name}
+							</a>
+						{/each}
+					</nav>
+				</div>
 			{/if}
 		</header>
 
 		<div id="contenido" class="flex-1">{@render children()}</div>
 
-		<footer class="mt-20 border-t border-line-weak bg-surface-alternate">
-			<div class="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-3">
+		<footer class="border-t border-line-weak bg-surface-alternate">
+			<div class="page-container grid gap-8 py-12 md:grid-cols-3">
 				<div>
 					<img
 						src="/afrodita-logo.png"
@@ -125,8 +127,8 @@
 						Joyería fina en plata 925 y oro. Piezas hechas para acompañarte todos los días.
 					</p>
 				</div>
-				<div>
-					<p class="text-small font-semibold">Comprar</p>
+				<nav aria-label="Comprar">
+					<h2 class="text-small font-semibold">Comprar</h2>
 					<ul class="mt-3 space-y-2 text-small text-ink-weak">
 						{#each data.categories.slice(0, 5) as category (category.id)}
 							<li>
@@ -139,9 +141,9 @@
 							</li>
 						{/each}
 					</ul>
-				</div>
-				<div>
-					<p class="text-small font-semibold">Ayuda</p>
+				</nav>
+				<nav aria-label="Ayuda">
+					<h2 class="text-small font-semibold">Ayuda</h2>
 					<ul class="mt-3 space-y-2 text-small text-ink-weak">
 						<li>
 							<a
@@ -156,10 +158,10 @@
 						<li>Envíos a todo el Perú</li>
 						<li>Pagos seguros con Culqi</li>
 					</ul>
-				</div>
+				</nav>
 			</div>
 			<div class="border-t border-line-weak">
-				<p class="mx-auto max-w-6xl px-4 py-6 text-tiny text-ink-weak sm:px-6">
+				<p class="page-container py-6 text-tiny text-ink-weak">
 					© {new Date().getFullYear()} Afrodita Joyería. Todos los derechos reservados.
 				</p>
 			</div>

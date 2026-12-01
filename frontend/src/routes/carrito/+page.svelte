@@ -20,7 +20,7 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<main class="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+<main class="page-container py-10 sm:py-14">
 	<h1 class="text-h1 font-semibold text-ink-strong">Carrito</h1>
 
 	{#if !cart.ready}
@@ -37,7 +37,7 @@
 			</EmptyState>
 		</div>
 	{:else}
-		<div class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+		<div class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-10">
 			<section aria-label="Piezas en el carrito">
 				<ul class="divide-y divide-line-weak border-y border-line-weak">
 					{#each cart.items as item (item.variantId)}
@@ -108,23 +108,29 @@
 
 			<aside class="lg:sticky lg:top-24">
 				<div class="rounded-lg border border-line-weak bg-surface-raised p-6">
-					<h2 class="text-h4 font-semibold">Resumen</h2>
-					<dl class="mt-4 space-y-2 border-b border-line-weak pb-4 text-small">
+					<div class="flex items-baseline justify-between gap-4">
+						<h2 class="text-h4 font-semibold">Tu pedido</h2>
+						<span class="text-tiny text-ink-weak">
+							{cart.count}
+							{cart.count === 1 ? 'artículo' : 'artículos'}
+						</span>
+					</div>
+					<dl class="mt-4 space-y-2 text-small">
 						<div class="flex justify-between gap-4">
 							<dt class="text-ink-weak">Subtotal</dt>
 							<dd class="font-semibold text-ink-strong">{formatPrice(cart.subtotal)}</dd>
 						</div>
 						<div class="flex justify-between gap-4">
 							<dt class="text-ink-weak">Envío</dt>
-							<dd class="text-ink-weak">Se calcula en el checkout</dd>
+							<dd class="text-ink-weak">Se calcula al pagar</dd>
+						</div>
+						<div class="flex justify-between gap-4 border-t border-line-weak pt-3">
+							<dt class="font-semibold text-ink-strong">Total estimado</dt>
+							<dd class="text-h4 font-semibold text-ink-strong">{formatPrice(cart.subtotal)}</dd>
 						</div>
 					</dl>
-					<div class="mt-4 flex justify-between gap-4 text-small">
-						<p class="font-semibold text-ink-strong">Total</p>
-						<p class="font-semibold text-ink-strong">{formatPrice(cart.subtotal)}</p>
-					</div>
 					<div class="mt-6 flex flex-col gap-3">
-						<Button href="/checkout" full>Continuar al checkout</Button>
+						<Button href="/checkout" full>Continuar al pago</Button>
 					</div>
 					<p class="mt-4 text-tiny text-ink-weak">
 						Pagos seguros con Culqi. No guardamos los datos de tu tarjeta.
