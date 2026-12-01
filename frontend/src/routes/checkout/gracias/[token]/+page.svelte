@@ -54,7 +54,7 @@
 </script>
 
 <svelte:head>
-	<title>Gracias por tu compra | Afrodita Joyería</title>
+	<title>{isSuccess ? 'Gracias por tu compra' : 'Estado del pedido'} | Afrodita Joyería</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 

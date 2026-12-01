@@ -5,8 +5,8 @@
 ## Estado actual
 
 - **Hito:** F — Checkout (UI lista; pago real pendiente)
-- **Último paso completado:** Storefront con diseño Practical UI (tokens en `app.css`), carrito persistente, selección de color/talla, checkout con zonas de envío y resumen, integración de Culqi JS, thank-you con detalle del pedido. Endpoint público `GET /v1/shipping/addresses` con caché y CORS en API Gateway. Llaves de Culqi dev ya configuradas.
-- **Próximo paso:** Probar un pago real con tarjeta de prueba de Culqi, verificar la orden en `ec-shop.store`, luego SQS/DLQ y limpieza de órdenes pendientes.
+- **Último paso completado:** Storefront con diseño Practical UI, carrito persistente, selección de color/talla, checkout con zonas de envío y resumen, integración de Culqi JS, thank-you adaptado al estado del pedido. Flujo carrito → checkout verificado con navegador headless. Corregida la hidratación de JSON-LD que eliminaba el CSS y persistidos los nombres de envío en la orden. Llaves de Culqi dev ya configuradas.
+- **Próximo paso:** Probar un pago real con tarjeta de prueba de Culqi, verificar la orden en `ec-shop.store`, luego SQS/DLQ, limpieza de órdenes pendientes y mover estáticos a S3/CloudFront en hardening.
 - **Bloqueos:** ninguno.
 
 ---
@@ -26,7 +26,8 @@
 - [x] Tests unitarios del checkout y del carrito
 - [x] `prepare` + consulta de orden verificados en AWS
 - [x] Frontend: carrito persistente, selección de variantes, checkout y thank-you
-- [x] Integración de Culqi JS (modo prueba sin cobro)
+- [x] Flujo carrito → checkout verificado en navegador headless
+- [x] Integración de Culqi JS
 - [x] Modo dry-run automático con Culqi fake (no reserva stock ni crea pedidos reales)
 - [ ] Culqi real + secreto en SSM
 - [ ] SQS + DLQ + confirm Lambda asíncrono

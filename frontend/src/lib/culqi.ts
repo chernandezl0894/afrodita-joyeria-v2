@@ -71,11 +71,31 @@ export async function requestCulqiToken(amount: number, description: string): Pr
 	culqi.publicKey = culqiPublicKey();
 
 	return new Promise<string>((resolve, reject) => {
+		let settled = false;
+		const finish = (callback: () => void) => {
+			if (settled) {
+				return;
+			}
+			settled = true;
+			clearTimeout(timer);
+			callback();
+		};
+
+		// Culqi does not notify when the customer closes its modal; this
+		// fallback re-enables the form instead of leaving it stuck forever.
+		const timer = setTimeout(
+			() => {
+				culqi.close?.();
+				finish(() => reject(new Error('La ventana de pago se cerró. Inténtalo de nuevo.')));
+			},
+			5 * 60 * 1000
+		);
+
 		(window as CulqiWindow).culqi = () => {
 			if (culqi.token?.id) {
 				const token = culqi.token.id;
 				culqi.close?.();
-				resolve(token);
+				finish(() => resolve(token));
 				return;
 			}
 			const message =
@@ -83,7 +103,7 @@ export async function requestCulqiToken(amount: number, description: string): Pr
 				culqi.error?.merchant_message ??
 				'No se pudo validar la tarjeta. Revisa los datos e inténtalo de nuevo.';
 			culqi.close?.();
-			reject(new Error(message));
+			finish(() => reject(new Error(message)));
 		};
 
 		culqi.settings({
