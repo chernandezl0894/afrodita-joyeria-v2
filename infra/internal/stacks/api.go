@@ -29,6 +29,7 @@ type ApiStackProps struct {
 	CulqiBaseURL        string
 	CulqiSecretKeyParam string
 	CulqiFake           bool
+	CheckoutDryRun      bool
 }
 
 // ApiStack exposes the API URL for other stacks.
@@ -59,6 +60,7 @@ func NewApiStack(scope constructs.Construct, id string, props *ApiStackProps) *A
 			"CULQI_BASE_URL":         jsii.String(props.CulqiBaseURL),
 			"CULQI_SECRET_KEY_PARAM": jsii.String(props.CulqiSecretKeyParam),
 			"CULQI_FAKE":             jsii.String(boolString(props.CulqiFake)),
+			"CHECKOUT_DRY_RUN":       jsii.String(boolString(props.CheckoutDryRun)),
 		},
 	})
 

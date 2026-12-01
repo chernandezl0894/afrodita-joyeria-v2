@@ -26,6 +26,7 @@ type Config struct {
 	CulqiSecretKeyParam string
 	CulqiSecretKey      string
 	CulqiFake           bool
+	CheckoutDryRun      bool
 }
 
 // Load reads configuration from environment variables with safe defaults.
@@ -47,6 +48,7 @@ func Load() Config {
 		CulqiSecretKeyParam:   getenv("CULQI_SECRET_KEY_PARAM", "/afrodita/dev/culqi/secret-key"),
 		CulqiSecretKey:        getenv("CULQI_SECRET_KEY", ""),
 		CulqiFake:             parseBool(getenv("CULQI_FAKE", "true")),
+		CheckoutDryRun:        parseBool(getenv("CHECKOUT_DRY_RUN", getenv("CULQI_FAKE", "true"))),
 	}
 }
 

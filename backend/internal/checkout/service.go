@@ -68,6 +68,7 @@ type Service struct {
 	payments Payments
 	logger   *slog.Logger
 	now      func() time.Time
+	dryRun   bool
 }
 
 func NewService(
@@ -75,6 +76,7 @@ func NewService(
 	catalogRepo Catalog,
 	repo orders.Repository,
 	paymentsClient Payments,
+	dryRun bool,
 	logger *slog.Logger,
 ) *Service {
 	if logger == nil {
@@ -87,6 +89,7 @@ func NewService(
 		payments: paymentsClient,
 		logger:   logger,
 		now:      func() time.Time { return time.Now().UTC() },
+		dryRun:   dryRun,
 	}
 }
 
@@ -264,6 +267,20 @@ func (s *Service) Confirm(ctx context.Context, input ConfirmInput) (Confirmation
 
 	if strings.TrimSpace(input.SourceID) == "" {
 		return Confirmation{}, fmt.Errorf("%w: payment source is required", ErrInvalidInput)
+	}
+
+	// Dry run keeps development safe: the UI flow runs end to end without
+	// reserving stock or marking a real order as paid in the main store.
+	if s.dryRun {
+		order.Status = orders.StatusSynced
+		order.PaymentStatus = "paid"
+		order.CulqiChargeID = "dry_run_" + order.ID
+		order.UpdatedAt = s.now()
+		if err := s.repo.Update(ctx, order); err != nil {
+			return Confirmation{}, err
+		}
+		s.logger.Info("checkout.dry_run.confirmed", "order_id", order.ID)
+		return confirmation(order), nil
 	}
 
 	remote, err := s.store.CreateOrder(ctx, mainstore.CreateOrderRequest{

@@ -37,6 +37,7 @@ func main() {
 	culqiSecretParam := getenv("CULQI_SECRET_KEY_PARAM", "/afrodita/"+envName+"/culqi/secret-key")
 	culqiPublicKey := getenv("CULQI_PUBLIC_KEY", "")
 	culqiFake := boolEnv("CULQI_FAKE", true)
+	checkoutDryRun := boolEnv("CHECKOUT_DRY_RUN", culqiFake)
 
 	callbackURLs := []string{
 		siteURL + "/admin/callback",
@@ -99,6 +100,7 @@ func main() {
 		CulqiBaseURL:        culqiBaseURL,
 		CulqiSecretKeyParam: culqiSecretParam,
 		CulqiFake:           culqiFake,
+		CheckoutDryRun:      checkoutDryRun,
 	})
 	stacks.NewSyncStack(app, "Afrodita"+suffix+"Sync", &stacks.SyncStackProps{
 		StackProps:       stackProps,

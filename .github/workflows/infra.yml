@@ -23,6 +23,7 @@ env:
   # Set CULQI_FAKE=false and CULQI_PUBLIC_KEY to enable real payments.
   CULQI_FAKE: ${{ vars.CULQI_FAKE || 'true' }}
   CULQI_PUBLIC_KEY: ${{ vars.CULQI_PUBLIC_KEY }}
+  CHECKOUT_DRY_RUN: ${{ vars.CHECKOUT_DRY_RUN }}
 
 jobs:
   synth:

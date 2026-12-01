@@ -59,7 +59,7 @@ func main() {
 
 	store := mainstore.New(cfg.MainStoreBaseURL, mainStoreToken)
 	culqi := payments.NewCulqi(cfg.CulqiBaseURL, culqiSecret, cfg.CulqiFake)
-	checkoutService := checkout.NewService(store, catalogService, ordersRepo, culqi, logger)
+	checkoutService := checkout.NewService(store, catalogService, ordersRepo, culqi, cfg.CheckoutDryRun, logger)
 	shippingService := shipping.NewService(store)
 	handler := router.New(catalogService, adminService, checkoutService, shippingService)
 

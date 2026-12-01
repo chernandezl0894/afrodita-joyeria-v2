@@ -18,7 +18,9 @@ type fakeStore struct {
 	province   mainstore.Province
 	createErr  error
 	paymentErr error
+	created    int
 	cancelled  bool
+	confirmed  int
 }
 
 func (f *fakeStore) GetInventoryBatch(context.Context, []int64) ([]mainstore.InventoryBatch, error) {
@@ -30,6 +32,7 @@ func (f *fakeStore) GetProvince(context.Context, int64) (mainstore.Province, err
 }
 
 func (f *fakeStore) CreateOrder(context.Context, mainstore.CreateOrderRequest) (mainstore.RemoteOrder, error) {
+	f.created++
 	if f.createErr != nil {
 		return mainstore.RemoteOrder{}, f.createErr
 	}
@@ -37,6 +40,7 @@ func (f *fakeStore) CreateOrder(context.Context, mainstore.CreateOrderRequest) (
 }
 
 func (f *fakeStore) ConfirmPayment(context.Context, string, mainstore.PaymentRequest) (mainstore.RemoteOrder, error) {
+	f.confirmed++
 	return mainstore.RemoteOrder{}, f.paymentErr
 }
 
@@ -90,7 +94,12 @@ func (f *fakePayments) Charge(context.Context, payments.ChargeRequest) (payments
 
 func newService(store *fakeStore, cat *fakeCatalog, repo *fakeRepo, pay *fakePayments) *Service {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	return NewService(store, cat, repo, pay, logger)
+	return NewService(store, cat, repo, pay, false, logger)
+}
+
+func newDryRunService(store *fakeStore, cat *fakeCatalog, repo *fakeRepo, pay *fakePayments) *Service {
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	return NewService(store, cat, repo, pay, true, logger)
 }
 
 func TestPrepare_WhenStockIsInsufficient_ReturnsStockError(t *testing.T) {
@@ -174,6 +183,37 @@ func TestConfirm_ChargesAndSyncs(t *testing.T) {
 	}
 	if store.cancelled {
 		t.Fatal("order should not be cancelled")
+	}
+}
+
+func TestConfirm_DryRunDoesNotTouchMainStore(t *testing.T) {
+	order := orders.Order{
+		ID:            "order-dry",
+		PublicToken:   "token-dry",
+		Status:        orders.StatusPendingPayment,
+		PaymentStatus: "unpaid",
+		Currency:      "PEN",
+		GrandTotal:    3000,
+		Customer:      orders.Customer{Email: "buyer@example.com"},
+		Items:         []orders.Item{{SKU: "SKU-1", Quantity: 1, UnitPrice: 3000}},
+	}
+	repo := &fakeRepo{order: order}
+	store := &fakeStore{}
+	pay := &fakePayments{charge: payments.Charge{ID: "chr_dry"}}
+	service := newDryRunService(store, &fakeCatalog{}, repo, pay)
+
+	confirmation, err := service.Confirm(context.Background(), ConfirmInput{OrderToken: "token-dry", SourceID: "tkn_test"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if confirmation.Status != orders.StatusSynced {
+		t.Fatalf("expected synced status, got %s", confirmation.Status)
+	}
+	if store.created != 0 || store.confirmed != 0 || store.cancelled {
+		t.Fatalf("dry run must not touch the main store: %+v", store)
+	}
+	if repo.order.CulqiChargeID != "dry_run_order-dry" {
+		t.Fatalf("unexpected charge id: %s", repo.order.CulqiChargeID)
 	}
 }
 

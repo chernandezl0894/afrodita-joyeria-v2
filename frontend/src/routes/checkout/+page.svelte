@@ -427,7 +427,7 @@
 							<Alert
 								tone="information"
 								title="Modo de prueba"
-								message="Culqi no está configurado, así que no se realizará un cobro real."
+								message="Culqi no está configurado: no se hará un cobro real ni se reservará stock en la tienda."
 							/>
 						</div>
 					{/if}
