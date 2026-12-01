@@ -1,5 +1,5 @@
 import { redirect } from '@sveltejs/kit';
-import type { Handle } from '@sveltejs/kit/hooks';
+import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
 import { getSession } from '$lib/server/session';
 
 export const handle: Handle = async ({ event, resolve }) => {
@@ -9,9 +9,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const path = event.url.pathname;
 	const isAdmin = path === '/admin' || path.startsWith('/admin/');
 	const isAuthPage =
-		path === '/admin/login' ||
-		path === '/admin/login/start' ||
-		path === '/admin/callback';
+		path === '/admin/login' || path === '/admin/login/start' || path === '/admin/callback';
 
 	if (isAdmin && !isAuthPage && !session) {
 		throw redirect(302, '/admin/login');
@@ -26,4 +24,19 @@ export const handle: Handle = async ({ event, resolve }) => {
 		response.headers.set('Cache-Control', 'no-store');
 	}
 	return response;
+};
+
+export const handleError: HandleServerError = ({ error, event, status, message }) => {
+	console.error(
+		JSON.stringify({
+			level: 'error',
+			msg: 'ssr.error',
+			status,
+			message,
+			path: event.url.pathname,
+			error: error instanceof Error ? (error.stack ?? error.message) : String(error)
+		})
+	);
+
+	return { message: 'Internal Error' };
 };
