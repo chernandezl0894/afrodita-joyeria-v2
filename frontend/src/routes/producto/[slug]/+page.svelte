@@ -5,8 +5,16 @@
 	import Price from '$lib/components/Price.svelte';
 	import ProductCard from '$lib/components/ProductCard.svelte';
 	import QuantityStepper from '$lib/components/QuantityStepper.svelte';
+	import Stars from '$lib/components/Stars.svelte';
 	import { cart } from '$lib/cart.svelte';
 	import { currentPrice, displayVariant, originalPrice } from '$lib/pricing';
+	import {
+		productCare,
+		productDelivery,
+		productMaterial,
+		productSizeAndFit,
+		reviewDate
+	} from '$lib/product-info';
 	import { breadcrumbJsonLd, productJsonLd, stripHtml } from '$lib/seo';
 	import { siteUrl } from '$lib/site';
 	import type { PageProps } from './$types';
@@ -71,6 +79,8 @@
 		Math.max(1, gallery.findIndex((image) => image.url === imageSrc) + 1)
 	);
 	const description = $derived(stripHtml(product.description).slice(0, 160));
+	const shortDescription = $derived(product.shortDescription?.trim() ?? '');
+	const reviews = $derived(product.reviews);
 	const site = siteUrl();
 	const canonical = $derived(`${site}/producto/${product.slug}`);
 	const whatsapp = $derived(
@@ -226,6 +236,17 @@
 			<div class="mt-2 flex items-baseline gap-3">
 				<Price {current} {original} class="text-h3 text-ink-weak" />
 			</div>
+			{#if reviews && reviews.count > 0}
+				<div class="mt-2 flex items-center gap-2">
+					<Stars rating={reviews.average} />
+					<span class="text-tiny text-ink-weak">
+						{reviews.average.toFixed(1)} · {reviews.count} reseñas
+					</span>
+				</div>
+			{/if}
+			{#if shortDescription}
+				<p class="mt-3 max-w-prose text-small text-ink-weak">{shortDescription}</p>
+			{/if}
 			<p class="mt-2 text-small {available ? 'text-ink-success' : 'text-ink-error'}">
 				{available
 					? stock <= 3
@@ -292,30 +313,35 @@
 				</fieldset>
 			{/if}
 
-			<div class="mt-8">
-				<p class="text-small text-ink-strong">Cantidad</p>
-				<div class="mt-3">
-					<QuantityStepper
-						value={quantity}
-						max={Math.max(1, stock)}
-						onchange={(next) => (quantity = next)}
-					/>
+			{#if available}
+				<div class="mt-8">
+					<p class="text-small text-ink-strong">Cantidad</p>
+					<div class="mt-3">
+						<QuantityStepper
+							value={quantity}
+							max={Math.max(1, stock)}
+							onchange={(next) => (quantity = next)}
+						/>
+					</div>
 				</div>
-			</div>
+			{/if}
 
-			<div class="mt-8 flex flex-col gap-3 sm:flex-row">
-				{#if available}
-					<Button onclick={addToCart} class="w-full sm:w-auto">Agregar al carrito</Button>
-				{:else}
+			<div class="mt-8">
+				{#if !available}
 					<Alert
 						tone="warning"
 						title="Esta opción está agotada"
 						message="Elige otra talla o color. Si necesitas ayuda, escríbenos por WhatsApp."
 					/>
 				{/if}
-				<Button href={whatsapp} variant="secondary" class="w-full sm:w-auto">
-					Consultar por WhatsApp
-				</Button>
+				<div class="flex flex-col gap-3 sm:flex-row {!available ? 'mt-4' : ''}">
+					{#if available}
+						<Button onclick={addToCart} class="w-full sm:w-auto">Agregar al carrito</Button>
+					{/if}
+					<Button href={whatsapp} variant="secondary" class="w-full sm:w-auto">
+						Consultar por WhatsApp
+					</Button>
+				</div>
 			</div>
 
 			<ul class="mt-8 space-y-3 text-small text-ink-weak">
@@ -381,14 +407,171 @@
 					</a>
 				</div>
 			{/if}
+		</div>
+	</div>
 
-			<div class="mt-10 border-t border-line-weak pt-6">
-				<h2 class="text-small font-semibold">Detalles</h2>
-				<div class="prose mt-3 max-w-none text-ink-weak">
+	<section class="mt-16 border-t border-line-weak pt-8" aria-labelledby="resenas">
+		<div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+			<div>
+				<p class="text-eyebrow uppercase text-ink-weak">Opiniones</p>
+				<h2 id="resenas" class="mt-2 text-h3 font-semibold">Reseñas</h2>
+			</div>
+			{#if reviews && reviews.count > 0}
+				<div class="flex items-center gap-2">
+					<Stars rating={reviews.average} />
+					<span class="text-small text-ink-weak">
+						{reviews.average.toFixed(1)} · {reviews.count}
+						{reviews.count === 1 ? 'reseña' : 'reseñas'}
+					</span>
+				</div>
+			{/if}
+		</div>
+
+		{#if reviews && reviews.items.length > 0}
+			<ul class="mt-6 grid gap-4 md:grid-cols-2">
+				{#each reviews.items as review (review.id)}
+					<li class="rounded-lg border border-line-weak p-4">
+						<div class="flex items-start justify-between gap-3">
+							<div>
+								<p class="text-small font-semibold">{review.reviewerName}</p>
+								<Stars rating={review.rating} class="mt-1" />
+							</div>
+							{#if reviewDate(review.submittedAt)}
+								<time class="text-tiny text-ink-weak" datetime={review.submittedAt ?? undefined}>
+									{reviewDate(review.submittedAt)}
+								</time>
+							{/if}
+						</div>
+						{#if review.comment}
+							<p class="mt-2 text-small text-ink-weak">{review.comment}</p>
+						{/if}
+						{#if review.isVerifiedPurchase}
+							<p class="mt-2 text-tiny text-ink-success">Compra verificada</p>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		{:else}
+			<p class="mt-4 max-w-prose text-small text-ink-weak">
+				Aún no hay reseñas de este producto. Si ya lo compraste, cuéntanos tu experiencia por
+				WhatsApp. Estamos incorporando las opiniones de nuestras clientas.
+			</p>
+		{/if}
+	</section>
+
+	<section class="mt-12" aria-labelledby="informacion-producto">
+		<h2 id="informacion-producto" class="text-h3 font-semibold">Información del producto</h2>
+
+		<div class="mt-4 border-t border-line-weak">
+			<details class="group border-b border-line-weak py-4">
+				<summary
+					class="flex cursor-pointer list-none items-center justify-between gap-4 text-small font-semibold text-ink-strong"
+				>
+					Detalles
+					<svg
+						aria-hidden="true"
+						class="h-5 w-5 shrink-0 transition group-open:rotate-180"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					>
+						<path d="m6 9 6 6 6-6" />
+					</svg>
+				</summary>
+				<div class="prose mt-3 max-w-prose text-ink-weak">
 					<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 					{@html product.description}
 				</div>
-			</div>
+			</details>
+
+			<details class="group border-b border-line-weak py-4">
+				<summary
+					class="flex cursor-pointer list-none items-center justify-between gap-4 text-small font-semibold text-ink-strong"
+				>
+					Talla y ajuste
+					<svg
+						aria-hidden="true"
+						class="h-5 w-5 shrink-0 transition group-open:rotate-180"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					>
+						<path d="m6 9 6 6 6-6" />
+					</svg>
+				</summary>
+				<p class="mt-3 max-w-prose text-small text-ink-weak">
+					{productSizeAndFit(product, selectedVariant)}
+				</p>
+			</details>
+
+			<details class="group border-b border-line-weak py-4">
+				<summary
+					class="flex cursor-pointer list-none items-center justify-between gap-4 text-small font-semibold text-ink-strong"
+				>
+					Material
+					<svg
+						aria-hidden="true"
+						class="h-5 w-5 shrink-0 transition group-open:rotate-180"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					>
+						<path d="m6 9 6 6 6-6" />
+					</svg>
+				</summary>
+				<p class="mt-3 max-w-prose text-small text-ink-weak">{productMaterial(product)}</p>
+			</details>
+
+			<details class="group border-b border-line-weak py-4">
+				<summary
+					class="flex cursor-pointer list-none items-center justify-between gap-4 text-small font-semibold text-ink-strong"
+				>
+					Cuidados
+					<svg
+						aria-hidden="true"
+						class="h-5 w-5 shrink-0 transition group-open:rotate-180"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					>
+						<path d="m6 9 6 6 6-6" />
+					</svg>
+				</summary>
+				<p class="mt-3 max-w-prose text-small text-ink-weak">{productCare(product)}</p>
+			</details>
+
+			<details class="group border-b border-line-weak py-4">
+				<summary
+					class="flex cursor-pointer list-none items-center justify-between gap-4 text-small font-semibold text-ink-strong"
+				>
+					Envío
+					<svg
+						aria-hidden="true"
+						class="h-5 w-5 shrink-0 transition group-open:rotate-180"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					>
+						<path d="m6 9 6 6 6-6" />
+					</svg>
+				</summary>
+				<p class="mt-3 max-w-prose text-small text-ink-weak">{productDelivery(product)}</p>
+			</details>
 		</div>
-	</div>
+	</section>
 </main>

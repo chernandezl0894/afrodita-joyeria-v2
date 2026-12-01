@@ -43,6 +43,7 @@
 	--color-fill-success-weak: rgba(10, 204, 146, 0.05);
 	--color-fill-warning-weak: rgba(255, 192, 46, 0.05);
 	--color-fill-information-weak: rgba(38, 176, 255, 0.05);
+	--color-fill-yellow: #fec62e;
 
 	/* Type scale */
 	--text-display: 56px;

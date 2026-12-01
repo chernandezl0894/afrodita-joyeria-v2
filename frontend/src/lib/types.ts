@@ -26,11 +26,33 @@ export type ProductImage = {
 
 export type Tag = { id: number; name: string; slug: string };
 
+export type ProductReview = {
+	id: number;
+	rating: number;
+	comment?: string | null;
+	reviewerName: string;
+	submittedAt?: string | null;
+	source?: string;
+	isVerifiedPurchase?: boolean;
+};
+
+export type ProductReviews = {
+	average: number;
+	count: number;
+	items: ProductReview[];
+};
+
 export type Product = {
 	id: number;
 	name: string;
 	slug: string;
 	description: string;
+	shortDescription?: string;
+	material?: string;
+	careInstructions?: string;
+	sizeAndFit?: string;
+	deliveryInfo?: string;
+	reviews?: ProductReviews;
 	status: string;
 	brandId: number;
 	categoryId: number;
