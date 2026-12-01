@@ -26,6 +26,9 @@ export const GET: RequestHandler = ({ url, cookies }) => {
 
 	return new Response(null, {
 		status: 302,
-		headers: { Location: authorizeUrl(base, state, challenge) }
+		headers: {
+			Location: authorizeUrl(base, state, challenge),
+			'Cache-Control': 'no-store'
+		}
 	});
 };

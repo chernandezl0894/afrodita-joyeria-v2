@@ -21,5 +21,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 		throw redirect(302, '/admin');
 	}
 
-	return resolve(event);
+	const response = await resolve(event);
+	if (isAdmin) {
+		response.headers.set('Cache-Control', 'no-store');
+	}
+	return response;
 };

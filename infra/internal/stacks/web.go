@@ -74,6 +74,15 @@ func NewWebStack(scope constructs.Construct, id string, props *WebStackProps) aw
 			CachePolicy:          cachePolicy,
 			Compress:             jsii.Bool(true),
 		},
+		AdditionalBehaviors: &map[string]*awscloudfront.BehaviorOptions{
+			"/admin/*": {
+				Origin:               origin,
+				ViewerProtocolPolicy: awscloudfront.ViewerProtocolPolicy_REDIRECT_TO_HTTPS,
+				CachePolicy:          awscloudfront.CachePolicy_CACHING_DISABLED(),
+				OriginRequestPolicy:  awscloudfront.OriginRequestPolicy_ALL_VIEWER_EXCEPT_HOST_HEADER(),
+				Compress:             jsii.Bool(true),
+			},
+		},
 	})
 
 	awscdk.NewCfnOutput(stack, jsii.String("WebUrl"), &awscdk.CfnOutputProps{
