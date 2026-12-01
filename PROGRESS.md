@@ -4,10 +4,10 @@
 
 ## Estado actual
 
-- **Hito:** D — Storefront SSR + SEO (completado)
-- **Último paso completado:** Web SvelteKit con SSR en Lambda (container) + CloudFront, páginas de home/categoría/producto, JSON-LD, sitemap y robots. Catálogo real sincronizado desde `ec-shop.store`.
-- **Próximo paso:** Hito E — Admin de solo lectura (Fase 6) o Checkout (Fase 5, requiere endpoints nuevos en `ec-shop.store`).
-- **Bloqueos:** ninguno.
+- **Hito:** E — Admin de solo lectura (completado)
+- **Último paso completado:** Cognito (User Pool + grupo `admin` + Hosted UI), login OIDC+PKCE, sesión firmada, guard y panel con dashboard, inventario, órdenes y sync. API admin protegida con JWT Authorizer.
+- **Próximo paso:** Fase 5 — Checkout (requiere implementar los 2 endpoints aprobados en `ec-shop.store`) o Fase 7 — Hardening / Fase 8 — Cutover.
+- **Bloqueos:** ninguno. El admin real debe aceptar la invitación de Cognito y cambiar la contraseña.
 
 ---
 
@@ -26,34 +26,38 @@
 ## Hito C — Sync + catálogo (completado)
 
 - [x] Cliente `mainstore` con cursor, `updated_since`, auth y errores
-- [x] Repositorio DynamoDB `catalog` (lectura + escritura idempotente)
-- [x] Repositorio `sync` (watermark, cursor, historial de runs)
+- [x] Repositorios DynamoDB `catalog` y `sync`
 - [x] Lambda `sync` + EventBridge cada 15 min
-- [x] API: `GET /v1/products`, `/v1/products/{slug}`, `/v1/categories`, `/v1/brands`, `/v1/sitemap/products`
+- [x] API: `/v1/products`, `/v1/products/{slug}`, `/v1/categories`, `/v1/brands`, `/v1/sitemap/products`
 - [x] Sync real: 81 productos, 242 variantes, 484 imágenes, inventario
-- [ ] Alarma de sync stale (Fase 7)
 
 ## Hito D — Storefront SSR + SEO (completado)
 
-- [x] SvelteKit `adapter-node` con SSR
-- [x] Web en Lambda container (Lambda Web Adapter) + Function URL + CloudFront
-- [x] Home con categorías y destacados desde la API
-- [x] Listado por categoría (`/categoria/[slug]`)
-- [x] Detalle de producto (`/producto/[slug]`) con galería, precio, stock y WhatsApp
-- [x] SEO: title, description, canonical, Open Graph, Twitter
-- [x] JSON-LD: `Organization`, `Product` (precio/stock) y `BreadcrumbList`
-- [x] `sitemap.xml` (87 URLs) y `robots.txt`
-- [x] Página 404 y layout responsive
+- [x] SvelteKit `adapter-node` con SSR en Lambda container + CloudFront
+- [x] Home, categoría y producto desde la API
+- [x] SEO: metadatos, canonical, OG, JSON-LD (`Product`, `BreadcrumbList`, `Organization`)
+- [x] `sitemap.xml` y `robots.txt`
 - [ ] Lighthouse ≥ 95 (pendiente de medir)
-- [ ] Dominio propio (cutover final)
+
+## Hito E — Admin de solo lectura (completado)
+
+- [x] Cognito User Pool, grupo `admin` y Hosted UI
+- [x] Usuario admin creado vía CDK (invitación por email)
+- [x] Login OIDC + PKCE desde SvelteKit
+- [x] Sesión firmada en cookie httpOnly y guard en `hooks.server.ts`
+- [x] API admin con JWT Authorizer + validación de grupo en Go
+- [x] Dashboard (productos, variantes, órdenes, sync)
+- [x] Inventario (stock por variante, búsqueda)
+- [x] Órdenes (vacío hasta checkout)
+- [x] Sync (estados y ejecuciones recientes)
+- [ ] Cambiar `SESSION_SECRET` de dev por un secreto fuerte en producción
+- [ ] Reintento/forzar sync (acción de escritura, opcional)
 
 ---
 
 ## Fase 0 — Preparación
 
-- [x] `git init` y primer commit con `README.md` y `docs/`
-- [x] `.editorconfig` y `.gitignore`
-- [x] `PROGRESS.md` creado
+- [x] Repo, `.editorconfig`, `.gitignore`, `PROGRESS.md`
 - [x] Perfil AWS SSO (`chernandezl`) configurado
 - [x] AWS Budgets ($5/mes) con alertas por email
 - [ ] Inventario DNS actual (A, CNAME, MX, TXT)
@@ -66,69 +70,46 @@
 ## Fase 1 — Calidad base
 
 ### Backend
-- [x] `go mod init`
-- [x] `cmd/api` con `/health`
+- [x] `go mod init`, `cmd/api` con `/health`
 - [x] Configuración + test
 - [x] `gofmt`, `go vet`, `golangci-lint`
 - [x] `Makefile`
-- [x] Primer test unitario
 
 ### Frontend
-- [x] SvelteKit 3 + TypeScript
-- [x] Tailwind CSS v4
+- [x] SvelteKit 3 + TypeScript + Tailwind v4
 - [x] ESLint + Prettier + `svelte-check`
-- [ ] Playwright
 - [x] Vitest
-- [x] Home mínima
-- [x] Primer test unitario
+- [ ] Playwright
+- [ ] Pre-commit con `lefthook`
 
 ### CI
-- [x] `backend.yml`
-- [x] `frontend.yml`
-- [x] `infra.yml`
-- [ ] Pre-commit con `lefthook`
+- [x] `backend.yml`, `frontend.yml`, `infra.yml`
 - [x] Checks obligatorios en `main`
 
 ## Fase 2 — Infraestructura base
 
-- [x] CDK Go inicializado
 - [x] Stack `Data` (DynamoDB)
-- [ ] Stack `Auth` (Cognito) — necesario para el admin
-- [x] Stack `Api` (catálogo)
+- [x] Stack `Auth` (Cognito)
+- [x] Stack `Api` (catálogo + admin JWT)
 - [x] Stack `Web` (SSR Lambda + CloudFront)
+- [x] Stack `Sync` (Lambda + EventBridge)
 - [x] Stack `Cicd` (OIDC)
 - [x] Stack `Budget` (con alertas)
-- [x] `cdk bootstrap`
-- [x] Deploy a `dev`
-- [x] GitHub Actions con OIDC
-- [x] `/health` accesible
-- [x] Frontend accesible en CloudFront
 
 ## Fase 3 — Catálogo + sync
 
 - [x] Cliente `mainstore` + tests de contrato
 - [x] Repositorios Dynamo `catalog` y `sync`
-- [x] Lambda `sync`
-- [x] Scheduler cada 15 min
-- [x] `GET /v1/products`
-- [x] `GET /v1/products/{slug}`
-- [x] `GET /v1/categories`
-- [x] `GET /v1/brands`
-- [ ] Seed local (opcional; se usó sync real)
-- [x] Sync real en `dev`
+- [x] Lambda `sync`, scheduler cada 15 min
+- [x] Endpoints de catálogo y sync real en `dev`
 - [ ] Alarma de sync stale
 
 ## Fase 4 — Storefront
 
-- [x] Layout, header, footer
-- [x] Home con productos desde la API
-- [x] Listado por categoría
-- [x] Detalle de producto
+- [x] Layout, home, categoría, producto
 - [ ] Carrito
-- [x] SEO (metadatos, canonical, OG)
-- [x] JSON-LD
-- [x] `sitemap.xml` y `robots.txt`
-- [x] Responsive y accesibilidad básica
+- [x] SEO, JSON-LD, sitemap, robots
+- [x] Responsive básico
 - [ ] Lighthouse ≥ 95
 
 ## Fase 5 — Checkout
@@ -142,18 +123,17 @@
 - [ ] SQS + Lambda confirm + DLQ
 - [ ] Thank-you
 - [ ] Limpieza de `unpaid`
-- [ ] Tests de saga y E2E
 
 ## Fase 6 — Admin
 
-- [ ] Login Cognito (OIDC + PKCE)
-- [ ] Guard en `hooks.server.ts`
-- [ ] Dashboard
-- [ ] Inventario
-- [ ] Órdenes
-- [ ] Sync runs
-- [ ] Reintento
-- [ ] Tests de autorización
+- [x] Login Cognito (OIDC + PKCE)
+- [x] Guard en `hooks.server.ts`
+- [x] Dashboard
+- [x] Inventario
+- [x] Órdenes
+- [x] Sync runs
+- [ ] Reintento / acción de escritura
+- [x] Tests de autorización (grupo `admin` y JWT)
 
 ## Fase 7 — Hardening
 
@@ -164,7 +144,7 @@
 - [ ] Validación webhook
 - [ ] Prueba de carga
 - [ ] Revisión de costos
-- [ ] Rotación de secretos
+- [ ] Rotación de secretos (`SESSION_SECRET`)
 - [ ] PITR verificado
 
 ## Fase 8 — Cutover + STAR
@@ -172,10 +152,11 @@
 - [ ] TTL DNS bajo
 - [ ] Validación en CloudFront
 - [ ] DNS a CloudFront
+- [ ] `ADMIN_BASE_URL` y callback al dominio final
 - [ ] Search Console + sitemap
 - [ ] Redirects
 - [ ] VPS antiguo 2 semanas
-- [ ] Fathom activo (sitio, Site ID, pageviews, eventos)
+- [ ] Fathom activo
 - [ ] `docs/11-costos-y-star.md` con números reales
 - [ ] Demo/GIF
 - [ ] README con badges

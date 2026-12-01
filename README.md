@@ -1,6 +1,6 @@
 # Afrodita Joyería v2 — Documentación de diseño
 
-> **Estado:** Hitos A–D completados — monorepo con backend Go, frontend SvelteKit 3 con SSR, infra CDK, CI/CD OIDC, sync real del catálogo y storefront con SEO.
+> **Estado:** Hitos A–E completados — monorepo con backend Go, frontend SvelteKit 3 con SSR, infra CDK, CI/CD OIDC, sync real del catálogo, storefront con SEO y admin de solo lectura con Cognito.
 >
 > **Objetivo:** reemplazar la tienda Laravel actual (`~/crissis16/code/afrodita-joyeria-old`) por una tienda serverless en AWS con backend **Go** y frontend **SvelteKit**, manteniendo la sincronización con la tienda principal (`ec-shop.store`) y demostrando habilidades técnicas con un caso real (STAR).
 
@@ -159,14 +159,14 @@ Opcional: `dynamodb-local`, `artillery` o `k6` para pruebas de carga.
 | Hito B — Web mínima + alertas | ✅ Completo                                       |
 | Hito C — Sync + catálogo      | ✅ Completo                                       |
 | Hito D — Storefront SSR + SEO | ✅ Completo                                       |
+| Hito E — Admin de solo lectura | ✅ Completo                                      |
 | Fase 0 — Preparación          | 🟡 DNS/baseline pendientes                        |
 | Fase 1 — Calidad base         | ✅ Completo (Playwright y lefthook pendientes)    |
-| Fase 2 — Infra base           | ✅ Data/Api/Web/Cicd/Budget/Sync (Auth pendiente) |
+| Fase 2 — Infra base           | ✅ Data/Auth/Api/Web/Sync/Cicd/Budget             |
 | Fase 3 — Catálogo + sync      | ✅ Completo (alarma stale pendiente)              |
 | Fase 4 — Storefront           | ✅ Completo (carrito y Lighthouse pendientes)     |
-| Fase 4 — Storefront           | ⏳ Pendiente                                      |
 | Fase 5 — Checkout             | ⏳ Pendiente                                      |
-| Fase 6 — Admin                | ⏳ Pendiente                                      |
+| Fase 6 — Admin                | ✅ Completo (solo lectura)                        |
 | Fase 7 — Hardening            | ⏳ Pendiente                                      |
 | Fase 8 — Cutover              | ⏳ Pendiente                                      |
 
