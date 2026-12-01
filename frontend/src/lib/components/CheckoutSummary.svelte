@@ -60,7 +60,7 @@
 			<dd class="text-h4 font-semibold text-ink-strong">{formatPrice(estimatedTotal)}</dd>
 		</div>
 	</dl>
-	<div class="mt-6 lg:hidden">
+	<div class="mt-6">
 		<Button type="submit" full disabled={submitting}>
 			{submitting
 				? 'Procesando pago…'

@@ -2,7 +2,6 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import Alert from '$lib/components/Alert.svelte';
-	import Button from '$lib/components/Button.svelte';
 	import CheckoutSummary from '$lib/components/CheckoutSummary.svelte';
 	import Field from '$lib/components/Field.svelte';
 	import { cart } from '$lib/cart.svelte';
@@ -13,7 +12,6 @@
 		prepareCheckout
 	} from '$lib/checkout-api';
 	import { fakeSourceId, isFakePaymentMode, requestCulqiToken } from '$lib/culqi';
-	import { formatPrice } from '$lib/format';
 	import { inputClass } from '$lib/form';
 	import {
 		activeDistricts,
@@ -441,19 +439,6 @@
 						{fakePayment}
 						{submitting}
 					/>
-				</div>
-
-				<div class="hidden lg:block">
-					<Button type="submit" full disabled={submitting || loadingGeo}>
-						{submitting
-							? 'Procesando pago…'
-							: fakePayment
-								? `Confirmar pedido de prueba · ${formatPrice(estimatedTotal)}`
-								: `Pagar ${formatPrice(estimatedTotal)}`}
-					</Button>
-					<p class="mt-3 text-tiny text-ink-weak">
-						Al confirmar aceptas que revisemos tu pedido antes de prepararlo.
-					</p>
 				</div>
 			</div>
 
