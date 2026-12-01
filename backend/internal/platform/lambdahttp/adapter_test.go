@@ -33,3 +33,35 @@ func TestProxyHealth(t *testing.T) {
 		t.Fatalf("unexpected body: %q", resp.Body)
 	}
 }
+
+func TestProxyForwardsCognitoGroups(t *testing.T) {
+	var gotGroups string
+
+	handler := Proxy(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotGroups = r.Header.Get("X-Cognito-Groups")
+		w.WriteHeader(http.StatusOK)
+	}))
+
+	event := events.APIGatewayV2HTTPRequest{
+		RawPath: "/v1/admin/dashboard",
+		RequestContext: events.APIGatewayV2HTTPRequestContext{
+			HTTP: events.APIGatewayV2HTTPRequestContextHTTPDescription{Method: http.MethodGet},
+			Authorizer: &events.APIGatewayV2HTTPRequestContextAuthorizerDescription{
+				JWT: &events.APIGatewayV2HTTPRequestContextAuthorizerJWTDescription{
+					Claims: map[string]string{"cognito:groups": "[admin]"},
+				},
+			},
+		},
+	}
+
+	resp, err := handler(context.Background(), event)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200, got %d", resp.StatusCode)
+	}
+	if gotGroups != "[admin]" {
+		t.Fatalf("expected groups header, got %q", gotGroups)
+	}
+}

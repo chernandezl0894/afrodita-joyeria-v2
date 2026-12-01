@@ -1,3 +1,5 @@
+import type { AdminSession } from '$lib/server/session';
+
 // See https://svelte.dev/docs/kit/types#app.d.ts
 // for information about these interfaces
 declare global {
@@ -5,7 +7,9 @@ declare global {
 
 	namespace App {
 		// interface Error {}
-		// interface Locals {}
+		interface Locals {
+			admin?: AdminSession;
+		}
 		// interface PageData {}
 		// interface PageState {}
 		// interface Platform {}

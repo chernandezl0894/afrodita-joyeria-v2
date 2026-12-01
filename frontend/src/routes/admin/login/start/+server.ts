@@ -1,0 +1,28 @@
+import { redirect } from '@sveltejs/kit';
+import { createHash, randomBytes } from 'node:crypto';
+import { authorizeUrl } from '$lib/server/cognito';
+import type { RequestHandler } from './$types';
+
+export const GET: RequestHandler = ({ url, cookies }) => {
+	const state = randomBytes(16).toString('hex');
+	const verifier = randomBytes(32).toString('base64url');
+	const challenge = createHash('sha256').update(verifier).digest('base64url');
+	const secure = url.protocol === 'https:';
+
+	cookies.set('afrodita_pkce', verifier, {
+		path: '/',
+		httpOnly: true,
+		sameSite: 'lax',
+		secure,
+		maxAge: 600
+	});
+	cookies.set('afrodita_state', state, {
+		path: '/',
+		httpOnly: true,
+		sameSite: 'lax',
+		secure,
+		maxAge: 600
+	});
+
+	throw redirect(302, authorizeUrl(url.origin, state, challenge));
+};

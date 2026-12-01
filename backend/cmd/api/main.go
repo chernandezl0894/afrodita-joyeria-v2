@@ -14,6 +14,7 @@ import (
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
 
+	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/admin"
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/catalog"
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/dynamo"
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/platform/config"
@@ -35,7 +36,8 @@ func main() {
 
 	db := dynamodb.NewFromConfig(awsCfg)
 	catalogService := catalog.NewService(dynamo.NewCatalogRepository(db, cfg.CatalogTable))
-	handler := router.New(catalogService)
+	adminService := admin.NewService(dynamo.NewAdminRepository(db, cfg.CatalogTable, cfg.OrdersTable, cfg.SyncTable))
+	handler := router.New(catalogService, adminService)
 
 	if os.Getenv("AWS_LAMBDA_FUNCTION_NAME") != "" {
 		logger.Info("starting in lambda mode", "env", cfg.Env)

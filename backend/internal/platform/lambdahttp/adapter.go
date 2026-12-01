@@ -42,6 +42,19 @@ func Proxy(handler http.Handler) func(context.Context, events.APIGatewayV2HTTPRe
 			req.Header.Set(key, value)
 		}
 
+		if authorizer := event.RequestContext.Authorizer; authorizer != nil && authorizer.JWT != nil {
+			claims := authorizer.JWT.Claims
+			if groups, ok := claims["cognito:groups"]; ok {
+				req.Header.Set("X-Cognito-Groups", groups)
+			}
+			if email, ok := claims["email"]; ok {
+				req.Header.Set("X-Cognito-Email", email)
+			}
+			if sub, ok := claims["sub"]; ok {
+				req.Header.Set("X-Cognito-Sub", sub)
+			}
+		}
+
 		rec := httptest.NewRecorder()
 		handler.ServeHTTP(rec, req)
 

@@ -3,6 +3,7 @@ package stacks
 import (
 	"github.com/aws/aws-cdk-go/awscdk/v2"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awsapigatewayv2"
+	"github.com/aws/aws-cdk-go/awscdk/v2/awsapigatewayv2authorizers"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awsapigatewayv2integrations"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awsdynamodb"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awslambda"
@@ -10,11 +11,16 @@ import (
 	"github.com/aws/jsii-runtime-go"
 )
 
-// ApiStackProps configures the public HTTP API.
+// ApiStackProps configures the public HTTP API and the admin authorizer.
 type ApiStackProps struct {
 	awscdk.StackProps
-	EnvName      string
-	CatalogTable awsdynamodb.ITable
+	EnvName          string
+	Region           string
+	CatalogTable     awsdynamodb.ITable
+	OrdersTable      awsdynamodb.ITable
+	SyncTable        awsdynamodb.ITable
+	UserPoolID       *string
+	UserPoolClientID *string
 }
 
 // ApiStack exposes the API URL for other stacks.
@@ -38,21 +44,53 @@ func NewApiStack(scope constructs.Construct, id string, props *ApiStackProps) *A
 		Environment: &map[string]*string{
 			"APP_ENV":       jsii.String(props.EnvName),
 			"CATALOG_TABLE": props.CatalogTable.TableName(),
+			"ORDERS_TABLE":  props.OrdersTable.TableName(),
+			"SYNC_TABLE":    props.SyncTable.TableName(),
 		},
 	})
 
 	props.CatalogTable.GrantReadData(fn)
+	props.OrdersTable.GrantReadData(fn)
+	props.SyncTable.GrantReadData(fn)
 
 	api := awsapigatewayv2.NewHttpApi(stack, jsii.String("HttpApi"), &awsapigatewayv2.HttpApiProps{
 		ApiName: jsii.String("afrodita-" + props.EnvName + "-api"),
 	})
 
 	integration := awsapigatewayv2integrations.NewHttpLambdaIntegration(jsii.String("ApiIntegration"), fn, nil)
-	api.AddRoutes(&awsapigatewayv2.AddRoutesOptions{
-		Path:        jsii.String("/{proxy+}"),
-		Methods:     &[]awsapigatewayv2.HttpMethod{awsapigatewayv2.HttpMethod_ANY},
-		Integration: integration,
-	})
+
+	authorizer := awsapigatewayv2authorizers.NewHttpJwtAuthorizer(
+		jsii.String("AdminAuthorizer"),
+		jsii.String("https://cognito-idp."+props.Region+".amazonaws.com/"+*props.UserPoolID),
+		&awsapigatewayv2authorizers.HttpJwtAuthorizerProps{
+			AuthorizerName: jsii.String("afrodita-admin"),
+			IdentitySource: &[]*string{jsii.String("$request.header.Authorization")},
+			JwtAudience:    &[]*string{props.UserPoolClientID},
+		},
+	)
+
+	addRoute := func(path *string, methods *[]awsapigatewayv2.HttpMethod, auth awsapigatewayv2.IHttpRouteAuthorizer) {
+		options := &awsapigatewayv2.AddRoutesOptions{
+			Path:        path,
+			Methods:     methods,
+			Integration: integration,
+		}
+		if auth != nil {
+			options.Authorizer = auth
+		}
+		api.AddRoutes(options)
+	}
+
+	get := &[]awsapigatewayv2.HttpMethod{awsapigatewayv2.HttpMethod_GET}
+	admin := &[]awsapigatewayv2.HttpMethod{awsapigatewayv2.HttpMethod_ANY}
+
+	addRoute(jsii.String("/health"), get, nil)
+	addRoute(jsii.String("/v1/products"), get, nil)
+	addRoute(jsii.String("/v1/products/{slug}"), get, nil)
+	addRoute(jsii.String("/v1/sitemap/products"), get, nil)
+	addRoute(jsii.String("/v1/categories"), get, nil)
+	addRoute(jsii.String("/v1/brands"), get, nil)
+	addRoute(jsii.String("/v1/admin/{proxy+}"), admin, authorizer)
 
 	awscdk.NewCfnOutput(stack, jsii.String("ApiUrl"), &awscdk.CfnOutputProps{
 		Value:       api.ApiEndpoint(),

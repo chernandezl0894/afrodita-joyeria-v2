@@ -24,6 +24,25 @@ func main() {
 	siteURL := getenv("SITE_URL", "https://afrodita-joyeria.com")
 	account := strings.TrimSpace(os.Getenv("CDK_DEFAULT_ACCOUNT"))
 	region := strings.TrimSpace(os.Getenv("CDK_DEFAULT_REGION"))
+	awsRegion := region
+	if awsRegion == "" {
+		awsRegion = "us-east-1"
+	}
+	adminEmail := getenv("ADMIN_EMAIL", "cristhianjhl.web@gmail.com")
+	cognitoDomainPrefix := getenv("COGNITO_DOMAIN_PREFIX", "afrodita-dev-883886327411")
+	devWebURL := getenv("DEV_WEB_URL", "https://de8870zdv2cu4.cloudfront.net")
+	sessionSecret := getenv("SESSION_SECRET", "afrodita-dev-session-secret")
+
+	callbackURLs := []string{
+		siteURL + "/admin/callback",
+		"http://localhost:5173/admin/callback",
+		devWebURL + "/admin/callback",
+	}
+	logoutURLs := []string{
+		siteURL + "/admin/login",
+		"http://localhost:5173/admin/login",
+		devWebURL + "/admin/login",
+	}
 
 	var env *awscdk.Environment
 	if account != "" && region != "" {
@@ -52,10 +71,23 @@ func main() {
 		StackProps: stackProps,
 		EnvName:    envName,
 	})
-	api := stacks.NewApiStack(app, "Afrodita"+suffix+"Api", &stacks.ApiStackProps{
+	auth := stacks.NewAuthStack(app, "Afrodita"+suffix+"Auth", &stacks.AuthStackProps{
 		StackProps:   stackProps,
 		EnvName:      envName,
-		CatalogTable: data.CatalogTable,
+		AdminEmail:   adminEmail,
+		DomainPrefix: cognitoDomainPrefix,
+		CallbackURLs: callbackURLs,
+		LogoutURLs:   logoutURLs,
+	})
+	api := stacks.NewApiStack(app, "Afrodita"+suffix+"Api", &stacks.ApiStackProps{
+		StackProps:       stackProps,
+		EnvName:          envName,
+		Region:           awsRegion,
+		CatalogTable:     data.CatalogTable,
+		OrdersTable:      data.OrdersTable,
+		SyncTable:        data.SyncTable,
+		UserPoolID:       auth.UserPool.UserPoolId(),
+		UserPoolClientID: auth.UserPoolClient.UserPoolClientId(),
 	})
 	stacks.NewSyncStack(app, "Afrodita"+suffix+"Sync", &stacks.SyncStackProps{
 		StackProps:       stackProps,
@@ -67,10 +99,13 @@ func main() {
 		BrandIDParam:     brandIDParam,
 	})
 	stacks.NewWebStack(app, "Afrodita"+suffix+"Web", &stacks.WebStackProps{
-		StackProps: stackProps,
-		EnvName:    envName,
-		ApiURL:     api.ApiURL,
-		SiteURL:    siteURL,
+		StackProps:      stackProps,
+		EnvName:         envName,
+		ApiURL:          api.ApiURL,
+		SiteURL:         siteURL,
+		CognitoDomain:   auth.CognitoDomain,
+		CognitoClientID: auth.UserPoolClient.UserPoolClientId(),
+		SessionSecret:   sessionSecret,
 	})
 
 	app.Synth(nil)

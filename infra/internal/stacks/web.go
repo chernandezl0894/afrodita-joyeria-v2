@@ -12,9 +12,12 @@ import (
 // WebStackProps configures the SSR web app.
 type WebStackProps struct {
 	awscdk.StackProps
-	EnvName string
-	ApiURL  *string
-	SiteURL string
+	EnvName         string
+	ApiURL          *string
+	SiteURL         string
+	CognitoDomain   string
+	CognitoClientID *string
+	SessionSecret   string
 }
 
 // NewWebStack deploys the SvelteKit SSR app as a container Lambda behind CloudFront.
@@ -33,9 +36,12 @@ func NewWebStack(scope constructs.Construct, id string, props *WebStackProps) aw
 			},
 		}),
 		Environment: &map[string]*string{
-			"API_BASE_URL":    props.ApiURL,
-			"PUBLIC_SITE_URL": jsii.String(props.SiteURL),
-			"NODE_ENV":        jsii.String("production"),
+			"API_BASE_URL":      props.ApiURL,
+			"PUBLIC_SITE_URL":   jsii.String(props.SiteURL),
+			"COGNITO_DOMAIN":    jsii.String(props.CognitoDomain),
+			"COGNITO_CLIENT_ID": props.CognitoClientID,
+			"SESSION_SECRET":    jsii.String(props.SessionSecret),
+			"NODE_ENV":          jsii.String("production"),
 		},
 	})
 
