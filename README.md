@@ -176,6 +176,8 @@ pnpm dev
 
 El storefront queda en `http://localhost:5173`. Para ver catálogo y checkout necesitas la API local o apuntar `API_BASE_URL` y `PUBLIC_API_BASE_URL` al entorno de desarrollo; los pasos completos están en [docs/17-dev-local.md](docs/17-dev-local.md).
 
+Para el panel admin, genera un `SESSION_SECRET` fuerte con `openssl rand -hex 32` y agrégalo a `.env`; el valor de ejemplo es rechazado.
+
 Comprobaciones habituales:
 
 ```bash
@@ -184,6 +186,7 @@ pnpm test
 pnpm build
 
 cd ../backend && go test ./...
+# El synth de infra requiere BUDGET_EMAIL, ADMIN_EMAIL, COGNITO_DOMAIN_PREFIX y SESSION_SECRET.
 cd ../infra && npx aws-cdk synth
 ```
 
