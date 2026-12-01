@@ -76,6 +76,7 @@ func main() {
 		EnvName:      envName,
 		AdminEmail:   adminEmail,
 		DomainPrefix: cognitoDomainPrefix,
+		Region:       awsRegion,
 		CallbackURLs: callbackURLs,
 		LogoutURLs:   logoutURLs,
 	})

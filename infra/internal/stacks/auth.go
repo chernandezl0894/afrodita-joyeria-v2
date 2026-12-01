@@ -13,6 +13,7 @@ type AuthStackProps struct {
 	EnvName      string
 	AdminEmail   string
 	DomainPrefix string
+	Region       string
 	CallbackURLs []string
 	LogoutURLs   []string
 }
@@ -81,11 +82,12 @@ func NewAuthStack(scope constructs.Construct, id string, props *AuthStackProps) 
 		},
 	})
 
-	domain := userPool.AddDomain(jsii.String("AdminDomain"), &awscognito.UserPoolDomainOptions{
+	userPool.AddDomain(jsii.String("AdminDomain"), &awscognito.UserPoolDomainOptions{
 		CognitoDomain: &awscognito.CognitoDomainOptions{
 			DomainPrefix: jsii.String(props.DomainPrefix),
 		},
 	})
+	hostedDomain := props.DomainPrefix + ".auth." + props.Region + ".amazoncognito.com"
 
 	adminUser := awscognito.NewCfnUserPoolUser(stack, jsii.String("AdminUser"), &awscognito.CfnUserPoolUserProps{
 		UserPoolId: userPool.UserPoolId(),
@@ -110,7 +112,7 @@ func NewAuthStack(scope constructs.Construct, id string, props *AuthStackProps) 
 		Value: client.UserPoolClientId(),
 	})
 	awscdk.NewCfnOutput(stack, jsii.String("CognitoDomain"), &awscdk.CfnOutputProps{
-		Value: domain.DomainName(),
+		Value: jsii.String(hostedDomain),
 	})
 	awscdk.NewCfnOutput(stack, jsii.String("AdminEmail"), &awscdk.CfnOutputProps{
 		Value: jsii.String(props.AdminEmail),
@@ -120,6 +122,6 @@ func NewAuthStack(scope constructs.Construct, id string, props *AuthStackProps) 
 		Stack:          stack,
 		UserPool:       userPool,
 		UserPoolClient: client,
-		CognitoDomain:  *domain.DomainName(),
+		CognitoDomain:  hostedDomain,
 	}
 }
