@@ -4,10 +4,29 @@
 
 ## Estado actual
 
-- **Hito:** E — Admin de solo lectura (completado)
-- **Último paso completado:** Cognito (User Pool + grupo `admin` + Hosted UI), login OIDC+PKCE, sesión firmada, guard y panel con dashboard, inventario, órdenes y sync. API admin protegida con JWT Authorizer.
-- **Próximo paso:** Fase 5 — Checkout (requiere implementar los 2 endpoints aprobados en `ec-shop.store`) o Fase 7 — Hardening / Fase 8 — Cutover.
-- **Bloqueos:** ninguno. El admin real debe aceptar la invitación de Cognito y cambiar la contraseña.
+- **Hito:** F — Checkout (en progreso)
+- **Último paso completado:** Endpoints de `ec-shop.store` desplegados; backend de checkout en la nueva tienda (`prepare`/`confirm`, órdenes en DynamoDB, Culqi fake, compensación); `prepare` y consulta de orden verificados en AWS; corregido el precio actual vs tachado.
+- **Próximo paso:** Frontend de checkout (carrito, formulario, pago y thank-you), Culqi JS real, SQS/DLQ y limpieza de órdenes abandonadas.
+- **Bloqueos:** ninguno.
+
+---
+
+## Hito F — Checkout (en progreso)
+
+- [x] `ec-shop.store`: inventario batch + confirmación de pago (probado y desplegado por el usuario)
+- [x] Cliente `mainstore`: inventario batch, crear orden, confirmar pago, cancelar, provincia/envío
+- [x] Órdenes locales en DynamoDB (`orders`) con token público
+- [x] `POST /v1/checkout/prepare`
+- [x] `POST /v1/checkout/confirm` (reserva → cobro → confirmación, con compensación)
+- [x] `GET /v1/orders/{token}`
+- [x] Culqi en modo **fake** para desarrollo
+- [x] Corregido precio actual (`price`) vs tachado (`sale_price`) en el storefront
+- [x] Tests unitarios del checkout
+- [x] `prepare` + consulta de orden verificados en AWS
+- [ ] Frontend: carrito, checkout y thank-you
+- [ ] Culqi JS real + secreto en SSM
+- [ ] SQS + DLQ + confirm Lambda asíncrono
+- [ ] Limpieza de órdenes `pending_payment` abandonadas
 
 ---
 

@@ -160,12 +160,13 @@ Opcional: `dynamodb-local`, `artillery` o `k6` para pruebas de carga.
 | Hito C — Sync + catálogo      | ✅ Completo                                       |
 | Hito D — Storefront SSR + SEO | ✅ Completo                                       |
 | Hito E — Admin de solo lectura | ✅ Completo                                      |
+| Hito F — Checkout (backend)   | 🟡 En progreso (frontend pendiente)               |
 | Fase 0 — Preparación          | 🟡 DNS/baseline pendientes                        |
 | Fase 1 — Calidad base         | ✅ Completo (Playwright y lefthook pendientes)    |
 | Fase 2 — Infra base           | ✅ Data/Auth/Api/Web/Sync/Cicd/Budget             |
 | Fase 3 — Catálogo + sync      | ✅ Completo (alarma stale pendiente)              |
 | Fase 4 — Storefront           | ✅ Completo (carrito y Lighthouse pendientes)     |
-| Fase 5 — Checkout             | ⏳ Pendiente                                      |
+| Fase 5 — Checkout             | 🟡 Backend listo; frontend pendiente              |
 | Fase 6 — Admin                | ✅ Completo (solo lectura)                        |
 | Fase 7 — Hardening            | ⏳ Pendiente                                      |
 | Fase 8 — Cutover              | ⏳ Pendiente                                      |
