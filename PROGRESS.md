@@ -5,8 +5,8 @@
 ## Estado actual
 
 - **Hito:** F — Checkout (modo prueba hasta asociar dominio)
-- **Último paso completado:** UI alineada al frame _Shop de Practical UI (radios 8px, botones neutros, cards planas, sin sombras), logo y favicon del proyecto antiguo, checkout con modo prueba (dry-run) activo, carrito persistente, zonas de envío, Culqi JS y thank-you por estado. Flujo carrito → checkout verificado en navegador headless.
-- **Próximo paso:** Asociar el dominio, pasar a modo real, SQS/DLQ, limpieza de órdenes pendientes y mover estáticos a S3/CloudFront en hardening.
+- **Último paso completado:** Contenido de producto generado en `ec-shop.store` y sincronizado (short description, material, talla/ajuste, cuidados y envío); reseñas globales de tienda en home y ficha, separadas de las reseñas de producto; botón de video de YouTube; cache inmutable de assets en CloudFront. Flujo de compra verificado con assets cacheados.
+- **Próximo paso:** Asociar el dominio, pasar a modo real, activar reseñas de producto con review requests, SQS/DLQ y subir la concurrencia de Lambda/mover assets a S3.
 - **Bloqueos:** ninguno. Se mantiene `CHECKOUT_DRY_RUN=true` hasta el cutover del dominio.
 
 ---
@@ -34,8 +34,13 @@
 - [x] Logo y favicon del proyecto antiguo
 - [x] Sombras eliminadas del storefront
 - [x] `CHECKOUT_DRY_RUN=true` activo hasta el cutover del dominio
-- [ ] Sync de `short_description`, material, cuidados, talla/ajuste y envío desde la main store
-- [ ] Sync de reseñas (tienda/producto) y flujo de review requests
+- [x] Sync de `short_description`, material, cuidados, talla/ajuste y envío desde la main store
+- [x] Sync de reseñas de tienda y de producto (endpoint + servicio con caché)
+- [x] Reseñas globales en home y ficha; reseñas de producto separadas
+- [x] Botón de video de YouTube en la ficha
+- [x] Cache inmutable de assets en CloudFront (1 año)
+- [ ] Activar reseñas de producto reales con `reviews:send-product-review-requests`
+- [ ] Subir cuota de concurrencia de Lambda o mover assets a S3
 - [ ] Culqi real + secreto en SSM
 - [ ] SQS + DLQ + confirm Lambda asíncrono
 - [ ] Limpieza de órdenes `pending_payment` abandonadas
