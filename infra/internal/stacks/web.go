@@ -19,6 +19,7 @@ type WebStackProps struct {
 	CognitoClientID *string
 	AdminBaseURL    string
 	SessionSecret   string
+	CulqiPublicKey  string
 }
 
 // NewWebStack deploys the SvelteKit SSR app as a container Lambda behind CloudFront.
@@ -37,13 +38,14 @@ func NewWebStack(scope constructs.Construct, id string, props *WebStackProps) aw
 			},
 		}),
 		Environment: &map[string]*string{
-			"API_BASE_URL":      props.ApiURL,
-			"PUBLIC_SITE_URL":   jsii.String(props.SiteURL),
-			"COGNITO_DOMAIN":    jsii.String(props.CognitoDomain),
-			"COGNITO_CLIENT_ID": props.CognitoClientID,
-			"ADMIN_BASE_URL":    jsii.String(props.AdminBaseURL),
-			"SESSION_SECRET":    jsii.String(props.SessionSecret),
-			"NODE_ENV":          jsii.String("production"),
+			"API_BASE_URL":            props.ApiURL,
+			"PUBLIC_SITE_URL":         jsii.String(props.SiteURL),
+			"COGNITO_DOMAIN":          jsii.String(props.CognitoDomain),
+			"COGNITO_CLIENT_ID":       props.CognitoClientID,
+			"ADMIN_BASE_URL":          jsii.String(props.AdminBaseURL),
+			"SESSION_SECRET":          jsii.String(props.SessionSecret),
+			"PUBLIC_CULQI_PUBLIC_KEY": jsii.String(props.CulqiPublicKey),
+			"NODE_ENV":                jsii.String("production"),
 		},
 	})
 

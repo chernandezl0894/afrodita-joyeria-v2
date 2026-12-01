@@ -146,3 +146,78 @@ type Inventory struct {
 	StockAvailable int    `json:"stock_available"`
 	UpdatedAt      string `json:"updated_at"`
 }
+
+type InventoryBatch struct {
+	VariantID      int64  `json:"variant_id"`
+	SKU            string `json:"sku"`
+	StockOnHand    int    `json:"stock_on_hand"`
+	StockReserved  int    `json:"stock_reserved"`
+	StockAvailable int    `json:"stock_available"`
+	Price          int64  `json:"price"`
+	SalePrice      *int64 `json:"sale_price"`
+	UpdatedAt      string `json:"updated_at"`
+}
+
+type Province struct {
+	ID            int64  `json:"id"`
+	DepartmentID  int64  `json:"department_id"`
+	Name          string `json:"name"`
+	UbigeoCode    string `json:"ubigeo_code"`
+	ShippingPrice string `json:"shipping_price"`
+	IsActive      bool   `json:"is_active"`
+	UpdatedAt     string `json:"updated_at"`
+}
+
+type RemoteOrder struct {
+	ID            int64   `json:"id"`
+	CustomerID    *int64  `json:"customer_id"`
+	Status        string  `json:"status"`
+	PaymentStatus string  `json:"payment_status"`
+	Currency      string  `json:"currency"`
+	Subtotal      int64   `json:"subtotal"`
+	DiscountTotal int64   `json:"discount_total"`
+	ShippingTotal int64   `json:"shipping_total"`
+	TaxTotal      int64   `json:"tax_total"`
+	GrandTotal    int64   `json:"grand_total"`
+	PlacedAt      *string `json:"placed_at"`
+	UpdatedAt     *string `json:"updated_at"`
+}
+
+type OrderCustomer struct {
+	Email       string `json:"email"`
+	Contact     string `json:"contact,omitempty"`
+	FirstName   string `json:"first_name,omitempty"`
+	LastName    string `json:"last_name,omitempty"`
+	Phone       string `json:"phone,omitempty"`
+	DocType     string `json:"doc_type,omitempty"`
+	DocNumber   string `json:"doc_number,omitempty"`
+	Observation string `json:"observation,omitempty"`
+}
+
+type OrderItemRequest struct {
+	SKU          string `json:"sku"`
+	Quantity     int    `json:"quantity"`
+	PricePerUnit int64  `json:"price_per_unit"`
+}
+
+type CreateOrderRequest struct {
+	ExternalOrderID string             `json:"external_order_id"`
+	Currency        string             `json:"currency"`
+	ShippingCost    int64              `json:"shipping_cost"`
+	DiscountAmount  int64              `json:"discount_amount"`
+	OrderStatus     string             `json:"order_status"`
+	PaymentStatus   string             `json:"payment_status"`
+	Customer        OrderCustomer      `json:"customer"`
+	Items           []OrderItemRequest `json:"items"`
+}
+
+type PaymentRequest struct {
+	PaymentStatus    string `json:"payment_status"`
+	PaymentReference string `json:"payment_reference,omitempty"`
+	PaidAt           string `json:"paid_at,omitempty"`
+}
+
+type CancelOrderRequest struct {
+	Note         string `json:"note,omitempty"`
+	MarkRefunded bool   `json:"mark_refunded"`
+}

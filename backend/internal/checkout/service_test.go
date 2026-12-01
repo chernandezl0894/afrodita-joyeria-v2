@@ -1,0 +1,224 @@
+package checkout
+
+import (
+	"context"
+	"errors"
+	"io"
+	"log/slog"
+	"testing"
+
+	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/catalog"
+	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/mainstore"
+	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/orders"
+	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/payments"
+)
+
+type fakeStore struct {
+	batch      []mainstore.InventoryBatch
+	province   mainstore.Province
+	createErr  error
+	paymentErr error
+	cancelled  bool
+}
+
+func (f *fakeStore) GetInventoryBatch(context.Context, []int64) ([]mainstore.InventoryBatch, error) {
+	return f.batch, nil
+}
+
+func (f *fakeStore) GetProvince(context.Context, int64) (mainstore.Province, error) {
+	return f.province, nil
+}
+
+func (f *fakeStore) CreateOrder(context.Context, mainstore.CreateOrderRequest) (mainstore.RemoteOrder, error) {
+	if f.createErr != nil {
+		return mainstore.RemoteOrder{}, f.createErr
+	}
+	return mainstore.RemoteOrder{ID: 123}, nil
+}
+
+func (f *fakeStore) ConfirmPayment(context.Context, string, mainstore.PaymentRequest) (mainstore.RemoteOrder, error) {
+	return mainstore.RemoteOrder{}, f.paymentErr
+}
+
+func (f *fakeStore) CancelOrder(context.Context, string, mainstore.CancelOrderRequest) (mainstore.RemoteOrder, error) {
+	f.cancelled = true
+	return mainstore.RemoteOrder{}, nil
+}
+
+type fakeCatalog struct {
+	variant catalog.Variant
+	product catalog.Product
+}
+
+func (f *fakeCatalog) GetVariant(context.Context, int64) (catalog.Variant, catalog.Product, error) {
+	return f.variant, f.product, nil
+}
+
+type fakeRepo struct {
+	order   orders.Order
+	created bool
+	updates []orders.Order
+}
+
+func (f *fakeRepo) Create(_ context.Context, order orders.Order) error {
+	f.order = order
+	f.created = true
+	return nil
+}
+
+func (f *fakeRepo) GetByToken(_ context.Context, token string) (orders.Order, error) {
+	if f.order.PublicToken != token {
+		return orders.Order{}, orders.ErrNotFound
+	}
+	return f.order, nil
+}
+
+func (f *fakeRepo) Update(_ context.Context, order orders.Order) error {
+	f.order = order
+	f.updates = append(f.updates, order)
+	return nil
+}
+
+type fakePayments struct {
+	charge payments.Charge
+	err    error
+}
+
+func (f *fakePayments) Charge(context.Context, payments.ChargeRequest) (payments.Charge, error) {
+	return f.charge, f.err
+}
+
+func newService(store *fakeStore, cat *fakeCatalog, repo *fakeRepo, pay *fakePayments) *Service {
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	return NewService(store, cat, repo, pay, logger)
+}
+
+func TestPrepare_WhenStockIsInsufficient_ReturnsStockError(t *testing.T) {
+	store := &fakeStore{
+		batch:    []mainstore.InventoryBatch{{VariantID: 1, SKU: "SKU-1", StockAvailable: 1, Price: 1000}},
+		province: mainstore.Province{ID: 1501, ShippingPrice: "10.00", IsActive: true},
+	}
+	service := newService(store, &fakeCatalog{}, &fakeRepo{}, &fakePayments{})
+
+	_, err := service.Prepare(context.Background(), PrepareInput{
+		Items:    []ItemInput{{VariantID: 1, Quantity: 2}},
+		Customer: orders.Customer{Email: "buyer@example.com"},
+		Shipping: orders.Shipping{ProvinceID: 1501},
+	})
+
+	var stockErr *StockError
+	if !errors.As(err, &stockErr) {
+		t.Fatalf("expected StockError, got %v", err)
+	}
+	if stockErr.Available != 1 || stockErr.Requested != 2 {
+		t.Fatalf("unexpected stock error: %+v", stockErr)
+	}
+}
+
+func TestPrepare_CreatesPendingOrderWithShipping(t *testing.T) {
+	store := &fakeStore{
+		batch:    []mainstore.InventoryBatch{{VariantID: 1, SKU: "SKU-1", StockAvailable: 5, Price: 1000}},
+		province: mainstore.Province{ID: 1501, ShippingPrice: "10.00", IsActive: true},
+	}
+	cat := &fakeCatalog{
+		variant: catalog.Variant{ID: 1, Image: "https://example.test/a.png"},
+		product: catalog.Product{ID: 1, Name: "Anillo"},
+	}
+	repo := &fakeRepo{}
+	service := newService(store, cat, repo, &fakePayments{})
+
+	prep, err := service.Prepare(context.Background(), PrepareInput{
+		Items:    []ItemInput{{VariantID: 1, Quantity: 2}},
+		Customer: orders.Customer{Email: "buyer@example.com"},
+		Shipping: orders.Shipping{ProvinceID: 1501},
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !repo.created || repo.order.Status != orders.StatusPendingPayment {
+		t.Fatalf("expected pending order, got %+v", repo.order)
+	}
+	if repo.order.GrandTotal != 3000 {
+		t.Fatalf("expected grand total 3000, got %d", repo.order.GrandTotal)
+	}
+	if prep.OrderToken == "" || prep.Amount != 3000 {
+		t.Fatalf("unexpected preparation: %+v", prep)
+	}
+}
+
+func TestConfirm_ChargesAndSyncs(t *testing.T) {
+	order := orders.Order{
+		ID:            "order-1",
+		PublicToken:   "token-1",
+		Status:        orders.StatusPendingPayment,
+		PaymentStatus: "unpaid",
+		Currency:      "PEN",
+		GrandTotal:    3000,
+		Customer:      orders.Customer{Email: "buyer@example.com"},
+		Items:         []orders.Item{{SKU: "SKU-1", Quantity: 1, UnitPrice: 3000}},
+	}
+	repo := &fakeRepo{order: order}
+	store := &fakeStore{}
+	pay := &fakePayments{charge: payments.Charge{ID: "chr_test_1"}}
+	service := newService(store, &fakeCatalog{}, repo, pay)
+
+	confirmation, err := service.Confirm(context.Background(), ConfirmInput{OrderToken: "token-1", SourceID: "src-1"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if confirmation.Status != orders.StatusSynced || confirmation.PaymentStatus != "paid" {
+		t.Fatalf("unexpected confirmation: %+v", confirmation)
+	}
+	if repo.order.Status != orders.StatusSynced || repo.order.CulqiChargeID != "chr_test_1" {
+		t.Fatalf("unexpected stored order: %+v", repo.order)
+	}
+	if store.cancelled {
+		t.Fatal("order should not be cancelled")
+	}
+}
+
+func TestConfirm_WhenChargeFails_CancelsReservation(t *testing.T) {
+	order := orders.Order{
+		ID:            "order-2",
+		PublicToken:   "token-2",
+		Status:        orders.StatusPendingPayment,
+		PaymentStatus: "unpaid",
+		Currency:      "PEN",
+		GrandTotal:    3000,
+		Customer:      orders.Customer{Email: "buyer@example.com"},
+		Items:         []orders.Item{{SKU: "SKU-1", Quantity: 1, UnitPrice: 3000}},
+	}
+	repo := &fakeRepo{order: order}
+	store := &fakeStore{}
+	pay := &fakePayments{err: errors.New("declined")}
+	service := newService(store, &fakeCatalog{}, repo, pay)
+
+	_, err := service.Confirm(context.Background(), ConfirmInput{OrderToken: "token-2", SourceID: "src-1"})
+	if !errors.Is(err, ErrPaymentFailed) {
+		t.Fatalf("expected ErrPaymentFailed, got %v", err)
+	}
+	if !store.cancelled {
+		t.Fatal("expected cancellation compensation")
+	}
+	if repo.order.Status != orders.StatusPaymentFailed {
+		t.Fatalf("expected payment_failed, got %s", repo.order.Status)
+	}
+}
+
+func TestParseCents(t *testing.T) {
+	tests := map[string]int64{
+		"0":      0,
+		"10.00":  1000,
+		"150.5":  15050,
+		"12.999": 1299,
+	}
+	for input, expected := range tests {
+		got, err := parseCents(input)
+		if err != nil {
+			t.Fatalf("parseCents(%q) error: %v", input, err)
+		}
+		if got != expected {
+			t.Fatalf("parseCents(%q) = %d, want %d", input, got, expected)
+		}
+	}
+}

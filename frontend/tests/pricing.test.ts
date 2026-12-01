@@ -17,7 +17,7 @@ const base: Product = {
 };
 
 describe('pricing', () => {
-	it('uses the sale price when present and keeps the original price', () => {
+	it('uses the current price and keeps the original price', () => {
 		const product: Product = {
 			...base,
 			variants: [
@@ -25,8 +25,8 @@ describe('pricing', () => {
 					id: 1,
 					productId: 1,
 					sku: 'SKU-1',
-					price: 20000,
-					salePrice: 15000,
+					price: 15000,
+					salePrice: 20000,
 					stockOnHand: 2,
 					stockAvailable: 2,
 					updatedAt: ''

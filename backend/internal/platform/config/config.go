@@ -21,6 +21,11 @@ type Config struct {
 	MainStoreToken        string
 	MainStoreBrandID      string
 	AWSRegion             string
+
+	CulqiBaseURL        string
+	CulqiSecretKeyParam string
+	CulqiSecretKey      string
+	CulqiFake           bool
 }
 
 // Load reads configuration from environment variables with safe defaults.
@@ -38,6 +43,19 @@ func Load() Config {
 		MainStoreToken:        getenv("MAINSTORE_TOKEN", ""),
 		MainStoreBrandID:      getenv("MAINSTORE_BRAND_ID", ""),
 		AWSRegion:             getenv("AWS_REGION", "us-east-1"),
+		CulqiBaseURL:          getenv("CULQI_BASE_URL", "https://api.culqi.com"),
+		CulqiSecretKeyParam:   getenv("CULQI_SECRET_KEY_PARAM", "/afrodita/dev/culqi/secret-key"),
+		CulqiSecretKey:        getenv("CULQI_SECRET_KEY", ""),
+		CulqiFake:             parseBool(getenv("CULQI_FAKE", "true")),
+	}
+}
+
+func parseBool(raw string) bool {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "1", "true", "yes", "on":
+		return true
+	default:
+		return false
 	}
 }
 

@@ -1,11 +1,14 @@
 package stacks
 
 import (
+	"strings"
+
 	"github.com/aws/aws-cdk-go/awscdk/v2"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awsapigatewayv2"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awsapigatewayv2authorizers"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awsapigatewayv2integrations"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awsdynamodb"
+	"github.com/aws/aws-cdk-go/awscdk/v2/awsiam"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awslambda"
 	"github.com/aws/constructs-go/constructs/v10"
 	"github.com/aws/jsii-runtime-go"
@@ -14,13 +17,18 @@ import (
 // ApiStackProps configures the public HTTP API and the admin authorizer.
 type ApiStackProps struct {
 	awscdk.StackProps
-	EnvName          string
-	Region           string
-	CatalogTable     awsdynamodb.ITable
-	OrdersTable      awsdynamodb.ITable
-	SyncTable        awsdynamodb.ITable
-	UserPoolID       *string
-	UserPoolClientID *string
+	EnvName             string
+	Region              string
+	CatalogTable        awsdynamodb.ITable
+	OrdersTable         awsdynamodb.ITable
+	SyncTable           awsdynamodb.ITable
+	UserPoolID          *string
+	UserPoolClientID    *string
+	MainStoreBaseURL    string
+	MainStoreTokenParam string
+	CulqiBaseURL        string
+	CulqiSecretKeyParam string
+	CulqiFake           bool
 }
 
 // ApiStack exposes the API URL for other stacks.
@@ -42,16 +50,37 @@ func NewApiStack(scope constructs.Construct, id string, props *ApiStackProps) *A
 		MemorySize:   jsii.Number(256),
 		Timeout:      awscdk.Duration_Seconds(jsii.Number(30)),
 		Environment: &map[string]*string{
-			"APP_ENV":       jsii.String(props.EnvName),
-			"CATALOG_TABLE": props.CatalogTable.TableName(),
-			"ORDERS_TABLE":  props.OrdersTable.TableName(),
-			"SYNC_TABLE":    props.SyncTable.TableName(),
+			"APP_ENV":                jsii.String(props.EnvName),
+			"CATALOG_TABLE":          props.CatalogTable.TableName(),
+			"ORDERS_TABLE":           props.OrdersTable.TableName(),
+			"SYNC_TABLE":             props.SyncTable.TableName(),
+			"MAINSTORE_BASE_URL":     jsii.String(props.MainStoreBaseURL),
+			"MAINSTORE_TOKEN_PARAM":  jsii.String(props.MainStoreTokenParam),
+			"CULQI_BASE_URL":         jsii.String(props.CulqiBaseURL),
+			"CULQI_SECRET_KEY_PARAM": jsii.String(props.CulqiSecretKeyParam),
+			"CULQI_FAKE":             jsii.String(boolString(props.CulqiFake)),
 		},
 	})
 
 	props.CatalogTable.GrantReadData(fn)
-	props.OrdersTable.GrantReadData(fn)
+	props.OrdersTable.GrantReadWriteData(fn)
 	props.SyncTable.GrantReadData(fn)
+
+	parameterARN := func(name string) *string {
+		return awscdk.Stack_Of(fn).FormatArn(&awscdk.ArnComponents{
+			Service:      jsii.String("ssm"),
+			Resource:     jsii.String("parameter"),
+			ResourceName: jsii.String(strings.TrimPrefix(name, "/")),
+		})
+	}
+
+	fn.AddToRolePolicy(awsiam.NewPolicyStatement(&awsiam.PolicyStatementProps{
+		Actions: &[]*string{jsii.String("ssm:GetParameter")},
+		Resources: &[]*string{
+			parameterARN(props.MainStoreTokenParam),
+			parameterARN(props.CulqiSecretKeyParam),
+		},
+	}))
 
 	api := awsapigatewayv2.NewHttpApi(stack, jsii.String("HttpApi"), &awsapigatewayv2.HttpApiProps{
 		ApiName: jsii.String("afrodita-" + props.EnvName + "-api"),
@@ -82,6 +111,7 @@ func NewApiStack(scope constructs.Construct, id string, props *ApiStackProps) *A
 	}
 
 	get := &[]awsapigatewayv2.HttpMethod{awsapigatewayv2.HttpMethod_GET}
+	post := &[]awsapigatewayv2.HttpMethod{awsapigatewayv2.HttpMethod_POST}
 	admin := &[]awsapigatewayv2.HttpMethod{awsapigatewayv2.HttpMethod_ANY}
 
 	addRoute(jsii.String("/health"), get, nil)
@@ -90,6 +120,9 @@ func NewApiStack(scope constructs.Construct, id string, props *ApiStackProps) *A
 	addRoute(jsii.String("/v1/sitemap/products"), get, nil)
 	addRoute(jsii.String("/v1/categories"), get, nil)
 	addRoute(jsii.String("/v1/brands"), get, nil)
+	addRoute(jsii.String("/v1/checkout/prepare"), post, nil)
+	addRoute(jsii.String("/v1/checkout/confirm"), post, nil)
+	addRoute(jsii.String("/v1/orders/{token}"), get, nil)
 	addRoute(jsii.String("/v1/admin/{proxy+}"), admin, authorizer)
 
 	awscdk.NewCfnOutput(stack, jsii.String("ApiUrl"), &awscdk.CfnOutputProps{
@@ -98,4 +131,11 @@ func NewApiStack(scope constructs.Construct, id string, props *ApiStackProps) *A
 	})
 
 	return &ApiStack{Stack: stack, ApiURL: api.ApiEndpoint()}
+}
+
+func boolString(value bool) string {
+	if value {
+		return "true"
+	}
+	return "false"
 }

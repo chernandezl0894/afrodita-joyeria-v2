@@ -19,8 +19,8 @@ const product: Product = {
 			id: 1,
 			productId: 1,
 			sku: 'SKU-1',
-			price: 20000,
-			salePrice: 15000,
+			price: 15000,
+			salePrice: 20000,
 			stockOnHand: 2,
 			stockAvailable: 2,
 			updatedAt: '2026-01-02T00:00:00Z'

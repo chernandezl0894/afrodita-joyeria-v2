@@ -13,16 +13,18 @@ import (
 
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/admin"
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/catalog"
+	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/checkout"
+	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/orders"
 )
 
 // New builds the HTTP router for the public API and the admin panel.
-func New(catalogService *catalog.Service, adminService *admin.Service) http.Handler {
+func New(catalogService *catalog.Service, adminService *admin.Service, checkoutService *checkout.Service) http.Handler {
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
 	r.Use(middleware.Recoverer)
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins: []string{"*"},
-		AllowedMethods: []string{http.MethodGet, http.MethodOptions},
+		AllowedMethods: []string{http.MethodGet, http.MethodPost, http.MethodOptions},
 		AllowedHeaders: []string{"Accept", "Content-Type", "Authorization"},
 		MaxAge:         300,
 	}))
@@ -37,6 +39,10 @@ func New(catalogService *catalog.Service, adminService *admin.Service) http.Hand
 		r.Get("/sitemap/products", listSitemapProducts(catalogService))
 		r.Get("/categories", listCategories(catalogService))
 		r.Get("/brands", listBrands(catalogService))
+
+		r.Post("/checkout/prepare", prepareCheckout(checkoutService))
+		r.Post("/checkout/confirm", confirmCheckout(checkoutService))
+		r.Get("/orders/{token}", getOrderByToken(checkoutService))
 
 		r.Route("/admin", func(r chi.Router) {
 			r.Use(requireAdmin)
@@ -190,6 +196,102 @@ func listBrands(service *catalog.Service) http.HandlerFunc {
 			return
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"data": brands})
+	}
+}
+
+func prepareCheckout(service *checkout.Service) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if service == nil {
+			writeError(w, http.StatusServiceUnavailable, "checkout_unavailable", "Checkout no disponible")
+			return
+		}
+
+		var input checkout.PrepareInput
+		if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+			writeError(w, http.StatusBadRequest, "invalid_body", "Cuerpo inválido")
+			return
+		}
+
+		preparation, err := service.Prepare(r.Context(), input)
+		if err != nil {
+			writeCheckoutError(w, err)
+			return
+		}
+
+		writeJSON(w, http.StatusCreated, map[string]any{"data": preparation})
+	}
+}
+
+func confirmCheckout(service *checkout.Service) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if service == nil {
+			writeError(w, http.StatusServiceUnavailable, "checkout_unavailable", "Checkout no disponible")
+			return
+		}
+
+		var input checkout.ConfirmInput
+		if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+			writeError(w, http.StatusBadRequest, "invalid_body", "Cuerpo inválido")
+			return
+		}
+
+		confirmation, err := service.Confirm(r.Context(), input)
+		if err != nil {
+			writeCheckoutError(w, err)
+			return
+		}
+
+		writeJSON(w, http.StatusOK, map[string]any{"data": confirmation})
+	}
+}
+
+func getOrderByToken(service *checkout.Service) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if service == nil {
+			writeError(w, http.StatusServiceUnavailable, "checkout_unavailable", "Checkout no disponible")
+			return
+		}
+
+		order, err := service.GetOrder(r.Context(), chi.URLParam(r, "token"))
+		if errors.Is(err, orders.ErrNotFound) {
+			writeError(w, http.StatusNotFound, "order_not_found", "Orden no encontrada")
+			return
+		}
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "internal_error", "Error interno")
+			return
+		}
+
+		writeJSON(w, http.StatusOK, map[string]any{"data": order})
+	}
+}
+
+func writeCheckoutError(w http.ResponseWriter, err error) {
+	var stock *checkout.StockError
+	if errors.As(err, &stock) {
+		writeJSON(w, http.StatusUnprocessableEntity, map[string]any{
+			"error": map[string]any{
+				"code":    "stock_insufficient",
+				"message": stock.Error(),
+				"details": map[string]any{"items": []string{stock.Error()}},
+			},
+		})
+		return
+	}
+
+	switch {
+	case errors.Is(err, checkout.ErrNoItems), errors.Is(err, checkout.ErrInvalidInput):
+		writeError(w, http.StatusBadRequest, "invalid_input", err.Error())
+	case errors.Is(err, checkout.ErrInvalidProvince):
+		writeError(w, http.StatusUnprocessableEntity, "invalid_province", err.Error())
+	case errors.Is(err, checkout.ErrPaymentFailed):
+		writeError(w, http.StatusPaymentRequired, "payment_failed", "No se pudo procesar el pago")
+	case errors.Is(err, checkout.ErrInvalidStatus):
+		writeError(w, http.StatusConflict, "invalid_status", "La orden no permite esta acción")
+	case errors.Is(err, orders.ErrNotFound):
+		writeError(w, http.StatusNotFound, "order_not_found", "Orden no encontrada")
+	default:
+		writeError(w, http.StatusInternalServerError, "internal_error", "Error interno")
 	}
 }
 

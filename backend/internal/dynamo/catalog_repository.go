@@ -58,6 +58,34 @@ func (r *CatalogRepository) GetProductBySlug(ctx context.Context, slug string) (
 	return r.GetProduct(ctx, productID)
 }
 
+func (r *CatalogRepository) GetVariant(ctx context.Context, id int64) (catalog.Variant, catalog.Product, error) {
+	pointer, err := r.getItem(ctx, variantPK(id), metaSK)
+	if err != nil {
+		return catalog.Variant{}, catalog.Product{}, err
+	}
+	if pointer == nil {
+		return catalog.Variant{}, catalog.Product{}, catalog.ErrNotFound
+	}
+
+	productID := numberValue(pointer["productId"])
+	if productID == 0 {
+		return catalog.Variant{}, catalog.Product{}, catalog.ErrNotFound
+	}
+
+	product, err := r.GetProduct(ctx, productID)
+	if err != nil {
+		return catalog.Variant{}, catalog.Product{}, err
+	}
+
+	for _, variant := range product.Variants {
+		if variant.ID == id {
+			return variant, product, nil
+		}
+	}
+
+	return catalog.Variant{}, catalog.Product{}, catalog.ErrNotFound
+}
+
 func (r *CatalogRepository) ListProducts(
 	ctx context.Context,
 	listing catalog.Listing,

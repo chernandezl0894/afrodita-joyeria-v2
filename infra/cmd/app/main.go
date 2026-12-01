@@ -33,6 +33,10 @@ func main() {
 	devWebURL := getenv("DEV_WEB_URL", "https://de8870zdv2cu4.cloudfront.net")
 	sessionSecret := getenv("SESSION_SECRET", "afrodita-dev-session-secret")
 	adminBaseURL := getenv("ADMIN_BASE_URL", devWebURL)
+	culqiBaseURL := getenv("CULQI_BASE_URL", "https://api.culqi.com")
+	culqiSecretParam := getenv("CULQI_SECRET_KEY_PARAM", "/afrodita/"+envName+"/culqi/secret-key")
+	culqiPublicKey := getenv("CULQI_PUBLIC_KEY", "")
+	culqiFake := boolEnv("CULQI_FAKE", true)
 
 	callbackURLs := []string{
 		siteURL + "/admin/callback",
@@ -82,14 +86,19 @@ func main() {
 		LogoutURLs:   logoutURLs,
 	})
 	api := stacks.NewApiStack(app, "Afrodita"+suffix+"Api", &stacks.ApiStackProps{
-		StackProps:       stackProps,
-		EnvName:          envName,
-		Region:           awsRegion,
-		CatalogTable:     data.CatalogTable,
-		OrdersTable:      data.OrdersTable,
-		SyncTable:        data.SyncTable,
-		UserPoolID:       auth.UserPool.UserPoolId(),
-		UserPoolClientID: auth.UserPoolClient.UserPoolClientId(),
+		StackProps:          stackProps,
+		EnvName:             envName,
+		Region:              awsRegion,
+		CatalogTable:        data.CatalogTable,
+		OrdersTable:         data.OrdersTable,
+		SyncTable:           data.SyncTable,
+		UserPoolID:          auth.UserPool.UserPoolId(),
+		UserPoolClientID:    auth.UserPoolClient.UserPoolClientId(),
+		MainStoreBaseURL:    mainStoreBaseURL,
+		MainStoreTokenParam: tokenParam,
+		CulqiBaseURL:        culqiBaseURL,
+		CulqiSecretKeyParam: culqiSecretParam,
+		CulqiFake:           culqiFake,
 	})
 	stacks.NewSyncStack(app, "Afrodita"+suffix+"Sync", &stacks.SyncStackProps{
 		StackProps:       stackProps,
@@ -109,6 +118,7 @@ func main() {
 		CognitoClientID: auth.UserPoolClient.UserPoolClientId(),
 		AdminBaseURL:    adminBaseURL,
 		SessionSecret:   sessionSecret,
+		CulqiPublicKey:  culqiPublicKey,
 	})
 
 	app.Synth(nil)
@@ -119,6 +129,14 @@ func getenv(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+func boolEnv(key string, fallback bool) bool {
+	raw := strings.ToLower(strings.TrimSpace(os.Getenv(key)))
+	if raw == "" {
+		return fallback
+	}
+	return raw == "1" || raw == "true" || raw == "yes" || raw == "on"
 }
 
 func title(s string) string {

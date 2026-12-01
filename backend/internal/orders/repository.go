@@ -1,0 +1,10 @@
+package orders
+
+import "context"
+
+// Repository persists local checkout orders.
+type Repository interface {
+	Create(ctx context.Context, order Order) error
+	GetByToken(ctx context.Context, token string) (Order, error)
+	Update(ctx context.Context, order Order) error
+}

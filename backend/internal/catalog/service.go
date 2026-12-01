@@ -20,6 +20,10 @@ func (s *Service) GetBySlug(ctx context.Context, slug string) (Product, error) {
 	return s.repo.GetProductBySlug(ctx, slug)
 }
 
+func (s *Service) GetVariant(ctx context.Context, id int64) (Variant, Product, error) {
+	return s.repo.GetVariant(ctx, id)
+}
+
 func (s *Service) List(ctx context.Context, listing Listing, limit int32, cursor string) ([]Product, string, error) {
 	if limit <= 0 {
 		limit = defaultLimit

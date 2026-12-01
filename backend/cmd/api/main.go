@@ -11,12 +11,17 @@ import (
 	"time"
 
 	"github.com/aws/aws-lambda-go/lambda"
+	"github.com/aws/aws-sdk-go-v2/aws"
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
+	"github.com/aws/aws-sdk-go-v2/service/ssm"
 
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/admin"
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/catalog"
+	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/checkout"
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/dynamo"
+	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/mainstore"
+	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/payments"
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/platform/config"
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/platform/lambdahttp"
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/platform/router"
@@ -37,7 +42,24 @@ func main() {
 	db := dynamodb.NewFromConfig(awsCfg)
 	catalogService := catalog.NewService(dynamo.NewCatalogRepository(db, cfg.CatalogTable))
 	adminService := admin.NewService(dynamo.NewAdminRepository(db, cfg.CatalogTable, cfg.OrdersTable, cfg.SyncTable))
-	handler := router.New(catalogService, adminService)
+	ordersRepo := dynamo.NewOrdersRepository(db, cfg.OrdersTable)
+
+	mainStoreToken, err := resolveMainStoreToken(ctx, cfg, awsCfg)
+	if err != nil {
+		logger.Error("resolve main store token", "error", err)
+		os.Exit(1)
+	}
+
+	culqiSecret, err := resolveCulqiSecret(ctx, cfg, awsCfg)
+	if err != nil {
+		logger.Error("resolve culqi secret", "error", err)
+		os.Exit(1)
+	}
+
+	store := mainstore.New(cfg.MainStoreBaseURL, mainStoreToken)
+	culqi := payments.NewCulqi(cfg.CulqiBaseURL, culqiSecret, cfg.CulqiFake)
+	checkoutService := checkout.NewService(store, catalogService, ordersRepo, culqi, logger)
+	handler := router.New(catalogService, adminService, checkoutService)
 
 	if os.Getenv("AWS_LAMBDA_FUNCTION_NAME") != "" {
 		logger.Info("starting in lambda mode", "env", cfg.Env)
@@ -69,4 +91,39 @@ func main() {
 		logger.Error("graceful shutdown failed", "error", err)
 	}
 	logger.Info("stopped")
+}
+
+func resolveMainStoreToken(ctx context.Context, cfg config.Config, awsCfg aws.Config) (string, error) {
+	if cfg.MainStoreToken != "" {
+		return cfg.MainStoreToken, nil
+	}
+
+	client := ssm.NewFromConfig(awsCfg)
+	out, err := client.GetParameter(ctx, &ssm.GetParameterInput{
+		Name:           aws.String(cfg.MainStoreTokenParam),
+		WithDecryption: aws.Bool(true),
+	})
+	if err != nil {
+		return "", err
+	}
+	return aws.ToString(out.Parameter.Value), nil
+}
+
+func resolveCulqiSecret(ctx context.Context, cfg config.Config, awsCfg aws.Config) (string, error) {
+	if cfg.CulqiFake {
+		return "", nil
+	}
+	if cfg.CulqiSecretKey != "" {
+		return cfg.CulqiSecretKey, nil
+	}
+
+	client := ssm.NewFromConfig(awsCfg)
+	out, err := client.GetParameter(ctx, &ssm.GetParameterInput{
+		Name:           aws.String(cfg.CulqiSecretKeyParam),
+		WithDecryption: aws.Bool(true),
+	})
+	if err != nil {
+		return "", err
+	}
+	return aws.ToString(out.Parameter.Value), nil
 }

@@ -1,7 +1,14 @@
 import type { Product, Variant } from './types';
 
 export function currentPrice(variant: Variant): number {
-	return variant.salePrice && variant.salePrice > 0 ? variant.salePrice : variant.price;
+	return variant.price;
+}
+
+export function originalPrice(variant: Variant): number | undefined {
+	if (variant.salePrice && variant.salePrice > variant.price) {
+		return variant.salePrice;
+	}
+	return undefined;
 }
 
 export function displayVariant(product: Product): Variant | undefined {
@@ -16,8 +23,7 @@ export function productPrice(product: Product): { current: number; original?: nu
 	if (!variant) {
 		return { current: 0 };
 	}
-	const original = variant.salePrice && variant.salePrice > 0 ? variant.price : undefined;
-	return { current: currentPrice(variant), original };
+	return { current: currentPrice(variant), original: originalPrice(variant) };
 }
 
 export function inStock(product: Product): boolean {
