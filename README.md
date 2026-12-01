@@ -1,196 +1,190 @@
-# Afrodita Joyería v2 — Documentación de diseño
+# Afrodita Joyería v2
 
-> **Estado:** Hitos A–E completados — monorepo con backend Go, frontend SvelteKit 3 con SSR, infra CDK, CI/CD OIDC, sync real del catálogo, storefront con SEO y admin de solo lectura con Cognito.
->
-> **Objetivo:** reemplazar la tienda Laravel actual (`~/crissis16/code/afrodita-joyeria-old`) por una tienda serverless en AWS con backend **Go** y frontend **SvelteKit**, manteniendo la sincronización con la tienda principal (`ec-shop.store`) y demostrando habilidades técnicas con un caso real (STAR).
+<p>
+  <a href="https://afrodita-joyeria.com/"><img alt="Tienda" src="https://img.shields.io/badge/tienda-afrodita--joyeria.com-1f2937?style=flat-square"></a>
+  <a href="https://de8870zdv2cu4.cloudfront.net"><img alt="Preview AWS" src="https://img.shields.io/badge/preview-AWS_CloudFront-FF9900?style=flat-square"></a>
+  <a href="https://svelte.dev"><img alt="SvelteKit" src="https://img.shields.io/badge/SvelteKit-FF3E00?logo=svelte&logoColor=white&style=flat-square"></a>
+  <a href="https://www.typescriptlang.org/"><img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white&style=flat-square"></a>
+  <a href="https://tailwindcss.com/"><img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=white&style=flat-square"></a>
+  <a href="https://vite.dev/"><img alt="Vite" src="https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white&style=flat-square"></a>
+  <a href="https://go.dev/"><img alt="Go" src="https://img.shields.io/badge/Go-00ADD8?logo=go&logoColor=white&style=flat-square"></a>
+  <a href="https://aws.amazon.com/lambda/"><img alt="AWS Lambda" src="https://img.shields.io/badge/AWS_Lambda-FF9900?logo=awslambda&logoColor=white&style=flat-square"></a>
+  <a href="https://aws.amazon.com/dynamodb/"><img alt="Amazon DynamoDB" src="https://img.shields.io/badge/DynamoDB-4053D6?logo=amazondynamodb&logoColor=white&style=flat-square"></a>
+  <a href="https://aws.amazon.com/api-gateway/"><img alt="API Gateway" src="https://img.shields.io/badge/API_Gateway-FF4F8B?logo=amazonapigateway&logoColor=white&style=flat-square"></a>
+  <a href="https://aws.amazon.com/cdk/"><img alt="AWS CDK" src="https://img.shields.io/badge/AWS_CDK-2D27FF?logo=amazonaws&logoColor=white&style=flat-square"></a>
+  <a href="https://github.com/features/actions"><img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub_Actions-2088FF?logo=githubactions&logoColor=white&style=flat-square"></a>
+  <a href="https://pnpm.io/"><img alt="pnpm" src="https://img.shields.io/badge/pnpm-F69220?logo=pnpm&logoColor=white&style=flat-square"></a>
+</p>
 
----
+**Tienda:** [afrodita-joyeria.com](https://afrodita-joyeria.com/) · **Preview de la v2 en AWS:** [de8870zdv2cu4.cloudfront.net](https://de8870zdv2cu4.cloudfront.net)
 
-## 1. Qué es este repositorio
+Tienda de joyería fina en Perú. Este repositorio contiene el storefront propio, la API y la infraestructura serverless que reemplazan la tienda sobre VPS por una plataforma en AWS, manteniendo la sincronización con la tienda principal `ec-shop.store`.
 
-Este repositorio contiene **el plan técnico completo** de la nueva tienda:
-
-- Contexto de negocio y objetivos.
-- Arquitectura y decisiones (ADRs).
-- Contratos con la tienda principal.
-- Modelo de datos en DynamoDB.
-- Guías de backend Go, frontend SvelteKit e infraestructura CDK.
-- Calidad: linters, formatters, tests-first y CI/CD.
-- Variables de entorno, dominio y despliegue.
-- Análisis de costos y narrativa STAR.
-- Plan de implementación por fases y runbook.
-- Guía de comportamiento para el agente LLM que guiará el desarrollo.
-
-La idea es que, cuando empiece el desarrollo, el agente lea estos documentos y avance **un paso a la vez**, explicando el porqué, dando rutas exactas, código completo, comandos de prueba y criterios de aceptación.
-
----
-
-## 2. Cómo usar esta documentación
-
-### Orden de lectura recomendado
-
-| Orden | Documento                                                                        | Para qué                                                                    |
-| ----- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| 1     | [`docs/00-contexto-y-objetivos.md`](docs/00-contexto-y-objetivos.md)             | Entender el negocio, el alcance y los criterios de éxito                    |
-| 2     | [`docs/01-arquitectura.md`](docs/01-arquitectura.md)                             | Ver la arquitectura completa y los flujos                                   |
-| 3     | [`docs/02-adr.md`](docs/02-adr.md)                                               | Entender por qué se eligió cada tecnología                                  |
-| 4     | [`docs/03-contratos-tienda-principal.md`](docs/03-contratos-tienda-principal.md) | Saber qué expone `ec-shop.store` y qué falta                                |
-| 5     | [`docs/04-datos-dynamodb.md`](docs/04-datos-dynamodb.md)                         | Modelo de datos y patrones de acceso                                        |
-| 6     | [`docs/05-backend-go.md`](docs/05-backend-go.md)                                 | Estructura y estándares del backend                                         |
-| 7     | [`docs/06-frontend-sveltekit.md`](docs/06-frontend-sveltekit.md)                 | Rutas, SEO, carrito, checkout y analytics                                   |
-| 8     | [`docs/07-infra-cdk.md`](docs/07-infra-cdk.md)                                   | Stacks, recursos y despliegue                                               |
-| 9     | [`docs/08-ci-cd.md`](docs/08-ci-cd.md)                                           | GitHub Actions, OIDC y quality gates                                        |
-| 10    | [`docs/09-testing-y-calidad.md`](docs/09-testing-y-calidad.md)                   | Tests-first, linters y formatters                                           |
-| 11    | [`docs/10-env-y-dominio.md`](docs/10-env-y-dominio.md)                           | Variables `.env`, Namecheap, Route 53 (opcional), Culqi, Fathom (al lanzar) |
-| 12    | [`docs/11-costos-y-star.md`](docs/11-costos-y-star.md)                           | Costos reales, ahorro y narrativa STAR                                      |
-| 13    | [`docs/12-plan-de-fases.md`](docs/12-plan-de-fases.md)                           | Plan de implementación paso a paso                                          |
-| 14    | [`docs/13-runbook-operaciones.md`](docs/13-runbook-operaciones.md)               | Qué hacer cuando algo falla                                                 |
-| 15    | [`docs/14-guia-para-agente-llm.md`](docs/14-guia-para-agente-llm.md)             | Cómo debe comportarse el agente que te guíe                                 |
-| 16    | [`docs/15-pendientes-y-roadmap.md`](docs/15-pendientes-y-roadmap.md)             | Pendientes, roadmap, correos, WhatsApp y mejoras futuras                    |
-| 17    | [`docs/16-prompt-continuacion.md`](docs/16-prompt-continuacion.md)               | Prompt listo para continuar en otra sesión                                  |
-| 18    | [`docs/17-dev-local.md`](docs/17-dev-local.md)                                   | Cómo probar la UI y el stack en local sin desplegar                         |
-
-### Flujo de trabajo con el agente
-
-1. Abre OpenCode en `~/crissis16/code/afrodita-joyeria-v2`.
-2. Pega el contenido de [`PROMPT_INICIO.txt`](PROMPT_INICIO.txt).
-3. El agente lee `README.md`, `docs/00`, `docs/01` y `docs/14`.
-4. Avanza por las fases de [`docs/12-plan-de-fases.md`](docs/12-plan-de-fases.md), un paso a la vez.
-5. Tú escribes el código o el agente lo escribe en modo pair; en ambos casos se ejecutan tests antes de avanzar.
-6. Al final de cada fase se actualiza `PROGRESS.md` y se hace commit.
+> **Estado:** storefront, catálogo, carrito, checkout, reseñas y admin implementados. La v2 está desplegada en AWS; el dominio comercial y los pagos reales quedan para el cutover final. Hasta entonces, `afrodita-joyeria.com` sigue sirviendo el stack anterior.
 
 ---
 
-## 3. Decisiones clave
+## Por qué existe este proyecto (STAR)
 
-| Tema          | Decisión                                                                       |
-| ------------- | ------------------------------------------------------------------------------ |
-| **Backend**   | Go, Lambda `provided.al2023`, ARM64, router `chi`, SDK AWS v2                  |
-| **Frontend**  | SvelteKit 3 + Svelte 5, Vite 8, SSR en Lambda + CloudFront, Tailwind CSS v4    |
-| **Datos**     | DynamoDB on-demand, 3 tablas: `catalog`, `orders`, `sync`                      |
-| **API**       | API Gateway HTTP API v2 + JWT Authorizer para admin                            |
-| **Sync**      | Pull incremental cada 15 min + reconciliación diaria                           |
-| **Ventas**    | Saga reserva → cobro → confirmación; SQS + DLQ para reintentos                 |
-| **Pagos**     | Culqi (tokenización en frontend, cargo en Lambda)                              |
-| **Auth**      | Checkout invitado; Cognito solo para admin (grupo `admin`)                     |
-| **Analytics** | Fathom hosted (`usefathom.com`), cookieless, **se activa al lanzar**           |
-| **Imágenes**  | CloudFront con origen `ec-shop.store/storage/*`                                |
-| **Infra**     | AWS CDK en Go, GitHub Actions con OIDC, sin secretos estáticos                 |
-| **Dominio**   | `afrodita-joyeria.com` en Namecheap; DNS en Route 53 (recomendado) o Namecheap |
-| **Costo AWS** | ≤ $3/mes con 0 tráfico; Fathom al lanzar (~$15/mes) aparte                     |
-| **Calidad**   | Tests-first, golangci-lint, ESLint, Prettier, svelte-check, Playwright         |
+### Situación
+
+La tienda operaba sobre un VPS tradicional (Hostinger, ~€132/año) con un storefront Laravel y una tienda principal externa. Ese esquema implicaba una cuota fija, administración de servidor, parches de sistema operativo, backups, TLS y escalado manual. Además, el catálogo, el stock y los pedidos viven en `ec-shop.store`, así que cualquier storefront propio debía integrarse con esa fuente de verdad sin duplicar la operación.
+
+### Tarea
+
+Construir una tienda propia que:
+
+- mantuviera sincronizados catálogo, variantes, stock y pedidos con `ec-shop.store`;
+- ofreciera una experiencia de compra rápida, con checkout invitado y pagos con Culqi;
+- redujera el costo fijo y la complejidad operativa de administrar un VPS;
+- permitiera desplegar con confianza, observar errores y controlar el gasto;
+- funcionara como un caso real de portafolio, con decisiones documentadas y calidad de producción.
+
+### Acción
+
+- **Frontend:** SvelteKit 3 + Svelte 5 con SSR en Lambda, servido por CloudFront. SEO con metadatos, canonical, JSON-LD, sitemap y `robots.txt`.
+- **Backend:** servicios Go en Lambda sobre API Gateway HTTP API para catálogo, checkout, admin, sync y confirmación asíncrona de pagos.
+- **Datos:** DynamoDB on-demand para catálogo, órdenes y estado de sincronización.
+- **Pagos:** Culqi con tokenización en el frontend y cargo desde el backend; confirmación asíncrona con SQS + DLQ.
+- **Admin:** Cognito User Pool con grupo `admin`, sesión segura en cookie y API protegida con JWT Authorizer.
+- **Infraestructura:** AWS CDK en Go; secretos en SSM Parameter Store; presupuesto y alarmas; despliegue con GitHub Actions y OIDC, sin claves AWS estáticas.
+- **Calidad:** tests de frontend y backend, ESLint, Prettier, `svelte-check`, `golangci-lint`, `go vet` y builds verificados en CI.
+
+### Resultado
+
+- v2 desplegada en AWS y actualizada automáticamente en cada merge a `main`.
+- Sin servidores que administrar: Lambda, DynamoDB, API Gateway, CloudFront, Cognito y SQS son servicios gestionados.
+- Despliegues reproducibles con CDK y CI/CD; el VPS deja de ser parte del camino crítico una vez completado el cutover de DNS.
+- Costo variable por uso, con presupuesto y alarmas, en lugar de una cuota fija de VPS.
+- Storefront con colecciones, ficha de producto, reseñas, carrito, checkout y confirmación; admin de solo lectura para inventario, órdenes y sync.
+- Catálogo, stock y pedidos integrados con `ec-shop.store`.
+
+**Pendiente para cerrar el reemplazo:** asociar el dominio, activar pagos reales y retirar el VPS después de validar el cutover.
+
+### VPS tradicional vs. esta arquitectura
+
+| Aspecto | VPS tradicional | Afrodita v2 |
+| --- | --- | --- |
+| Capacidad | máquina fija | escala automática por servicio |
+| Despliegue | acceso al servidor o scripts | merge a `main` → CI/CD → CDK |
+| Mantenimiento | SO, parches, backups, TLS | servicios gestionados |
+| Costo | cuota fija anual | pago por uso + presupuesto con alertas |
+| Secretos | archivos o variables del servidor | SSM Parameter Store + OIDC |
+| Rollback | manual | infraestructura declarativa y despliegues versionados |
 
 ---
 
-## 4. Estructura objetivo del monorepo
+## Arquitectura
 
+```text
+Navegador
+   │
+   ├── CloudFront ──► SvelteKit SSR (Lambda)
+   │                        │
+   │                        └── API Gateway HTTP API
+   │                               ├── Go: catálogo, checkout, admin
+   │                               ├── DynamoDB: catalog / orders / sync
+   │                               ├── Cognito: admin
+   │                               ├── SQS + DLQ: confirmación de pago
+   │                               └── Culqi: cobro
+   │
+   └── imágenes desde ec-shop.store (cacheadas en CloudFront)
+
+GitHub Actions (OIDC) ──► AWS CDK ──► Lambda, API, DynamoDB, CloudFront, Cognito, SQS
 ```
+
+- El **sync** corre cada 15 minutos y reconcilia el catálogo de la tienda principal con DynamoDB.
+- El **checkout** reserva stock, tokeniza el pago con Culqi y confirma la orden mediante un worker idempotente.
+- La **API admin** valida el JWT de Cognito y el grupo `admin`; el panel es de solo lectura.
+- Las **imágenes** se sirven por CloudFront con cache agresivo.
+
+## Stack
+
+| Capa | Tecnología |
+| --- | --- |
+| Storefront | SvelteKit 3, Svelte 5, TypeScript, Tailwind CSS 4, Vite 8 |
+| API | Go, `chi`, AWS SDK v2, Lambda `provided.al2023` ARM64 |
+| Datos | DynamoDB on-demand |
+| Autenticación | Cognito User Pool + JWT Authorizer |
+| Mensajería | SQS + DLQ |
+| Pagos | Culqi |
+| Infraestructura | AWS CDK en Go |
+| CI/CD | GitHub Actions + OIDC |
+| Paquetes | pnpm |
+
+---
+
+## Estructura del monorepo
+
+```text
 afrodita-joyeria-v2/
-├── README.md
-├── PROGRESS.md                 # plantilla de seguimiento incluida
-├── PROMPT_INICIO.txt           # prompt para pegar en OpenCode
-├── docs/                       # esta documentación
-├── backend/                    # Go
-│   ├── cmd/api/
-│   ├── cmd/sync/
-│   ├── cmd/confirm/
-│   ├── cmd/seed/
-│   ├── internal/
-│   ├── go.mod
-│   ├── .golangci.yml
-│   └── Makefile
-├── frontend/                   # SvelteKit
-│   ├── src/
-│   ├── static/
-│   ├── package.json
-│   ├── svelte.config.js
-│   ├── vite.config.ts
-│   ├── eslint.config.js
-│   ├── .prettierrc
-│   └── playwright.config.ts
-├── infra/                      # AWS CDK en Go
-│   ├── cmd/app/
-│   ├── internal/stacks/
-│   ├── cdk.json
-│   └── go.mod
-├── .github/workflows/
-├── .editorconfig
-├── .gitignore
-└── Makefile
+├── frontend/    # SvelteKit: storefront, carrito, checkout, admin
+├── backend/     # Go: API, sync, worker de confirmación
+├── infra/       # AWS CDK en Go
+├── docs/        # arquitectura, ADRs, contratos, costos, runbook
+├── .github/     # workflows de calidad y despliegue
+└── README.md
 ```
 
----
+## Seguridad y datos sensibles
 
-## 5. Requisitos previos (se instalan en Fase 1)
-
-| Herramienta       | Versión mínima                     | Uso                                     |
-| ----------------- | ---------------------------------- | --------------------------------------- |
-| Go                | última estable (fijar en `go.mod`) | Backend                                 |
-| Node.js           | 22 LTS                             | Frontend                                |
-| pnpm              | 9+                                 | Gestor de paquetes del frontend         |
-| AWS CLI v2        | 2.x                                | AWS                                     |
-| AWS CDK           | 2.x                                | Infraestructura                         |
-| Docker            | 24+                                | DynamoDB Local y pruebas de integración |
-| GitHub CLI (`gh`) | 2.x                                | Repositorio y OIDC                      |
-| `golangci-lint`   | 1.60+                              | Linter Go                               |
-| `lefthook`        | 1.x                                | Git hooks                               |
-| `jq`              | 1.7+                               | Scripts                                 |
-
-Opcional: `dynamodb-local`, `artillery` o `k6` para pruebas de carga.
+- `.env` está fuera de Git; solo se versiona `frontend/.env.example` con placeholders.
+- Los secretos de `ec-shop.store`, Culqi y sesión viven en SSM Parameter Store o en variables del entorno de despliegue.
+- GitHub Actions usa OIDC y roles de AWS; no hay access keys estáticas en el repositorio.
+- La llave pública de Culqi puede vivir en el frontend; el secreto de cargo nunca sale del backend.
+- Auditoría del árbol versionado: no se encontraron claves privadas, tokens reales ni credenciales de AWS.
 
 ---
 
-## 6. Convenciones del proyecto
+## Documentación
 
-- **Idioma:** documentación y UI en español; código, nombres de variables y commits en inglés.
-- **Commits:** [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`).
-- **Ramas:** trunk-based; ramas cortas `feat/...`, `fix/...`; PR obligatorio.
-- **Dinero:** enteros en céntimos (PEN), nunca floats.
-- **Fechas:** UTC en persistencia, `America/Lima` solo en presentación.
-- **Secretos:** nunca en el repo; SSM Parameter Store en AWS, `.env.local` en local.
-- **Tests:** ningún cambio se considera terminado sin test que lo demuestre.
-- **Infra:** todo recurso se define en CDK; nada creado a mano en la consola salvo lo documentado (Route 53, SSM, presupuesto).
-
----
-
-## 7. Estado del proyecto
-
-| Fase                          | Estado                                            |
-| ----------------------------- | ------------------------------------------------- |
-| Documentación                 | ✅ Completa                                       |
-| Hito A — Fundaciones + CI/CD  | ✅ Completo                                       |
-| Hito B — Web mínima + alertas | ✅ Completo                                       |
-| Hito C — Sync + catálogo      | ✅ Completo                                       |
-| Hito D — Storefront SSR + SEO | ✅ Completo                                       |
-| Hito E — Admin de solo lectura | ✅ Completo                                      |
-| Hito F — Checkout             | 🟡 UI lista; modo prueba hasta asociar dominio    |
-| Fase 0 — Preparación          | 🟡 DNS/baseline pendientes                        |
-| Fase 1 — Calidad base         | ✅ Completo (Playwright y lefthook pendientes)    |
-| Fase 2 — Infra base           | ✅ Data/Auth/Api/Web/Sync/Cicd/Budget             |
-| Fase 3 — Catálogo + sync      | ✅ Completo (alarma stale pendiente)              |
-| Fase 4 — Storefront           | ✅ Completo (Lighthouse pendiente)                |
-| Fase 5 — Checkout             | 🟡 UI y backend listos; modo prueba/dominio       |
-| Fase 6 — Admin                | ✅ Completo (solo lectura)                        |
-| Fase 7 — Hardening            | ⏳ Pendiente                                      |
-| Fase 8 — Cutover              | ⏳ Pendiente                                      |
+- [Contexto, objetivos y alcance](docs/00-contexto-y-objetivos.md)
+- [Arquitectura y flujos](docs/01-arquitectura.md)
+- [Decisiones de arquitectura (ADRs)](docs/02-adr.md)
+- [Contratos con la tienda principal](docs/03-contratos-tienda-principal.md)
+- [Costos y narrativa STAR](docs/11-costos-y-star.md)
+- [Desarrollo local](docs/17-dev-local.md)
+- [Runbook de operaciones](docs/13-runbook-operaciones.md)
+- [Estado y pendientes](PROGRESS.md)
 
 ---
 
-## 8. Pendientes conocidos
+## Qué es y cómo se usa
 
-| Pendiente                                            | Estado                             | Dónde se resuelve          |
-| ---------------------------------------------------- | ---------------------------------- | -------------------------- |
-| Token y `brand_id` de `ec-shop.store`                | Pendiente; el usuario los agregará | Fase 0 / Fase 3            |
-| Endpoints de inventario batch y confirmación de pago | **Aprobados**, no implementados    | Fase 5                     |
-| Fathom                                               | Se activa al lanzar                | Fase 8                     |
-| DNS: Route 53 o Namecheap                            | Decisión pendiente                 | Fase 0 / Fase 2            |
-| Culqi en modo test                                   | El usuario tiene las llaves        | Fase 5                     |
-| Hostinger anual confirmado                           | €131.88/año                        | `docs/11-costos-y-star.md` |
+**Afrodita Joyería v2** es una tienda online de joyería fina: catálogo por colecciones, piezas destacadas, ficha de producto con variantes, reseñas, carrito persistente, checkout invitado y confirmación de pedido. No hay cuentas de clientes; el acceso autenticado es solo para administración.
 
----
+### Comprar
 
-## 9. Resumen de una frase
+1. Entra a [afrodita-joyeria.com](https://afrodita-joyeria.com/) o al [preview de la v2](https://de8870zdv2cu4.cloudfront.net).
+2. Explora una colección o abre una pieza para elegir color y talla.
+3. Agrega al carrito y continúa al checkout.
+4. Completa el contacto, la dirección y el pago; recibirás la confirmación del pedido.
 
-Una tienda de joyería pequeña, con SEO cuidado, checkout invitado, stock sincronizado con la tienda principal y costo de infraestructura cercano a cero, construida como proyecto de portafolio con decisiones documentadas y calidad de producción.
+### Administrar
 
-opencode -s ses_dd20cb513ffe4k48H8Frc1bAzi
+El panel vive en `/admin` y requiere Cognito con el grupo `admin`. Permite revisar productos, variantes, stock, órdenes y el estado del sync; está pensado como panel de solo lectura.
+
+### Desarrollo local
+
+```bash
+git clone https://github.com/chernandezl0894/afrodita-joyeria-v2.git
+cd afrodita-joyeria-v2/frontend
+cp .env.example .env
+pnpm install
+pnpm dev
+```
+
+El storefront queda en `http://localhost:5173`. Para ver catálogo y checkout necesitas la API local o apuntar `API_BASE_URL` y `PUBLIC_API_BASE_URL` al entorno de desarrollo; los pasos completos están en [docs/17-dev-local.md](docs/17-dev-local.md).
+
+Comprobaciones habituales:
+
+```bash
+pnpm check
+pnpm test
+pnpm build
+
+cd ../backend && go test ./...
+cd ../infra && npx aws-cdk synth
+```
+
+El modo de prueba del checkout está controlado por `PUBLIC_CHECKOUT_DRY_RUN`; con la llave pública vacía se usa el modo fake y no se realizan cobros.

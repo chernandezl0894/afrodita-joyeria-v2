@@ -30,13 +30,13 @@ AWS_ENDPOINT_URL_DYNAMODB=http://localhost:8000
 
 # Tienda principal
 MAIN_STORE_BASE_URL=https://ec-shop.store
-MAIN_STORE_TOKEN=reemplazar
+MAIN_STORE_TOKEN=<token-de-la-tienda-principal>
 MAIN_STORE_BRAND_ID=1
 
 # Culqi
 CULQI_BASE_URL=https://api.culqi.com/v2
-CULQI_SECRET_KEY=sk_test_reemplazar
-CULQI_WEBHOOK_SECRET=reemplazar
+CULQI_SECRET_KEY=<secreto-de-culqi>
+CULQI_WEBHOOK_SECRET=<secreto-de-webhook>
 
 # Colas
 SQS_CONFIRM_QUEUE_URL=http://localhost:9324/queue/afrodita-local-order-events
