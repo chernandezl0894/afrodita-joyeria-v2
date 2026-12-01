@@ -16,9 +16,9 @@ export const load: PageServerLoad = async ({ params }) => {
 				try {
 					const listing = await listProducts({
 						category: String(product.data.categoryId),
-						limit: 6
+						limit: 8
 					});
-					return listing.data.filter((entry) => entry.id !== product.data.id).slice(0, 3);
+					return listing.data.filter((entry) => entry.id !== product.data.id).slice(0, 4);
 				} catch {
 					return [] as Product[];
 				}

@@ -34,6 +34,8 @@
 	let quantity = $state(1);
 	let added = $state(false);
 	let videoOpen = $state(false);
+	let videoButton = $state<HTMLButtonElement>();
+	let closeVideoButton = $state<HTMLButtonElement>();
 
 	const selectedVariant = $derived(
 		variants.find((variant) => variant.id === selectedId) ?? displayVariant(product) ?? variants[0]
@@ -76,20 +78,36 @@
 	const imageSrc = $derived(
 		manualImage ?? selectedVariant?.imageSizes?.large ?? selectedVariant?.image ?? primaryImage
 	);
-	const imageIndex = $derived(
-		Math.max(1, gallery.findIndex((image) => image.url === imageSrc) + 1)
-	);
+	const imageIndex = $derived(gallery.findIndex((image) => image.url === imageSrc) + 1);
 	const description = $derived(stripHtml(product.description).slice(0, 160));
 	const shortDescription = $derived(product.shortDescription?.trim() ?? '');
 	const reviews = $derived(data.productReviews);
 	const storeReviews = $derived(data.storeReviews);
 	const site = siteUrl();
 	const canonical = $derived(`${site}/producto/${product.slug}`);
+	const category = $derived(data.categories.find((entry) => entry.id === product.categoryId));
+	const breadcrumbs = $derived([
+		{ name: 'Inicio', path: '/' },
+		...(category ? [{ name: category.name, path: `/categoria/${category.slug}` }] : []),
+		{ name: product.name, path: `/producto/${product.slug}` }
+	]);
 	const whatsapp = $derived(
 		`https://wa.me/51970866290?text=${encodeURIComponent(
 			`Hola, me interesa ${product.name}${selectedVariant?.size ? ` (talla ${selectedVariant.size})` : ''}`
 		)}`
 	);
+
+	$effect(() => {
+		if (!videoOpen) {
+			return;
+		}
+		closeVideoButton?.focus();
+		const previousOverflow = document.body.style.overflow;
+		document.body.style.overflow = 'hidden';
+		return () => {
+			document.body.style.overflow = previousOverflow;
+		};
+	});
 
 	function variantForSize(size: string) {
 		return variants.find(
@@ -107,6 +125,7 @@
 		if (candidate) {
 			selectedId = candidate.id;
 			manualImage = null;
+			quantity = 1;
 			added = false;
 		}
 	}
@@ -116,6 +135,7 @@
 		if (candidate) {
 			selectedId = candidate.id;
 			manualImage = null;
+			quantity = 1;
 			added = false;
 		}
 	}
@@ -142,6 +162,11 @@
 		);
 		added = true;
 	}
+
+	function closeVideo() {
+		videoOpen = false;
+		videoButton?.focus();
+	}
 </script>
 
 <svelte:head>
@@ -156,30 +181,28 @@
 	<meta name="twitter:card" content="summary_large_image" />
 </svelte:head>
 
-<JsonLd
-	data={[
-		productJsonLd(product, site),
-		breadcrumbJsonLd(
-			[
-				{ name: 'Inicio', path: '/' },
-				{ name: product.name, path: `/producto/${product.slug}` }
-			],
-			site
-		)
-	]}
-/>
+<JsonLd data={[productJsonLd(product, site), breadcrumbJsonLd(breadcrumbs, site)]} />
 
 <svelte:window
 	onkeydown={(event) => {
-		if (event.key === 'Escape') videoOpen = false;
+		if (event.key === 'Escape') closeVideo();
 	}}
 />
 
-<main class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+<main class="page-container py-10 sm:py-14">
 	<nav class="mb-6 text-tiny text-ink-weak" aria-label="Migas de pan">
 		<a class="underline-offset-4 hover:text-ink-strong hover:underline" href="/">Inicio</a>
+		{#if category}
+			<span aria-hidden="true"> / </span>
+			<a
+				class="underline-offset-4 hover:text-ink-strong hover:underline"
+				href={`/categoria/${category.slug}`}
+			>
+				{category.name}
+			</a>
+		{/if}
 		<span aria-hidden="true"> / </span>
-		<span class="text-ink-strong">{product.name}</span>
+		<span class="text-ink-strong" aria-current="page">{product.name}</span>
 	</nav>
 
 	<div class="flex flex-col gap-10 lg:flex-row lg:gap-16">
@@ -194,7 +217,7 @@
 							fetchpriority="high"
 						/>
 					{/if}
-					{#if gallery.length > 0}
+					{#if gallery.length > 0 && imageIndex > 0}
 						<span
 							class="absolute bottom-4 left-4 rounded-full bg-surface-base px-2 py-1 text-tiny font-semibold text-ink-weak"
 						>
@@ -204,8 +227,9 @@
 					{#if product.youtubeVideoId}
 						<button
 							type="button"
-							class="absolute bottom-4 right-4 inline-flex min-h-10 items-center gap-2 rounded-lg bg-fill-brand px-3 text-tiny font-semibold text-ink-inverse-strong transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus focus-visible:ring-offset-2"
+							class="absolute bottom-4 right-4 inline-flex min-h-12 items-center gap-2 rounded-lg bg-fill-brand px-3 text-tiny font-semibold text-ink-inverse-strong transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus focus-visible:ring-offset-2"
 							onclick={() => (videoOpen = true)}
+							bind:this={videoButton}
 						>
 							<svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
 								<path d="M8 5v14l11-7z" />
@@ -219,18 +243,19 @@
 						{#each gallery as image (image.id)}
 							<button
 								type="button"
-								class="h-20 w-20 shrink-0 overflow-hidden rounded-lg border bg-surface-sunken transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus focus-visible:ring-offset-2 {manualImage ===
-								image.url
-									? 'border-line-brand'
+								class="h-20 w-20 shrink-0 overflow-hidden rounded-lg border bg-surface-sunken transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus focus-visible:ring-offset-2 {image.url ===
+								imageSrc
+									? 'border-line-focus ring-2 ring-line-focus ring-inset'
 									: 'border-line-weak hover:border-line-strong'}"
 								aria-label={`Ver imagen ${gallery.indexOf(image) + 1} de ${product.name}`}
-								aria-pressed={manualImage === image.url}
+								aria-pressed={image.url === imageSrc}
 								onclick={() => (manualImage = image.url)}
 							>
 								<img
 									src={image.sizes?.thumbnail ?? image.url}
 									alt=""
 									loading="lazy"
+									decoding="async"
 									class="h-full w-full object-cover"
 								/>
 							</button>
@@ -238,23 +263,12 @@
 					</div>
 				{/if}
 			</div>
-
-			{#if data.related.length > 0}
-				<section class="order-3 border-t border-line-weak pt-8" aria-labelledby="combina-con">
-					<h2 id="combina-con" class="text-h3 font-semibold">Combina con</h2>
-					<div class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
-						{#each data.related as relatedProduct (relatedProduct.id)}
-							<ProductCard product={relatedProduct} />
-						{/each}
-					</div>
-				</section>
-			{/if}
 		</div>
 
 		<div class="order-2 min-w-0 lg:w-5/12 lg:pt-2">
 			<h1 class="text-h2 font-semibold text-ink-strong sm:text-h1">{product.name}</h1>
 			<div class="mt-2 flex items-baseline gap-3">
-				<Price {current} {original} class="text-h3 text-ink-weak" />
+				<Price {current} {original} class="text-h3 text-ink-strong" />
 			</div>
 			{#if reviews && reviews.count > 0}
 				<div class="mt-2 flex items-center gap-2">
@@ -286,7 +300,7 @@
 								type="button"
 								class="inline-flex min-h-12 items-center gap-2 rounded-lg border px-3 text-small transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus focus-visible:ring-offset-2 {selectedVariant?.color ===
 								color
-									? 'border-line-brand bg-surface-raised font-semibold text-ink-strong'
+									? 'border-line-focus bg-surface-raised font-semibold text-ink-strong'
 									: 'border-line-strong bg-surface-base text-ink-weak hover:bg-fill-hover'}"
 								aria-pressed={selectedVariant?.color === color}
 								onclick={() => pickColor(color)}
@@ -303,6 +317,9 @@
 			{/if}
 
 			{#if sizes.length > 0}
+				{@const soldOutSizes = sizes.filter(
+					(size) => (variantForSize(size)?.stockAvailable ?? 0) === 0
+				)}
 				<fieldset class="mt-6">
 					<legend class="text-small text-ink-strong">
 						Talla: <span class="font-semibold">{selectedVariant?.size}</span>
@@ -317,7 +334,7 @@
 								type="button"
 								class="inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg border px-4 text-small transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus focus-visible:ring-offset-2 {selectedVariant?.size ===
 								size
-									? 'border-line-brand bg-surface-raised font-semibold text-ink-strong'
+									? 'border-line-focus bg-surface-raised font-semibold text-ink-strong'
 									: 'border-transparent text-ink-weak hover:bg-fill-hover'} {optionStock === 0
 									? 'line-through'
 									: ''}"
@@ -329,7 +346,9 @@
 							</button>
 						{/each}
 					</div>
-					<p class="mt-2 text-tiny text-ink-weak">Las tallas tachadas están agotadas.</p>
+					{#if soldOutSizes.length > 0}
+						<p class="mt-2 text-tiny text-ink-weak">Las tallas tachadas están agotadas.</p>
+					{/if}
 				</fieldset>
 			{/if}
 
@@ -354,14 +373,33 @@
 						message="Elige otra talla o color. Si necesitas ayuda, escríbenos por WhatsApp."
 					/>
 				{/if}
-				<div class="flex flex-col gap-3 sm:flex-row {!available ? 'mt-4' : ''}">
+				<div
+					class="flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row {!available ? 'mt-4' : ''}"
+				>
 					{#if available}
-						<Button onclick={addToCart} class="w-full sm:w-auto">Agregar al carrito</Button>
+						<Button onclick={addToCart} class="w-full sm:w-auto lg:w-full xl:w-auto">
+							Agregar al carrito
+						</Button>
 					{/if}
-					<Button href={whatsapp} variant="secondary" class="w-full sm:w-auto">
+					<Button
+						href={whatsapp}
+						variant={available ? 'secondary' : 'primary'}
+						class="w-full sm:w-auto lg:w-full xl:w-auto"
+					>
 						Consultar por WhatsApp
 					</Button>
 				</div>
+				{#if added}
+					<div class="mt-4">
+						<Alert tone="success" message="Agregamos la pieza a tu carrito." />
+						<a
+							class="mt-2 inline-block text-small font-semibold text-ink-brand underline underline-offset-4 hover:no-underline"
+							href="/carrito"
+						>
+							Ver carrito
+						</a>
+					</div>
+				{/if}
 			</div>
 
 			<ul class="mt-8 space-y-3 text-small text-ink-weak">
@@ -415,20 +453,19 @@
 					Atención por WhatsApp de lunes a sábado
 				</li>
 			</ul>
-
-			{#if added}
-				<div class="mt-4">
-					<Alert tone="success" message="Agregamos la pieza a tu carrito." />
-					<a
-						class="mt-2 inline-block text-small font-semibold text-ink-brand underline underline-offset-4 hover:no-underline"
-						href="/carrito"
-					>
-						Ver carrito
-					</a>
-				</div>
-			{/if}
 		</div>
 	</div>
+
+	{#if data.related.length > 0}
+		<section class="mt-16 border-t border-line-weak pt-8" aria-labelledby="combina-con">
+			<h2 id="combina-con" class="text-h3 font-semibold">Combina con</h2>
+			<div class="mt-4 grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-4">
+				{#each data.related as relatedProduct (relatedProduct.id)}
+					<ProductCard product={relatedProduct} />
+				{/each}
+			</div>
+		</section>
+	{/if}
 
 	<section class="mt-16 border-t border-line-weak pt-8" aria-labelledby="resenas">
 		<div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
@@ -456,7 +493,14 @@
 		{:else}
 			<p class="mt-4 max-w-prose text-small text-ink-weak">
 				Aún no hay reseñas de este producto. Si ya lo compraste, cuéntanos tu experiencia por
-				WhatsApp. Estamos incorporando las opiniones de nuestras clientas.
+				<a
+					class="font-semibold text-ink-strong underline underline-offset-4 hover:no-underline"
+					href="https://wa.me/51970866290"
+					target="_blank"
+					rel="noopener"
+				>
+					WhatsApp
+				</a>. Estamos incorporando las opiniones de nuestras clientas.
 			</p>
 		{/if}
 	</section>
@@ -492,7 +536,7 @@
 		<div class="mt-4 border-t border-line-weak">
 			<details class="group border-b border-line-weak py-4">
 				<summary
-					class="flex cursor-pointer list-none items-center justify-between gap-4 text-small font-semibold text-ink-strong"
+					class="flex cursor-pointer list-none items-center justify-between gap-4 text-small font-semibold text-ink-strong [&::-webkit-details-marker]:hidden"
 				>
 					Detalles
 					<svg
@@ -516,7 +560,7 @@
 
 			<details class="group border-b border-line-weak py-4">
 				<summary
-					class="flex cursor-pointer list-none items-center justify-between gap-4 text-small font-semibold text-ink-strong"
+					class="flex cursor-pointer list-none items-center justify-between gap-4 text-small font-semibold text-ink-strong [&::-webkit-details-marker]:hidden"
 				>
 					Talla y ajuste
 					<svg
@@ -539,7 +583,7 @@
 
 			<details class="group border-b border-line-weak py-4">
 				<summary
-					class="flex cursor-pointer list-none items-center justify-between gap-4 text-small font-semibold text-ink-strong"
+					class="flex cursor-pointer list-none items-center justify-between gap-4 text-small font-semibold text-ink-strong [&::-webkit-details-marker]:hidden"
 				>
 					Material
 					<svg
@@ -560,7 +604,7 @@
 
 			<details class="group border-b border-line-weak py-4">
 				<summary
-					class="flex cursor-pointer list-none items-center justify-between gap-4 text-small font-semibold text-ink-strong"
+					class="flex cursor-pointer list-none items-center justify-between gap-4 text-small font-semibold text-ink-strong [&::-webkit-details-marker]:hidden"
 				>
 					Cuidados
 					<svg
@@ -581,7 +625,7 @@
 
 			<details class="group border-b border-line-weak py-4">
 				<summary
-					class="flex cursor-pointer list-none items-center justify-between gap-4 text-small font-semibold text-ink-strong"
+					class="flex cursor-pointer list-none items-center justify-between gap-4 text-small font-semibold text-ink-strong [&::-webkit-details-marker]:hidden"
 				>
 					Envío
 					<svg
@@ -612,12 +656,12 @@
 		tabindex="-1"
 		onclick={(event) => {
 			if (event.target === event.currentTarget) {
-				videoOpen = false;
+				closeVideo();
 			}
 		}}
 		onkeydown={(event) => {
 			if (event.key === 'Escape') {
-				videoOpen = false;
+				closeVideo();
 			}
 		}}
 	>
@@ -626,9 +670,10 @@
 				<p class="text-small font-semibold">Video del producto</p>
 				<button
 					type="button"
-					class="flex min-h-10 min-w-10 items-center justify-center rounded-lg text-ink-weak transition hover:bg-fill-hover hover:text-ink-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus focus-visible:ring-offset-2"
+					class="flex min-h-12 min-w-12 items-center justify-center rounded-lg text-ink-weak transition hover:bg-fill-hover hover:text-ink-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus focus-visible:ring-offset-2"
 					aria-label="Cerrar video"
-					onclick={() => (videoOpen = false)}
+					onclick={closeVideo}
+					bind:this={closeVideoButton}
 				>
 					<svg
 						aria-hidden="true"

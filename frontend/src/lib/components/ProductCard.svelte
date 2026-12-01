@@ -22,24 +22,30 @@
 				src={image}
 				alt={product.name}
 				loading="lazy"
-				class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+				decoding="async"
+				class="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
 			/>
 		{/if}
 		{#if discount > 0}
 			<span
-				class="absolute left-2 top-2 rounded-full bg-surface-base px-2 py-1 text-tiny font-semibold text-ink-weak"
+				class="absolute left-2 top-2 rounded bg-surface-base/90 px-2 py-1 text-tiny font-semibold text-ink-strong"
 			>
-				-{discount}%
+				<span class="sr-only">{discount}% de descuento</span>
+				<span aria-hidden="true">-{discount}%</span>
 			</span>
 		{/if}
 	</div>
 	<div class="flex flex-1 flex-col">
-		<h3 class="text-small text-ink-strong">{product.name}</h3>
-		<div class="mt-auto pt-0.5">
-			<p class="text-small text-ink-weak">
+		<h3 class="text-small text-ink-strong underline-offset-4 group-hover:underline">
+			{product.name}
+		</h3>
+		<div class="mt-auto pt-1">
+			<p class="text-small text-ink-strong">
 				{formatPrice(price.current)}
 				{#if price.original}
-					<span class="ml-1 text-tiny line-through">{formatPrice(price.original)}</span>
+					<span class="ml-1 text-tiny text-ink-weak line-through">
+						{formatPrice(price.original)}
+					</span>
 				{/if}
 			</p>
 			{#if !inStock(product)}

@@ -3,20 +3,40 @@
 	import JsonLd from '$lib/components/JsonLd.svelte';
 	import ProductCard from '$lib/components/ProductCard.svelte';
 	import ReviewCard from '$lib/components/ReviewCard.svelte';
+	import ReviewMarquee from '$lib/components/ReviewMarquee.svelte';
 	import Stars from '$lib/components/Stars.svelte';
 	import { productImage } from '$lib/images';
 	import { organizationJsonLd } from '$lib/seo';
 	import { siteUrl } from '$lib/site';
+	import type { Product } from '$lib/types';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
+	let reviewsPaused = $state(false);
+
 	const site = siteUrl();
 	const canonical = `${site}/`;
-	const heroImage = $derived(
-		data.products[0] ? productImage(data.products[0], 'medium') : undefined
-	);
+	const heroPieces = $derived.by(() => {
+		const leads: Product[] = [];
+		const extras: Product[] = [];
+
+		for (const section of data.sections) {
+			const [lead, ...rest] = section.products;
+			if (lead) {
+				leads.push(lead);
+			}
+			extras.push(...rest);
+		}
+
+		return [...leads, ...extras]
+			.filter((piece) => Boolean(productImage(piece, 'small')))
+			.slice(0, 6);
+	});
+	const heroProduct = $derived(heroPieces[0]);
+	const heroImage = $derived(heroProduct ? productImage(heroProduct, 'gallery') : undefined);
 	const ogImage = $derived(heroImage ?? `${site}/favicon.svg`);
+	const hasReviewMarquee = $derived(data.storeReviews.items.length >= 4);
 </script>
 
 <svelte:head>
@@ -39,101 +59,182 @@
 
 <JsonLd data={organizationJsonLd(site)} />
 
-<main class="mx-auto max-w-6xl px-4 sm:px-6">
-	<section class="grid items-center gap-10 py-12 md:grid-cols-2 md:py-20">
+<main>
+	<section
+		class="page-container grid items-center gap-10 pb-14 pt-10 md:pb-24 md:pt-16 lg:grid-cols-2 lg:gap-16"
+	>
 		<div class="max-w-xl">
-			<p class="text-eyebrow uppercase text-ink-weak">Joyería fina en Perú</p>
-			<h1 class="mt-4 text-h1 font-semibold text-ink-strong sm:text-display">
+			<h1 class="text-h1 font-semibold text-ink-strong md:text-display lg:text-h1 xl:text-display">
 				Piezas que cuentan tu historia
 			</h1>
-			<p class="mt-5 text-body text-ink-weak">
+			<p class="mt-6 max-w-md text-body text-ink-weak">
 				Anillos, collares y pulseras en plata 925 y oro. Diseños atemporales para celebrar lo que
 				importa.
 			</p>
 			<div class="mt-8 flex flex-col gap-3 sm:flex-row">
-				<Button href="#destacados">Ver piezas destacadas</Button>
+				<Button href="#novedades">Ver novedades</Button>
 				<Button href="https://wa.me/51970866290" variant="secondary">Hablar por WhatsApp</Button>
 			</div>
+			<p class="mt-8 text-tiny text-ink-weak">
+				Plata 925 y oro · Envíos a todo el Perú · Pagos seguros con Culqi
+			</p>
 		</div>
-		{#if heroImage}
-			<div class="aspect-square overflow-hidden rounded-lg bg-surface-sunken">
-				<img
-					src={heroImage}
-					alt="Joyería Afrodita"
-					class="h-full w-full object-cover"
-					fetchpriority="high"
-				/>
+		{#if heroPieces.length > 0}
+			<div class="grid grid-cols-3 gap-2 sm:gap-3">
+				{#each heroPieces as piece, index (piece.id)}
+					{@const image = productImage(piece, 'small')}
+					<a
+						class="group block aspect-square overflow-hidden rounded-lg bg-surface-sunken"
+						href={`/producto/${piece.slug}`}
+					>
+						<img
+							src={image}
+							alt={piece.name}
+							loading={index < 3 ? 'eager' : 'lazy'}
+							fetchpriority={index === 0 ? 'high' : 'auto'}
+							decoding="async"
+							class="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
+						/>
+					</a>
+				{/each}
 			</div>
 		{/if}
 	</section>
 
 	{#if data.categories.length > 0}
-		<section class="border-t border-line-weak py-12" aria-labelledby="categorias">
-			<div class="flex items-end justify-between gap-4">
-				<div>
-					<p class="text-eyebrow uppercase text-ink-weak">Explora</p>
-					<h2 id="categorias" class="mt-2 text-h2 font-semibold">Categorías</h2>
-				</div>
-			</div>
-			<div class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+		<section class="page-container pb-14 pt-10 md:pb-20 md:pt-16" aria-labelledby="colecciones">
+			<h2 id="colecciones" class="text-h2 font-semibold text-ink-strong">Colecciones</h2>
+			<div class="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-5 lg:gap-x-6">
 				{#each data.categories as category (category.id)}
-					<a class="group flex flex-col gap-2" href={`/categoria/${category.slug}`}>
-						<div class="aspect-[4/3] overflow-hidden rounded-lg bg-surface-sunken">
+					<a class="group flex flex-col gap-3" href={`/categoria/${category.slug}`}>
+						<div class="aspect-[4/5] overflow-hidden rounded-lg bg-surface-sunken">
 							{#if category.image}
 								<img
 									src={category.imageSizes?.small ?? category.image}
-									alt={category.name}
+									alt=""
 									loading="lazy"
-									class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+									decoding="async"
+									class="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
 								/>
 							{/if}
 						</div>
-						<p class="text-small text-ink-strong">{category.name}</p>
+						<span
+							class="text-small font-semibold text-ink-strong underline-offset-4 group-hover:underline"
+						>
+							{category.name}
+						</span>
 					</a>
 				{/each}
 			</div>
 		</section>
 	{/if}
 
-	<section
-		id="destacados"
-		class="scroll-mt-24 border-t border-line-weak py-12"
-		aria-labelledby="destacados-titulo"
-	>
-		<div>
-			<p class="text-eyebrow uppercase text-ink-weak">Selección</p>
-			<h2 id="destacados-titulo" class="mt-2 text-h2 font-semibold">Destacados</h2>
-			<p class="mt-2 text-small text-ink-weak">
-				Las piezas que más eligen para regalar y para usar todos los días.
-			</p>
-		</div>
-		<div class="mt-6 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
-			{#each data.products as product (product.id)}
-				<ProductCard {product} />
-			{/each}
-		</div>
-	</section>
+	{#if data.sections.length > 0}
+		<section
+			id="novedades"
+			class="scroll-mt-32 border-t border-line-weak"
+			aria-labelledby="novedades-titulo"
+		>
+			<div class="page-container py-14 md:py-20">
+				<h2 id="novedades-titulo" class="text-h2 font-semibold text-ink-strong">Novedades</h2>
+				<p class="mt-3 max-w-prose text-small text-ink-weak">
+					Las piezas más recientes de cada colección.
+				</p>
 
-	{#if data.storeReviews.count > 0}
-		<section class="border-t border-line-weak py-12" aria-labelledby="opiniones">
-			<div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-				<div>
-					<p class="text-eyebrow uppercase text-ink-weak">Opiniones</p>
-					<h2 id="opiniones" class="mt-2 text-h2 font-semibold">Lo que dicen nuestras clientas</h2>
-				</div>
-				<div class="flex items-center gap-2">
-					<Stars rating={data.storeReviews.average} />
-					<span class="text-small text-ink-weak">
-						{data.storeReviews.average.toFixed(1)} · {data.storeReviews.count}
-						{data.storeReviews.count === 1 ? 'reseña' : 'reseñas'}
-					</span>
+				<div class="mt-10 space-y-14 md:mt-14 md:space-y-20">
+					{#each data.sections as section (section.category.id)}
+						<section aria-labelledby={`categoria-${section.category.id}`}>
+							<div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+								<h3
+									id={`categoria-${section.category.id}`}
+									class="text-h3 font-semibold text-ink-strong"
+								>
+									{section.category.name}
+								</h3>
+								<a
+									class="group inline-flex min-h-12 items-center gap-2 text-small text-ink-strong underline decoration-line-strong underline-offset-4 hover:decoration-ink-strong"
+									href={`/categoria/${section.category.slug}`}
+									aria-label={`Ver todos los productos de ${section.category.name}`}
+								>
+									Ver todo
+									<svg
+										aria-hidden="true"
+										class="h-4 w-4 transition group-hover:translate-x-0.5"
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="1.75"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+									>
+										<path d="M5 12h14" />
+										<path d="m13 6 6 6-6 6" />
+									</svg>
+								</a>
+							</div>
+							<div class="mt-5 grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 md:grid-cols-4">
+								{#each section.products as product (product.id)}
+									<ProductCard {product} />
+								{/each}
+							</div>
+						</section>
+					{/each}
 				</div>
 			</div>
-			<ul class="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-				{#each data.storeReviews.items.slice(0, 6) as review (review.id)}
-					<ReviewCard {review} />
-				{/each}
-			</ul>
+		</section>
+	{/if}
+
+	{#if data.storeReviews.count > 0}
+		<section class="border-t border-line-weak" aria-labelledby="opiniones">
+			<div class="page-container py-14 md:py-20">
+				<div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+					<div>
+						<h2 id="opiniones" class="text-h2 font-semibold text-ink-strong">
+							Lo que dicen nuestras clientas
+						</h2>
+						<div class="mt-3 flex items-center gap-2">
+							<Stars rating={data.storeReviews.average} />
+							<span class="text-small text-ink-weak">
+								{data.storeReviews.average.toFixed(1)} · {data.storeReviews.count}
+								{data.storeReviews.count === 1 ? 'reseña' : 'reseñas'}
+							</span>
+						</div>
+					</div>
+					{#if hasReviewMarquee}
+						<button
+							type="button"
+							class="ml-auto inline-flex min-h-12 items-center gap-2 rounded-lg px-3 text-small text-ink-weak transition hover:bg-fill-hover hover:text-ink-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus focus-visible:ring-offset-2 motion-reduce:hidden"
+							aria-label={reviewsPaused ? 'Reanudar las reseñas' : 'Pausar las reseñas'}
+							aria-controls="resenas-marquesina"
+							onclick={() => (reviewsPaused = !reviewsPaused)}
+						>
+							{#if reviewsPaused}
+								<svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+									<path d="M8 5v14l11-7z" />
+								</svg>
+							{:else}
+								<svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+									<rect x="6" y="4" width="4" height="16" rx="1" />
+									<rect x="14" y="4" width="4" height="16" rx="1" />
+								</svg>
+							{/if}
+							{reviewsPaused ? 'Reanudar' : 'Pausar'}
+						</button>
+					{/if}
+				</div>
+
+				{#if hasReviewMarquee}
+					<div class="mt-8">
+						<ReviewMarquee reviews={data.storeReviews.items} paused={reviewsPaused} />
+					</div>
+				{:else}
+					<ul class="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+						{#each data.storeReviews.items as review (review.id)}
+							<ReviewCard {review} />
+						{/each}
+					</ul>
+				{/if}
+			</div>
 		</section>
 	{/if}
 </main>
