@@ -14,6 +14,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
+	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	"github.com/aws/aws-sdk-go-v2/service/ssm"
 
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/admin"
@@ -61,6 +62,9 @@ func main() {
 	store := mainstore.New(cfg.MainStoreBaseURL, mainStoreToken)
 	culqi := payments.NewCulqi(cfg.CulqiBaseURL, culqiSecret, cfg.CulqiFake)
 	checkoutService := checkout.NewService(store, catalogService, ordersRepo, culqi, cfg.CheckoutDryRun, logger)
+	if cfg.PaymentQueueURL != "" {
+		checkoutService.SetQueue(checkout.NewSQSQueue(sqs.NewFromConfig(awsCfg), cfg.PaymentQueueURL))
+	}
 	shippingService := shipping.NewService(store)
 	reviewsService := reviews.NewService(store)
 	handler := router.New(catalogService, adminService, checkoutService, shippingService, reviewsService)

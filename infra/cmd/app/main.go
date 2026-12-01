@@ -86,6 +86,15 @@ func main() {
 		CallbackURLs: callbackURLs,
 		LogoutURLs:   logoutURLs,
 	})
+	checkout := stacks.NewCheckoutStack(app, "Afrodita"+suffix+"Checkout", &stacks.CheckoutStackProps{
+		StackProps:          stackProps,
+		EnvName:             envName,
+		OrdersTable:         data.OrdersTable,
+		MainStoreBaseURL:    mainStoreBaseURL,
+		MainStoreTokenParam: tokenParam,
+		AlertEmail:          budgetEmail,
+		MaxReceiveCount:     5,
+	})
 	api := stacks.NewApiStack(app, "Afrodita"+suffix+"Api", &stacks.ApiStackProps{
 		StackProps:          stackProps,
 		EnvName:             envName,
@@ -101,6 +110,7 @@ func main() {
 		CulqiSecretKeyParam: culqiSecretParam,
 		CulqiFake:           culqiFake,
 		CheckoutDryRun:      checkoutDryRun,
+		PaymentQueue:        checkout.PaymentQueue,
 	})
 	stacks.NewSyncStack(app, "Afrodita"+suffix+"Sync", &stacks.SyncStackProps{
 		StackProps:       stackProps,

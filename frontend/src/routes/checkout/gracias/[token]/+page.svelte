@@ -21,7 +21,7 @@
 		{ label: string; tone: 'success' | 'warning' | 'error' | 'information' }
 	> = {
 		synced: { label: 'Pago confirmado', tone: 'success' },
-		paid: { label: 'Pago confirmado', tone: 'success' },
+		paid: { label: 'Pago confirmado, sincronizando pedido', tone: 'success' },
 		reserved: { label: 'Reservando stock', tone: 'information' },
 		pending_payment: { label: 'Pago pendiente', tone: 'warning' },
 		sync_failed: { label: 'Pago recibido, confirmación pendiente', tone: 'information' },

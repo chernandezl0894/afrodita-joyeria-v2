@@ -262,3 +262,82 @@ func TestParseCents(t *testing.T) {
 		}
 	}
 }
+
+type fakeQueue struct {
+	messages []PaymentConfirmationMessage
+	err      error
+}
+
+func (f *fakeQueue) EnqueuePaymentConfirmation(_ context.Context, message PaymentConfirmationMessage) error {
+	if f.err != nil {
+		return f.err
+	}
+	f.messages = append(f.messages, message)
+	return nil
+}
+
+func TestConfirm_WithQueue_EnqueuesPaymentConfirmation(t *testing.T) {
+	order := orders.Order{
+		ID:            "order-queued",
+		PublicToken:   "token-queued",
+		Status:        orders.StatusPendingPayment,
+		PaymentStatus: "unpaid",
+		Currency:      "PEN",
+		GrandTotal:    3000,
+		Customer:      orders.Customer{Email: "buyer@example.com"},
+		Items:         []orders.Item{{SKU: "SKU-1", Quantity: 1, UnitPrice: 3000}},
+	}
+	repo := &fakeRepo{order: order}
+	store := &fakeStore{}
+	pay := &fakePayments{charge: payments.Charge{ID: "chr_queue"}}
+	queue := &fakeQueue{}
+	service := newService(store, &fakeCatalog{}, repo, pay)
+	service.SetQueue(queue)
+
+	confirmation, err := service.Confirm(context.Background(), ConfirmInput{OrderToken: "token-queued", SourceID: "tkn_test"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if confirmation.Status != orders.StatusPaid {
+		t.Fatalf("expected paid status while queued, got %s", confirmation.Status)
+	}
+	if store.confirmed != 0 {
+		t.Fatal("synchronous confirmation should not run when queue succeeds")
+	}
+	if len(queue.messages) != 1 || queue.messages[0].ChargeID != "chr_queue" {
+		t.Fatalf("unexpected queue messages: %+v", queue.messages)
+	}
+	if repo.order.Status != orders.StatusPaid {
+		t.Fatalf("expected paid order, got %s", repo.order.Status)
+	}
+}
+
+func TestConfirm_WhenQueueFails_FallsBackToSynchronousConfirmation(t *testing.T) {
+	order := orders.Order{
+		ID:            "order-fallback",
+		PublicToken:   "token-fallback",
+		Status:        orders.StatusPendingPayment,
+		PaymentStatus: "unpaid",
+		Currency:      "PEN",
+		GrandTotal:    3000,
+		Customer:      orders.Customer{Email: "buyer@example.com"},
+		Items:         []orders.Item{{SKU: "SKU-1", Quantity: 1, UnitPrice: 3000}},
+	}
+	repo := &fakeRepo{order: order}
+	store := &fakeStore{}
+	pay := &fakePayments{charge: payments.Charge{ID: "chr_fallback"}}
+	queue := &fakeQueue{err: errors.New("sqs unavailable")}
+	service := newService(store, &fakeCatalog{}, repo, pay)
+	service.SetQueue(queue)
+
+	confirmation, err := service.Confirm(context.Background(), ConfirmInput{OrderToken: "token-fallback", SourceID: "tkn_test"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if confirmation.Status != orders.StatusSynced {
+		t.Fatalf("expected synced fallback, got %s", confirmation.Status)
+	}
+	if store.confirmed != 1 {
+		t.Fatalf("expected synchronous confirmation, got %d calls", store.confirmed)
+	}
+}

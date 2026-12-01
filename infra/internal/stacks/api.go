@@ -10,6 +10,7 @@ import (
 	"github.com/aws/aws-cdk-go/awscdk/v2/awsdynamodb"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awsiam"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awslambda"
+	"github.com/aws/aws-cdk-go/awscdk/v2/awssqs"
 	"github.com/aws/constructs-go/constructs/v10"
 	"github.com/aws/jsii-runtime-go"
 )
@@ -30,6 +31,7 @@ type ApiStackProps struct {
 	CulqiSecretKeyParam string
 	CulqiFake           bool
 	CheckoutDryRun      bool
+	PaymentQueue        awssqs.IQueue
 }
 
 // ApiStack exposes the API URL for other stacks.
@@ -61,12 +63,14 @@ func NewApiStack(scope constructs.Construct, id string, props *ApiStackProps) *A
 			"CULQI_SECRET_KEY_PARAM": jsii.String(props.CulqiSecretKeyParam),
 			"CULQI_FAKE":             jsii.String(boolString(props.CulqiFake)),
 			"CHECKOUT_DRY_RUN":       jsii.String(boolString(props.CheckoutDryRun)),
+			"PAYMENT_QUEUE_URL":      props.PaymentQueue.QueueUrl(),
 		},
 	})
 
 	props.CatalogTable.GrantReadData(fn)
 	props.OrdersTable.GrantReadWriteData(fn)
 	props.SyncTable.GrantReadData(fn)
+	props.PaymentQueue.GrantSendMessages(fn)
 
 	parameterARN := func(name string) *string {
 		return awscdk.Stack_Of(fn).FormatArn(&awscdk.ArnComponents{

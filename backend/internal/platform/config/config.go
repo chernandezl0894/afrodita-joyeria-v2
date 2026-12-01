@@ -3,6 +3,7 @@ package config
 import (
 	"log/slog"
 	"os"
+	"strconv"
 	"strings"
 )
 
@@ -27,6 +28,9 @@ type Config struct {
 	CulqiSecretKey      string
 	CulqiFake           bool
 	CheckoutDryRun      bool
+
+	PaymentQueueURL    string
+	PaymentMaxAttempts int
 }
 
 // Load reads configuration from environment variables with safe defaults.
@@ -49,6 +53,8 @@ func Load() Config {
 		CulqiSecretKey:        getenv("CULQI_SECRET_KEY", ""),
 		CulqiFake:             parseBool(getenv("CULQI_FAKE", "true")),
 		CheckoutDryRun:        parseBool(getenv("CHECKOUT_DRY_RUN", getenv("CULQI_FAKE", "true"))),
+		PaymentQueueURL:       getenv("PAYMENT_QUEUE_URL", ""),
+		PaymentMaxAttempts:    parseInt(getenv("PAYMENT_MAX_ATTEMPTS", "5"), 5),
 	}
 }
 
@@ -74,4 +80,12 @@ func parseLevel(raw string) slog.Level {
 		return slog.LevelInfo
 	}
 	return level
+}
+
+func parseInt(raw string, fallback int) int {
+	value, err := strconv.Atoi(strings.TrimSpace(raw))
+	if err != nil || value < 1 {
+		return fallback
+	}
+	return value
 }

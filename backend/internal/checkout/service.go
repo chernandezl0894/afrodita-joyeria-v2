@@ -66,6 +66,7 @@ type Service struct {
 	catalog  Catalog
 	repo     orders.Repository
 	payments Payments
+	queue    Queue
 	logger   *slog.Logger
 	now      func() time.Time
 	dryRun   bool
@@ -91,6 +92,11 @@ func NewService(
 		now:      func() time.Time { return time.Now().UTC() },
 		dryRun:   dryRun,
 	}
+}
+
+// SetQueue enables asynchronous payment confirmation after a successful charge.
+func (s *Service) SetQueue(queue Queue) {
+	s.queue = queue
 }
 
 type ItemInput struct {
@@ -344,6 +350,21 @@ func (s *Service) Confirm(ctx context.Context, input ConfirmInput) (Confirmation
 	order.UpdatedAt = s.now()
 	if err := s.repo.Update(ctx, order); err != nil {
 		return Confirmation{}, err
+	}
+
+	if s.queue != nil {
+		message := PaymentConfirmationMessage{
+			OrderID:    order.ID,
+			OrderToken: order.PublicToken,
+			ChargeID:   charge.ID,
+			PaidAt:     s.now().Format(time.RFC3339),
+		}
+		if err := s.queue.EnqueuePaymentConfirmation(ctx, message); err == nil {
+			s.logger.Info("checkout.payment.enqueued", "order_id", order.ID)
+			return confirmation(order), nil
+		} else {
+			s.logger.Error("checkout.payment.enqueue_failed", "order_id", order.ID, "error", err)
+		}
 	}
 
 	if _, err := s.store.ConfirmPayment(ctx, order.ID, mainstore.PaymentRequest{
