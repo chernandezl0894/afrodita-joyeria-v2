@@ -1,7 +1,8 @@
+import { API_BASE_URL } from '$app/env/private';
 import type { ApiItem, ApiList, Brand, Category, Order, Product, ProductReviews } from './types';
 
 function baseUrl(): string {
-	return (process.env.API_BASE_URL ?? 'http://localhost:8080').replace(/\/$/, '');
+	return API_BASE_URL.replace(/\/$/, '');
 }
 
 async function get<T>(path: string): Promise<T> {

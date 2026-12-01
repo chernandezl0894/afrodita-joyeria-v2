@@ -46,6 +46,9 @@ La idea es que, cuando empiece el desarrollo, el agente lea estos documentos y a
 | 13    | [`docs/12-plan-de-fases.md`](docs/12-plan-de-fases.md)                           | Plan de implementación paso a paso                                          |
 | 14    | [`docs/13-runbook-operaciones.md`](docs/13-runbook-operaciones.md)               | Qué hacer cuando algo falla                                                 |
 | 15    | [`docs/14-guia-para-agente-llm.md`](docs/14-guia-para-agente-llm.md)             | Cómo debe comportarse el agente que te guíe                                 |
+| 16    | [`docs/15-pendientes-y-roadmap.md`](docs/15-pendientes-y-roadmap.md)             | Pendientes, roadmap, correos, WhatsApp y mejoras futuras                    |
+| 17    | [`docs/16-prompt-continuacion.md`](docs/16-prompt-continuacion.md)               | Prompt listo para continuar en otra sesión                                  |
+| 18    | [`docs/17-dev-local.md`](docs/17-dev-local.md)                                   | Cómo probar la UI y el stack en local sin desplegar                         |
 
 ### Flujo de trabajo con el agente
 

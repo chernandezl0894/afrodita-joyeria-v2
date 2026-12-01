@@ -1,6 +1,12 @@
 import { defineEnvVars } from '@sveltejs/kit/env';
 
 export const variables = defineEnvVars({
+	API_BASE_URL: {
+		public: false,
+		static: false,
+		description: 'Server-side base URL of the public HTTP API.',
+		schema: (value) => value?.trim() || 'http://localhost:8080'
+	},
 	PUBLIC_API_BASE_URL: {
 		public: true,
 		static: false,
