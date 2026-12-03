@@ -163,7 +163,7 @@ La API v1 **no ingesta eventos**. Para enviar eventos se usa el script del naveg
 - Fathom es cookieless y no usa datos personales.
 - No requiere banner de consentimiento para analytics según su enfoque de privacidad.
 - No envíes correos, teléfonos, nombres ni IDs de pedido como nombre del evento.
-- Para excluir tráfico local o de staging, usar el firewall de Fathom o un Site ID distinto.
+- Para excluir tráfico local, de staging o del admin, usar el firewall de Fathom o un Site ID distinto. En el dashboard, bloquea también `/admin*` para no mezclar visitas internas con las de la tienda.
 
 ## 7. Verificación
 
