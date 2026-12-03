@@ -12,7 +12,9 @@
 
 	onMount(() => {
 		cart.init();
-		initAnalytics();
+		if (!isAdmin) {
+			initAnalytics();
+		}
 	});
 </script>
 
