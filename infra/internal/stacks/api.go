@@ -32,6 +32,7 @@ type ApiStackProps struct {
 	CulqiFake           bool
 	CheckoutDryRun      bool
 	PaymentQueue        awssqs.IQueue
+	AllowedOrigins      []string
 }
 
 // ApiStack exposes the API URL for other stacks.
@@ -43,6 +44,11 @@ type ApiStack struct {
 // NewApiStack deploys the Go API Lambda behind an HTTP API Gateway.
 func NewApiStack(scope constructs.Construct, id string, props *ApiStackProps) *ApiStack {
 	stack := awscdk.NewStack(scope, &id, &props.StackProps)
+
+	allowedOrigins := props.AllowedOrigins
+	if len(allowedOrigins) == 0 {
+		allowedOrigins = []string{"*"}
+	}
 
 	fn := awslambda.NewFunction(stack, jsii.String("ApiFunction"), &awslambda.FunctionProps{
 		FunctionName: jsii.String("afrodita-" + props.EnvName + "-api"),
@@ -64,6 +70,7 @@ func NewApiStack(scope constructs.Construct, id string, props *ApiStackProps) *A
 			"CULQI_FAKE":             jsii.String(boolString(props.CulqiFake)),
 			"CHECKOUT_DRY_RUN":       jsii.String(boolString(props.CheckoutDryRun)),
 			"PAYMENT_QUEUE_URL":      props.PaymentQueue.QueueUrl(),
+			"ALLOWED_ORIGINS":        jsii.String(strings.Join(allowedOrigins, ",")),
 		},
 	})
 
@@ -88,10 +95,15 @@ func NewApiStack(scope constructs.Construct, id string, props *ApiStackProps) *A
 		},
 	}))
 
+	corsOrigins := make([]*string, 0, len(allowedOrigins))
+	for _, origin := range allowedOrigins {
+		corsOrigins = append(corsOrigins, jsii.String(origin))
+	}
+
 	api := awsapigatewayv2.NewHttpApi(stack, jsii.String("HttpApi"), &awsapigatewayv2.HttpApiProps{
 		ApiName: jsii.String("afrodita-" + props.EnvName + "-api"),
 		CorsPreflight: &awsapigatewayv2.CorsPreflightOptions{
-			AllowOrigins: &[]*string{jsii.String("*")},
+			AllowOrigins: &corsOrigins,
 			AllowMethods: &[]awsapigatewayv2.CorsHttpMethod{
 				awsapigatewayv2.CorsHttpMethod_GET,
 				awsapigatewayv2.CorsHttpMethod_POST,

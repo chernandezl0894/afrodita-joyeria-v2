@@ -26,12 +26,18 @@ func New(
 	checkoutService *checkout.Service,
 	shippingService *shipping.Service,
 	reviewsService *reviews.Service,
+	allowedOrigins []string,
 ) http.Handler {
+	origins := allowedOrigins
+	if len(origins) == 0 {
+		origins = []string{"*"}
+	}
+
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
 	r.Use(middleware.Recoverer)
 	r.Use(cors.Handler(cors.Options{
-		AllowedOrigins: []string{"*"},
+		AllowedOrigins: origins,
 		AllowedMethods: []string{http.MethodGet, http.MethodPost, http.MethodOptions},
 		AllowedHeaders: []string{"Accept", "Content-Type", "Authorization"},
 		MaxAge:         300,

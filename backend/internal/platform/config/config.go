@@ -31,6 +31,8 @@ type Config struct {
 
 	PaymentQueueURL    string
 	PaymentMaxAttempts int
+
+	AllowedOrigins []string
 }
 
 // Load reads configuration from environment variables with safe defaults.
@@ -55,7 +57,18 @@ func Load() Config {
 		CheckoutDryRun:        parseBool(getenv("CHECKOUT_DRY_RUN", getenv("CULQI_FAKE", "true"))),
 		PaymentQueueURL:       getenv("PAYMENT_QUEUE_URL", ""),
 		PaymentMaxAttempts:    parseInt(getenv("PAYMENT_MAX_ATTEMPTS", "5"), 5),
+		AllowedOrigins:        parseCSV(getenv("ALLOWED_ORIGINS", "http://localhost:5173")),
 	}
+}
+
+func parseCSV(raw string) []string {
+	values := make([]string, 0)
+	for _, value := range strings.Split(raw, ",") {
+		if trimmed := strings.TrimSpace(value); trimmed != "" {
+			values = append(values, trimmed)
+		}
+	}
+	return values
 }
 
 func parseBool(raw string) bool {

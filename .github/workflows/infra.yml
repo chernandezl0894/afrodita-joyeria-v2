@@ -36,6 +36,8 @@ jobs:
       ADMIN_EMAIL: synth@example.com
       COGNITO_DOMAIN_PREFIX: afrodita-synth
       SESSION_SECRET: synth-only-not-a-secret
+      DOMAIN_NAME: afrodita-joyeria.com
+      CERTIFICATE_ARN: arn:aws:acm:us-east-1:000000000000:certificate/synth-only
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -66,6 +68,8 @@ jobs:
       ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
       COGNITO_DOMAIN_PREFIX: ${{ vars.COGNITO_DOMAIN_PREFIX }}
       SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+      DOMAIN_NAME: ${{ vars.DOMAIN_NAME || 'afrodita-joyeria.com' }}
+      CERTIFICATE_ARN: ${{ vars.CERTIFICATE_ARN }}
     steps:
       - uses: actions/checkout@v4
       - uses: aws-actions/configure-aws-credentials@v4

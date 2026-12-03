@@ -21,7 +21,9 @@ func main() {
 	mainStoreBaseURL := getenv("MAINSTORE_BASE_URL", "https://ec-shop.store")
 	tokenParam := getenv("MAINSTORE_TOKEN_PARAM", "/afrodita/"+envName+"/mainstore/token")
 	brandIDParam := getenv("MAINSTORE_BRAND_ID_PARAM", "/afrodita/"+envName+"/mainstore/brand-id")
-	siteURL := getenv("SITE_URL", "https://afrodita-joyeria.com")
+	domainName := getenv("DOMAIN_NAME", "afrodita-joyeria.com")
+	siteURL := getenv("SITE_URL", "https://"+domainName)
+	wwwURL := "https://www." + domainName
 	account := strings.TrimSpace(os.Getenv("CDK_DEFAULT_ACCOUNT"))
 	region := strings.TrimSpace(os.Getenv("CDK_DEFAULT_REGION"))
 	awsRegion := region
@@ -32,7 +34,8 @@ func main() {
 	cognitoDomainPrefix := getenv("COGNITO_DOMAIN_PREFIX", "")
 	devWebURL := getenv("DEV_WEB_URL", "https://de8870zdv2cu4.cloudfront.net")
 	sessionSecret := getenv("SESSION_SECRET", "")
-	adminBaseURL := getenv("ADMIN_BASE_URL", devWebURL)
+	adminBaseURL := strings.TrimSpace(os.Getenv("ADMIN_BASE_URL"))
+	certificateARN := strings.TrimSpace(os.Getenv("CERTIFICATE_ARN"))
 	culqiBaseURL := getenv("CULQI_BASE_URL", "https://api.culqi.com")
 	culqiSecretParam := getenv("CULQI_SECRET_KEY_PARAM", "/afrodita/"+envName+"/culqi/secret-key")
 	culqiPublicKey := getenv("CULQI_PUBLIC_KEY", "")
@@ -44,17 +47,29 @@ func main() {
 		if budgetEmail == "" || adminEmail == "" || cognitoDomainPrefix == "" || sessionSecret == "" {
 			panic("deployment configuration missing: set BUDGET_EMAIL, ADMIN_EMAIL, COGNITO_DOMAIN_PREFIX and SESSION_SECRET")
 		}
+		if certificateARN == "" {
+			panic("deployment configuration missing: set CERTIFICATE_ARN")
+		}
 	}
 
 	callbackURLs := []string{
 		siteURL + "/admin/callback",
+		wwwURL + "/admin/callback",
 		"http://localhost:5173/admin/callback",
 		devWebURL + "/admin/callback",
 	}
 	logoutURLs := []string{
 		siteURL + "/admin/login",
+		wwwURL + "/admin/login",
 		"http://localhost:5173/admin/login",
 		devWebURL + "/admin/login",
+	}
+
+	allowedOrigins := []string{
+		siteURL,
+		wwwURL,
+		devWebURL,
+		"http://localhost:5173",
 	}
 
 	var env *awscdk.Environment
@@ -118,6 +133,7 @@ func main() {
 		CulqiFake:           culqiFake,
 		CheckoutDryRun:      checkoutDryRun,
 		PaymentQueue:        checkout.PaymentQueue,
+		AllowedOrigins:      allowedOrigins,
 	})
 	stacks.NewSyncStack(app, "Afrodita"+suffix+"Sync", &stacks.SyncStackProps{
 		StackProps:       stackProps,
@@ -133,6 +149,8 @@ func main() {
 		EnvName:         envName,
 		ApiURL:          api.ApiURL,
 		SiteURL:         siteURL,
+		DomainName:      domainName,
+		CertificateARN:  certificateARN,
 		CognitoDomain:   auth.CognitoDomain,
 		CognitoClientID: auth.UserPoolClient.UserPoolClientId(),
 		AdminBaseURL:    adminBaseURL,

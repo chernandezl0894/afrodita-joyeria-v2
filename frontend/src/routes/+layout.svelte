@@ -123,8 +123,9 @@
 						height="65"
 						class="h-7 w-auto"
 					/>
-					<p class="mt-3 max-w-xs text-small text-ink-weak">
-						Joyería fina en plata 925 y oro. Piezas hechas para acompañarte todos los días.
+					<p class="mt-3 max-w-sm text-small text-ink-weak">
+						Afrodita Joyería: piezas finas en plata 925 y oro. Anillos de compromiso, aretes,
+						collares y pulseras con envío a todo el Perú y pago seguro.
 					</p>
 				</div>
 				<nav aria-label="Comprar">
@@ -155,8 +156,38 @@
 								Escríbenos por WhatsApp
 							</a>
 						</li>
-						<li>Envíos a todo el Perú</li>
-						<li>Pagos seguros con Culqi</li>
+						<li>
+							<a
+								class="underline-offset-4 hover:text-ink-strong hover:underline"
+								href="/politicas/envios"
+							>
+								Política de envíos
+							</a>
+						</li>
+						<li>
+							<a
+								class="underline-offset-4 hover:text-ink-strong hover:underline"
+								href="/politicas/devoluciones"
+							>
+								Devoluciones
+							</a>
+						</li>
+						<li>
+							<a
+								class="underline-offset-4 hover:text-ink-strong hover:underline"
+								href="/politicas/privacidad"
+							>
+								Privacidad
+							</a>
+						</li>
+						<li>
+							<a
+								class="underline-offset-4 hover:text-ink-strong hover:underline"
+								href="/politicas/terminos-y-condiciones"
+							>
+								Términos y condiciones
+							</a>
+						</li>
 					</ul>
 				</nav>
 			</div>

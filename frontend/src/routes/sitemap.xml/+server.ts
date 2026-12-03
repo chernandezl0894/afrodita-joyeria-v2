@@ -1,4 +1,5 @@
 import { listCategories, listSitemapProducts } from '$lib/api';
+import { policyList } from '$lib/content/policies';
 import { siteUrl } from '$lib/site';
 import type { RequestHandler } from './$types';
 
@@ -8,6 +9,11 @@ export const GET: RequestHandler = async () => {
 
 	const entries = [
 		{ loc: `${base}/`, lastmod: undefined as string | undefined },
+		{ loc: `${base}/politicas`, lastmod: undefined as string | undefined },
+		...policyList.map((policy) => ({
+			loc: `${base}/politicas/${policy.slug}`,
+			lastmod: undefined as string | undefined
+		})),
 		...categories.data.map((category) => ({
 			loc: `${base}/categoria/${category.slug}`,
 			lastmod: category.updatedAt
