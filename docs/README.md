@@ -40,6 +40,7 @@
 | [13 — Runbook](13-runbook-operaciones.md) | Incidentes, DLQ, sync y deploy |
 | [14 — Guía para agentes](14-guia-para-agente-llm.md) | Reglas de trabajo |
 | [19 — Analytics con Fathom](19-analytics-fathom.md) | Script, eventos de ecommerce y API v1 |
+| [20 — Culqi en producción](20-culqi-produccion.md) | Llaves live, 3DS, pago controlado y rollback |
 
 ## Reglas de continuidad
 

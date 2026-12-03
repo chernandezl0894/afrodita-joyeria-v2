@@ -14,7 +14,19 @@ import (
 	"github.com/oklog/ulid/v2"
 )
 
-var ErrChargeFailed = errors.New("payments: charge failed")
+var (
+	ErrChargeFailed = errors.New("payments: charge failed")
+	Err3DSRequired  = errors.New("payments: 3DS authentication required")
+)
+
+// Authentication3DS carries the parameters returned by the Culqi3DS library.
+type Authentication3DS struct {
+	ECI                          string `json:"eci"`
+	XID                          string `json:"xid"`
+	CAVV                         string `json:"cavv"`
+	ProtocolVersion              string `json:"protocolVersion"`
+	DirectoryServerTransactionID string `json:"directoryServerTransactionId"`
+}
 
 type ChargeRequest struct {
 	Amount      int64
@@ -23,12 +35,23 @@ type ChargeRequest struct {
 	SourceID    string
 	Description string
 	Metadata    map[string]string
+
+	DeviceID    string
+	FirstName   string
+	LastName    string
+	Phone       string
+	Address     string
+	City        string
+	CountryCode string
+
+	Authentication3DS *Authentication3DS
 }
 
 type Charge struct {
-	ID        string
-	Outcome   string
-	Reference string
+	ID         string
+	Outcome    string
+	Reference  string
+	ActionCode string
 }
 
 type Client interface {
@@ -61,14 +84,30 @@ func (c *CulqiClient) Charge(ctx context.Context, req ChargeRequest) (Charge, er
 		return Charge{}, errors.New("payments: missing Culqi secret key")
 	}
 
-	payload, err := json.Marshal(map[string]any{
+	payload := map[string]any{
 		"amount":        req.Amount,
 		"currency_code": req.Currency,
 		"email":         req.Email,
 		"source_id":     req.SourceID,
 		"description":   req.Description,
 		"metadata":      req.Metadata,
-	})
+	}
+
+	if antifraud := antifraudDetails(req); len(antifraud) > 0 {
+		payload["antifraud_details"] = antifraud
+	}
+
+	if req.Authentication3DS != nil {
+		payload["authentication_3DS"] = map[string]string{
+			"eci":                          req.Authentication3DS.ECI,
+			"xid":                          req.Authentication3DS.XID,
+			"cavv":                         req.Authentication3DS.CAVV,
+			"protocolVersion":              req.Authentication3DS.ProtocolVersion,
+			"directoryServerTransactionId": req.Authentication3DS.DirectoryServerTransactionID,
+		}
+	}
+
+	body, err := json.Marshal(payload)
 	if err != nil {
 		return Charge{}, fmt.Errorf("payments: encode charge: %w", err)
 	}
@@ -77,7 +116,7 @@ func (c *CulqiClient) Charge(ctx context.Context, req ChargeRequest) (Charge, er
 		ctx,
 		http.MethodPost,
 		c.baseURL+"/v2/charges",
-		bytes.NewReader(payload),
+		bytes.NewReader(body),
 	)
 	if err != nil {
 		return Charge{}, fmt.Errorf("payments: build request: %w", err)
@@ -97,9 +136,10 @@ func (c *CulqiClient) Charge(ctx context.Context, req ChargeRequest) (Charge, er
 	}
 
 	var decoded struct {
-		ID        string `json:"id"`
-		Reference string `json:"reference_code"`
-		Outcome   struct {
+		ID         string `json:"id"`
+		Reference  string `json:"reference_code"`
+		ActionCode string `json:"action_code"`
+		Outcome    struct {
 			Type string `json:"type"`
 		} `json:"outcome"`
 	}
@@ -107,9 +147,53 @@ func (c *CulqiClient) Charge(ctx context.Context, req ChargeRequest) (Charge, er
 		return Charge{}, fmt.Errorf("%w: decode: %v", ErrChargeFailed, err)
 	}
 
+	switch strings.ToUpper(decoded.ActionCode) {
+	case "REVIEW", "AUTENTICAR":
+		return Charge{}, Err3DSRequired
+	}
+
+	if decoded.ID == "" {
+		return Charge{}, fmt.Errorf("%w: missing charge id", ErrChargeFailed)
+	}
 	if decoded.Outcome.Type != "" && decoded.Outcome.Type != "venta_exitosa" {
 		return Charge{}, fmt.Errorf("%w: outcome %s", ErrChargeFailed, decoded.Outcome.Type)
 	}
 
-	return Charge{ID: decoded.ID, Outcome: decoded.Outcome.Type, Reference: decoded.Reference}, nil
+	return Charge{
+		ID:         decoded.ID,
+		Outcome:    decoded.Outcome.Type,
+		Reference:  decoded.Reference,
+		ActionCode: decoded.ActionCode,
+	}, nil
+}
+
+func antifraudDetails(req ChargeRequest) map[string]any {
+	details := make(map[string]any)
+	if value := strings.TrimSpace(req.DeviceID); value != "" {
+		details["device_finger_print_id"] = value
+	}
+	if value := strings.TrimSpace(req.FirstName); value != "" {
+		details["first_name"] = value
+	}
+	if value := strings.TrimSpace(req.LastName); value != "" {
+		details["last_name"] = value
+	}
+	if value := strings.TrimSpace(req.Phone); value != "" {
+		details["phone_number"] = value
+	}
+	if value := strings.TrimSpace(req.Address); value != "" {
+		details["address"] = value
+	}
+	if value := strings.TrimSpace(req.City); value != "" {
+		details["address_city"] = value
+	}
+	if len(details) == 0 {
+		return nil
+	}
+	country := strings.TrimSpace(req.CountryCode)
+	if country == "" {
+		country = "PE"
+	}
+	details["country_code"] = country
+	return details
 }

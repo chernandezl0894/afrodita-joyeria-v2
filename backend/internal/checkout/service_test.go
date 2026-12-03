@@ -84,11 +84,17 @@ func (f *fakeRepo) Update(_ context.Context, order orders.Order) error {
 }
 
 type fakePayments struct {
-	charge payments.Charge
-	err    error
+	charge   payments.Charge
+	err      error
+	calls    int
+	onCharge func(payments.ChargeRequest) (payments.Charge, error)
 }
 
-func (f *fakePayments) Charge(context.Context, payments.ChargeRequest) (payments.Charge, error) {
+func (f *fakePayments) Charge(_ context.Context, req payments.ChargeRequest) (payments.Charge, error) {
+	f.calls++
+	if f.onCharge != nil {
+		return f.onCharge(req)
+	}
 	return f.charge, f.err
 }
 
@@ -183,6 +189,103 @@ func TestConfirm_ChargesAndSyncs(t *testing.T) {
 	}
 	if store.cancelled {
 		t.Fatal("order should not be cancelled")
+	}
+}
+
+func TestConfirm_When3DSRequired_KeepsReservationAndRetries(t *testing.T) {
+	order := orders.Order{
+		ID:            "order-3ds",
+		PublicToken:   "token-3ds",
+		Status:        orders.StatusPendingPayment,
+		PaymentStatus: "unpaid",
+		Currency:      "PEN",
+		GrandTotal:    3000,
+		Customer:      orders.Customer{Email: "buyer@example.com", FirstName: "Ana", LastName: "Perez", Phone: "999999999"},
+		Shipping:      orders.Shipping{AddressLine: "Av. Siempre Viva 123", DistrictName: "Miraflores"},
+		Items:         []orders.Item{{SKU: "SKU-1", Quantity: 1, UnitPrice: 3000}},
+	}
+	repo := &fakeRepo{order: order}
+	store := &fakeStore{}
+	pay := &fakePayments{}
+	pay.onCharge = func(req payments.ChargeRequest) (payments.Charge, error) {
+		if pay.calls == 1 {
+			if req.DeviceID != "device-1" {
+				t.Fatalf("expected device id on first charge, got %q", req.DeviceID)
+			}
+			return payments.Charge{}, payments.Err3DSRequired
+		}
+		if req.Authentication3DS == nil || req.Authentication3DS.XID != "xid-1" {
+			t.Fatalf("expected 3DS parameters on retry, got %+v", req.Authentication3DS)
+		}
+		return payments.Charge{ID: "chr_3ds"}, nil
+	}
+	service := newService(store, &fakeCatalog{}, repo, pay)
+
+	first, err := service.Confirm(context.Background(), ConfirmInput{
+		OrderToken: "token-3ds",
+		SourceID:   "tkn_3ds",
+		DeviceID:   "device-1",
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !first.Requires3DS {
+		t.Fatal("expected requires3ds response")
+	}
+	if repo.order.Status != orders.StatusReserved {
+		t.Fatalf("expected reserved order, got %s", repo.order.Status)
+	}
+	if store.cancelled {
+		t.Fatal("3DS challenge must not cancel the reservation")
+	}
+	if store.created != 1 {
+		t.Fatalf("expected one remote order, got %d", store.created)
+	}
+
+	second, err := service.Confirm(context.Background(), ConfirmInput{
+		OrderToken: "token-3ds",
+		SourceID:   "tkn_3ds",
+		DeviceID:   "device-1",
+		Authentication3DS: &payments.Authentication3DS{
+			ECI:  "05",
+			XID:  "xid-1",
+			CAVV: "cavv-1",
+		},
+	})
+	if err != nil {
+		t.Fatalf("unexpected retry error: %v", err)
+	}
+	if second.Status != orders.StatusSynced {
+		t.Fatalf("expected synced after 3DS, got %s", second.Status)
+	}
+	if store.created != 1 {
+		t.Fatalf("3DS retry must not create another remote order, got %d", store.created)
+	}
+	if store.cancelled {
+		t.Fatal("successful 3DS retry must not cancel the order")
+	}
+}
+
+func TestCancel_ReleasesReservedOrder(t *testing.T) {
+	order := orders.Order{
+		ID:               "order-cancel",
+		PublicToken:      "token-cancel",
+		Status:           orders.StatusReserved,
+		PaymentStatus:    "unpaid",
+		MainStoreOrderID: "123",
+	}
+	repo := &fakeRepo{order: order}
+	store := &fakeStore{}
+	service := newService(store, &fakeCatalog{}, repo, &fakePayments{})
+
+	if err := service.Cancel(context.Background(), "token-cancel"); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !store.cancelled {
+		t.Fatal("expected main store cancellation")
+	}
+	if repo.order.Status != orders.StatusCancelled || repo.order.PaymentStatus != "cancelled" {
+		t.Fatalf("unexpected cancelled order: %+v", repo.order)
 	}
 }
 

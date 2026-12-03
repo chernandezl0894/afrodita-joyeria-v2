@@ -58,6 +58,7 @@ func New(
 		r.Get("/reviews", listReviews(reviewsService))
 		r.Post("/checkout/prepare", prepareCheckout(checkoutService))
 		r.Post("/checkout/confirm", confirmCheckout(checkoutService))
+		r.Post("/checkout/cancel", cancelCheckout(checkoutService))
 		r.Get("/orders/{token}", getOrderByToken(checkoutService))
 
 		r.Route("/admin", func(r chi.Router) {
@@ -314,6 +315,32 @@ func confirmCheckout(service *checkout.Service) http.HandlerFunc {
 		}
 
 		writeJSON(w, http.StatusOK, map[string]any{"data": confirmation})
+	}
+}
+
+func cancelCheckout(service *checkout.Service) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if service == nil {
+			writeError(w, http.StatusServiceUnavailable, "checkout_unavailable", "Checkout no disponible")
+			return
+		}
+
+		var input struct {
+			OrderToken string `json:"orderToken"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+			writeError(w, http.StatusBadRequest, "invalid_body", "Cuerpo inválido")
+			return
+		}
+
+		if err := service.Cancel(r.Context(), input.OrderToken); err != nil {
+			writeCheckoutError(w, err)
+			return
+		}
+
+		writeJSON(w, http.StatusOK, map[string]any{
+			"data": map[string]string{"status": "cancelled"},
+		})
 	}
 }
 

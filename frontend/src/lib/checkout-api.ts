@@ -46,11 +46,20 @@ export type Preparation = {
 	currency: string;
 };
 
+export type Authentication3DS = {
+	eci: string;
+	xid: string;
+	cavv: string;
+	protocolVersion: string;
+	directoryServerTransactionId: string;
+};
+
 export type Confirmation = {
 	orderToken: string;
 	status: string;
 	paymentStatus: string;
 	culqiChargeId?: string;
+	requires3ds?: boolean;
 };
 
 export class CheckoutError extends Error {
@@ -126,12 +135,29 @@ export async function prepareCheckout(input: PrepareCheckoutInput): Promise<Prep
 	return response.data;
 }
 
-export async function confirmCheckout(orderToken: string, sourceId: string): Promise<Confirmation> {
+export async function confirmCheckout(
+	orderToken: string,
+	sourceId: string,
+	deviceId?: string,
+	authentication3DS?: Authentication3DS
+): Promise<Confirmation> {
 	const response = await request<{ data: Confirmation }>('/v1/checkout/confirm', {
 		method: 'POST',
-		body: JSON.stringify({ orderToken, sourceId })
+		body: JSON.stringify({
+			orderToken,
+			sourceId,
+			deviceId,
+			authentication3DS
+		})
 	});
 	return response.data;
+}
+
+export async function cancelCheckout(orderToken: string): Promise<void> {
+	await request<{ data: { status: string } }>('/v1/checkout/cancel', {
+		method: 'POST',
+		body: JSON.stringify({ orderToken })
+	});
 }
 
 export async function fetchShippingAddresses(): Promise<ShippingCountry[]> {

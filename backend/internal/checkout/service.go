@@ -118,8 +118,10 @@ type Preparation struct {
 }
 
 type ConfirmInput struct {
-	OrderToken string `json:"orderToken"`
-	SourceID   string `json:"sourceId"`
+	OrderToken        string                      `json:"orderToken"`
+	SourceID          string                      `json:"sourceId"`
+	DeviceID          string                      `json:"deviceId"`
+	Authentication3DS *payments.Authentication3DS `json:"authentication3DS,omitempty"`
 }
 
 type Confirmation struct {
@@ -127,6 +129,7 @@ type Confirmation struct {
 	Status        orders.Status `json:"status"`
 	PaymentStatus string        `json:"paymentStatus"`
 	CulqiChargeID string        `json:"culqiChargeId,omitempty"`
+	Requires3DS   bool          `json:"requires3ds,omitempty"`
 }
 
 // Prepare validates stock and prices and creates a pending local order.
@@ -255,6 +258,32 @@ func (s *Service) GetOrder(ctx context.Context, token string) (orders.Order, err
 	return s.repo.GetByToken(ctx, token)
 }
 
+// Cancel releases a reservation when 3DS authentication is abandoned or fails.
+func (s *Service) Cancel(ctx context.Context, orderToken string) error {
+	order, err := s.repo.GetByToken(ctx, orderToken)
+	if err != nil {
+		return err
+	}
+
+	switch order.Status {
+	case orders.StatusReserved:
+		if _, err := s.store.CancelOrder(ctx, order.ID, mainstore.CancelOrderRequest{
+			Note: "3DS authentication failed or abandoned",
+		}); err != nil {
+			return err
+		}
+	case orders.StatusPendingPayment:
+		// No stock was reserved in the main store yet.
+	default:
+		return ErrInvalidStatus
+	}
+
+	order.Status = orders.StatusCancelled
+	order.PaymentStatus = "cancelled"
+	order.UpdatedAt = s.now()
+	return s.repo.Update(ctx, order)
+}
+
 // Confirm reserves stock, charges with Culqi and confirms the payment.
 func (s *Service) Confirm(ctx context.Context, input ConfirmInput) (Confirmation, error) {
 	order, err := s.repo.GetByToken(ctx, input.OrderToken)
@@ -262,11 +291,17 @@ func (s *Service) Confirm(ctx context.Context, input ConfirmInput) (Confirmation
 		return Confirmation{}, err
 	}
 
+	skipRemoteOrder := false
 	switch order.Status {
 	case orders.StatusPaid, orders.StatusSynced, orders.StatusSyncFailed:
 		return confirmation(order), nil
 	case orders.StatusPendingPayment:
 		// continue
+	case orders.StatusReserved:
+		// The stock was already reserved and Culqi asked for 3DS. Retry the
+		// charge with the authentication parameters instead of duplicating
+		// the order in the main store.
+		skipRemoteOrder = true
 	default:
 		return Confirmation{}, ErrInvalidStatus
 	}
@@ -289,48 +324,72 @@ func (s *Service) Confirm(ctx context.Context, input ConfirmInput) (Confirmation
 		return confirmation(order), nil
 	}
 
-	remote, err := s.store.CreateOrder(ctx, mainstore.CreateOrderRequest{
-		ExternalOrderID: order.ID,
-		Currency:        order.Currency,
-		ShippingCost:    order.ShippingTotal,
-		DiscountAmount:  order.DiscountTotal,
-		OrderStatus:     "pending",
-		PaymentStatus:   "unpaid",
-		Customer: mainstore.OrderCustomer{
-			Email:       order.Customer.Email,
-			Contact:     order.Customer.Phone,
-			FirstName:   order.Customer.FirstName,
-			LastName:    order.Customer.LastName,
-			Phone:       order.Customer.Phone,
-			DocType:     order.Customer.DocType,
-			DocNumber:   order.Customer.DocNumber,
-			Observation: shippingObservation(order),
-		},
-		Items: orderItemRequests(order),
-	})
-	if err != nil {
-		var apiErr *mainstore.APIError
-		if errors.As(err, &apiErr) && apiErr.Status == 422 {
-			return Confirmation{}, &StockError{Detail: apiErr.Message}
+	if !skipRemoteOrder {
+		remote, err := s.store.CreateOrder(ctx, mainstore.CreateOrderRequest{
+			ExternalOrderID: order.ID,
+			Currency:        order.Currency,
+			ShippingCost:    order.ShippingTotal,
+			DiscountAmount:  order.DiscountTotal,
+			OrderStatus:     "pending",
+			PaymentStatus:   "unpaid",
+			Customer: mainstore.OrderCustomer{
+				Email:       order.Customer.Email,
+				Contact:     order.Customer.Phone,
+				FirstName:   order.Customer.FirstName,
+				LastName:    order.Customer.LastName,
+				Phone:       order.Customer.Phone,
+				DocType:     order.Customer.DocType,
+				DocNumber:   order.Customer.DocNumber,
+				Observation: shippingObservation(order),
+			},
+			Items: orderItemRequests(order),
+		})
+		if err != nil {
+			var apiErr *mainstore.APIError
+			if errors.As(err, &apiErr) && apiErr.Status == 422 {
+				return Confirmation{}, &StockError{Detail: apiErr.Message}
+			}
+			return Confirmation{}, err
 		}
-		return Confirmation{}, err
-	}
 
-	order.Status = orders.StatusReserved
-	order.MainStoreOrderID = strconv.FormatInt(remote.ID, 10)
-	order.UpdatedAt = s.now()
-	if err := s.repo.Update(ctx, order); err != nil {
-		return Confirmation{}, err
+		order.Status = orders.StatusReserved
+		order.MainStoreOrderID = strconv.FormatInt(remote.ID, 10)
+		order.UpdatedAt = s.now()
+		if err := s.repo.Update(ctx, order); err != nil {
+			return Confirmation{}, err
+		}
 	}
 
 	charge, err := s.payments.Charge(ctx, payments.ChargeRequest{
-		Amount:      order.GrandTotal,
-		Currency:    order.Currency,
-		Email:       order.Customer.Email,
-		SourceID:    input.SourceID,
-		Description: "Afrodita Joyería " + order.ID,
-		Metadata:    map[string]string{"orderId": order.ID},
+		Amount:            order.GrandTotal,
+		Currency:          order.Currency,
+		Email:             order.Customer.Email,
+		SourceID:          input.SourceID,
+		Description:       "Afrodita Joyería " + order.ID,
+		Metadata:          map[string]string{"orderId": order.ID},
+		DeviceID:          input.DeviceID,
+		FirstName:         order.Customer.FirstName,
+		LastName:          order.Customer.LastName,
+		Phone:             order.Customer.Phone,
+		Address:           order.Shipping.AddressLine,
+		City:              shippingCity(order),
+		CountryCode:       "PE",
+		Authentication3DS: input.Authentication3DS,
 	})
+	if errors.Is(err, payments.Err3DSRequired) {
+		order.Status = orders.StatusReserved
+		order.UpdatedAt = s.now()
+		if err := s.repo.Update(ctx, order); err != nil {
+			return Confirmation{}, err
+		}
+		s.logger.Info("checkout.payment.3ds_required", "order_id", order.ID)
+		return Confirmation{
+			OrderToken:    order.PublicToken,
+			Status:        order.Status,
+			PaymentStatus: order.PaymentStatus,
+			Requires3DS:   true,
+		}, nil
+	}
 	if err != nil {
 		_, _ = s.store.CancelOrder(ctx, order.ID, mainstore.CancelOrderRequest{
 			Note: "Payment failed",
@@ -389,6 +448,13 @@ func (s *Service) Confirm(ctx context.Context, input ConfirmInput) (Confirmation
 
 // shippingObservation builds a readable address for the main store order,
 // which only accepts free-form customer observations.
+func shippingCity(order orders.Order) string {
+	if value := strings.TrimSpace(order.Shipping.DistrictName); value != "" {
+		return value
+	}
+	return strings.TrimSpace(order.Shipping.ProvinceName)
+}
+
 func shippingObservation(order orders.Order) string {
 	parts := make([]string, 0, 4)
 	location := make([]string, 0, 3)

@@ -8,12 +8,19 @@
 	import Field from '$lib/components/Field.svelte';
 	import { cart } from '$lib/cart.svelte';
 	import {
+		cancelCheckout,
 		CheckoutError,
 		confirmCheckout,
 		fetchShippingAddresses,
 		prepareCheckout
 	} from '$lib/checkout-api';
-	import { fakeSourceId, isFakePaymentMode, requestCulqiToken } from '$lib/culqi';
+	import {
+		authenticateCulqi3DS,
+		fakeSourceId,
+		generateCulqiDevice,
+		isFakePaymentMode,
+		requestCulqiToken
+	} from '$lib/culqi';
 	import { inputClass } from '$lib/form';
 	import {
 		activeDistricts,
@@ -244,11 +251,36 @@
 				}
 			});
 
+			const deviceId = fakePayment ? undefined : await generateCulqiDevice();
 			const sourceId = fakePayment
 				? fakeSourceId()
-				: await requestCulqiToken(preparation.amount, `Pedido ${preparation.orderId}`);
+				: await requestCulqiToken(preparation.amount, {
+						email: form.email.trim(),
+						firstName: form.firstName.trim(),
+						lastName: form.lastName.trim()
+					});
 
-			await confirmCheckout(preparation.orderToken, sourceId);
+			let confirmation = await confirmCheckout(preparation.orderToken, sourceId, deviceId);
+
+			if (confirmation.requires3ds) {
+				try {
+					const authentication3DS = await authenticateCulqi3DS(
+						sourceId,
+						preparation.amount,
+						form.email.trim()
+					);
+					confirmation = await confirmCheckout(
+						preparation.orderToken,
+						sourceId,
+						deviceId,
+						authentication3DS
+					);
+				} catch (error) {
+					await cancelCheckout(preparation.orderToken).catch(() => undefined);
+					throw error;
+				}
+			}
+
 			cart.clear();
 			await goto(`/checkout/gracias/${preparation.orderToken}`, { replaceState: true });
 		} catch (error) {
