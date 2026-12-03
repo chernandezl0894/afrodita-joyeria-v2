@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { trackPurchaseOnce } from '$lib/analytics';
 	import Button from '$lib/components/Button.svelte';
 	import { formatPrice } from '$lib/format';
 	import { shippingAddressLabel } from '$lib/shipping';
@@ -51,6 +53,12 @@
 		error: 'border-line-error-strong/30 bg-fill-error-weak text-ink-error',
 		information: 'border-line-information-strong/30 bg-fill-information-weak text-ink-information'
 	};
+
+	onMount(() => {
+		if (isSuccess) {
+			trackPurchaseOnce(order.publicToken, order.grandTotal);
+		}
+	});
 </script>
 
 <svelte:head>

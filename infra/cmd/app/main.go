@@ -39,6 +39,7 @@ func main() {
 	culqiBaseURL := getenv("CULQI_BASE_URL", "https://api.culqi.com")
 	culqiSecretParam := getenv("CULQI_SECRET_KEY_PARAM", "/afrodita/"+envName+"/culqi/secret-key")
 	culqiPublicKey := getenv("CULQI_PUBLIC_KEY", "")
+	fathomSiteID := getenv("FATHOM_SITE_ID", "")
 	culqiFake := boolEnv("CULQI_FAKE", true)
 	checkoutDryRun := boolEnv("CHECKOUT_DRY_RUN", culqiFake)
 
@@ -156,6 +157,7 @@ func main() {
 		AdminBaseURL:    adminBaseURL,
 		SessionSecret:   sessionSecret,
 		CulqiPublicKey:  culqiPublicKey,
+		FathomSiteID:    fathomSiteID,
 		CheckoutDryRun:  checkoutDryRun,
 	})
 

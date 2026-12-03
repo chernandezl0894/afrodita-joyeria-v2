@@ -2,6 +2,7 @@
 	import { onMount, tick } from 'svelte';
 	import { PUBLIC_CHECKOUT_DRY_RUN } from '$app/env/public';
 	import { goto } from '$app/navigation';
+	import { trackEvent } from '$lib/analytics';
 	import Alert from '$lib/components/Alert.svelte';
 	import CheckoutSummary from '$lib/components/CheckoutSummary.svelte';
 	import Field from '$lib/components/Field.svelte';
@@ -79,6 +80,9 @@
 			return;
 		}
 		ready = true;
+		if (cart.items.length > 0) {
+			trackEvent('Begin checkout', cart.subtotal);
+		}
 
 		const cached = sessionStorage.getItem(GEO_CACHE_KEY);
 		if (cached) {

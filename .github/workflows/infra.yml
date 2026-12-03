@@ -38,6 +38,7 @@ jobs:
       SESSION_SECRET: synth-only-not-a-secret
       DOMAIN_NAME: afrodita-joyeria.com
       CERTIFICATE_ARN: arn:aws:acm:us-east-1:000000000000:certificate/synth-only
+      FATHOM_SITE_ID: ""
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -70,6 +71,7 @@ jobs:
       SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
       DOMAIN_NAME: ${{ vars.DOMAIN_NAME || 'afrodita-joyeria.com' }}
       CERTIFICATE_ARN: ${{ vars.CERTIFICATE_ARN }}
+      FATHOM_SITE_ID: ${{ vars.FATHOM_SITE_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: aws-actions/configure-aws-credentials@v4
