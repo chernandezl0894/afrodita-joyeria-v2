@@ -1,6 +1,6 @@
 # Pendientes y roadmap
 
-> Actualizado: 2026-12-01. Estado: v2 desplegada en AWS; UI completa; checkout en modo prueba; dominio pendiente de cutover.
+> Actualizado: 2026-12-03. Estado: v2 desplegada en AWS; UI completa; checkout en modo prueba; certificado ACM emitido y dominio pendiente de cutover.
 
 ## 1. Estado actual
 
@@ -76,12 +76,13 @@ Modo actual:
 
 ### 2.4 Legal y operación
 
-- Términos y condiciones.
-- Política de privacidad y cookies.
-- Cambios, devoluciones y garantía.
-- Libro de reclamaciones (Perú).
-- Datos de la empresa y contacto.
-- Correos transaccionales operativos.
+- [x] Términos y condiciones (`/politicas/terminos-y-condiciones`).
+- [x] Política de privacidad (`/politicas/privacidad`).
+- [x] Política de envíos (`/politicas/envios`).
+- [x] Política de devoluciones y reembolsos (`/politicas/devoluciones`).
+- [x] Datos de la empresa y contacto (RUC, correo y WhatsApp de EC Shop).
+- [ ] Libro de reclamaciones virtual (Perú).
+- [ ] Correos transaccionales operativos.
 
 ### 2.5 Reglas de negocio pendientes
 

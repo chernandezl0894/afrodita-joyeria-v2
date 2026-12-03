@@ -1,7 +1,10 @@
 package stacks
 
 import (
+	"fmt"
+
 	"github.com/aws/aws-cdk-go/awscdk/v2"
+	"github.com/aws/aws-cdk-go/awscdk/v2/awscertificatemanager"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awscloudfront"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awscloudfrontorigins"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awslambda"
@@ -15,6 +18,8 @@ type WebStackProps struct {
 	EnvName         string
 	ApiURL          *string
 	SiteURL         string
+	DomainName      string
+	CertificateARN  string
 	CognitoDomain   string
 	CognitoClientID *string
 	AdminBaseURL    string
@@ -101,14 +106,16 @@ func NewWebStack(scope constructs.Construct, id string, props *WebStackProps) aw
 		Compress:             jsii.Bool(true),
 	}
 
-	distribution := awscloudfront.NewDistribution(stack, jsii.String("WebDistribution"), &awscloudfront.DistributionProps{
-		Comment: jsii.String("Afrodita " + props.EnvName + " web"),
-		DefaultBehavior: &awscloudfront.BehaviorOptions{
-			Origin:               origin,
-			ViewerProtocolPolicy: awscloudfront.ViewerProtocolPolicy_REDIRECT_TO_HTTPS,
-			CachePolicy:          cachePolicy,
-			Compress:             jsii.Bool(true),
-		},
+	defaultBehavior := &awscloudfront.BehaviorOptions{
+		Origin:               origin,
+		ViewerProtocolPolicy: awscloudfront.ViewerProtocolPolicy_REDIRECT_TO_HTTPS,
+		CachePolicy:          cachePolicy,
+		Compress:             jsii.Bool(true),
+	}
+
+	distributionProps := &awscloudfront.DistributionProps{
+		Comment:         jsii.String("Afrodita " + props.EnvName + " web"),
+		DefaultBehavior: defaultBehavior,
 		AdditionalBehaviors: &map[string]*awscloudfront.BehaviorOptions{
 			"/admin":             adminBehavior,
 			"/admin/*":           adminBehavior,
@@ -118,7 +125,56 @@ func NewWebStack(scope constructs.Construct, id string, props *WebStackProps) aw
 			"/favicon.ico":       staticBehavior(),
 			"/favicon-96x96.png": staticBehavior(),
 		},
-	})
+	}
+
+	if props.DomainName != "" && props.CertificateARN != "" {
+		distributionProps.DomainNames = &[]*string{
+			jsii.String(props.DomainName),
+			jsii.String("www." + props.DomainName),
+		}
+		distributionProps.Certificate = awscertificatemanager.Certificate_FromCertificateArn(
+			stack,
+			jsii.String("WebCertificate"),
+			jsii.String(props.CertificateARN),
+		)
+
+		redirect := awscloudfront.NewFunction(stack, jsii.String("WwwRedirectFunction"), &awscloudfront.FunctionProps{
+			FunctionName: jsii.String("afrodita-" + props.EnvName + "-www-redirect"),
+			Comment:      jsii.String("Redirect www to the canonical apex domain"),
+			Runtime:      awscloudfront.FunctionRuntime_JS_2_0(),
+			Code: awscloudfront.FunctionCode_FromInline(jsii.String(fmt.Sprintf(
+				`function handler(event) {
+  var request = event.request;
+  var host = request.headers.host.value;
+  if (host === 'www.%s') {
+    var query = '';
+    for (var key in request.querystring) {
+      if (query.length > 0) query += '&';
+      query += key + '=' + request.querystring[key].value;
+    }
+    var location = 'https://%s' + request.uri + (query ? '?' + query : '');
+    return {
+      statusCode: 301,
+      statusDescription: 'Moved Permanently',
+      headers: { location: { value: location } }
+    };
+  }
+  return request;
+}`,
+				props.DomainName,
+				props.DomainName,
+			))),
+		})
+
+		defaultBehavior.FunctionAssociations = &[]*awscloudfront.FunctionAssociation{
+			{
+				Function:  redirect,
+				EventType: awscloudfront.FunctionEventType_VIEWER_REQUEST,
+			},
+		}
+	}
+
+	distribution := awscloudfront.NewDistribution(stack, jsii.String("WebDistribution"), distributionProps)
 
 	awscdk.NewCfnOutput(stack, jsii.String("WebUrl"), &awscdk.CfnOutputProps{
 		Value:       jsii.String("https://" + *distribution.DistributionDomainName()),

@@ -155,8 +155,38 @@
 								Escríbenos por WhatsApp
 							</a>
 						</li>
-						<li>Envíos a todo el Perú</li>
-						<li>Pagos seguros con Culqi</li>
+						<li>
+							<a
+								class="underline-offset-4 hover:text-ink-strong hover:underline"
+								href="/politicas/envios"
+							>
+								Política de envíos
+							</a>
+						</li>
+						<li>
+							<a
+								class="underline-offset-4 hover:text-ink-strong hover:underline"
+								href="/politicas/devoluciones"
+							>
+								Devoluciones
+							</a>
+						</li>
+						<li>
+							<a
+								class="underline-offset-4 hover:text-ink-strong hover:underline"
+								href="/politicas/privacidad"
+							>
+								Privacidad
+							</a>
+						</li>
+						<li>
+							<a
+								class="underline-offset-4 hover:text-ink-strong hover:underline"
+								href="/politicas/terminos-y-condiciones"
+							>
+								Términos y condiciones
+							</a>
+						</li>
 					</ul>
 				</nav>
 			</div>

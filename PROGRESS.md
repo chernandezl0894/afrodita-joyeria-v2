@@ -1,6 +1,6 @@
 # Progreso — Afrodita Joyería v2
 
-> Seguimiento del proyecto. Última actualización: **2026-12-01**. El agente debe leer este archivo, `README.md`, `docs/16-prompt-continuacion.md` y `docs/18-ui-storefront.md` al inicio de cada sesión.
+> Seguimiento del proyecto. Última actualización: **2026-12-03**. El agente debe leer este archivo, `README.md`, `docs/16-prompt-continuacion.md` y `docs/18-ui-storefront.md` al inicio de cada sesión.
 
 ## Estado actual
 
@@ -12,6 +12,20 @@
 - **Checkout:** implementado, en `CHECKOUT_DRY_RUN=true` con llaves de prueba.
 - **Próximo paso:** cutover de dominio + Culqi live + hardening final.
 - **Bloqueos:** DNS/TLS, pago controlado real y protección de rama (el push directo omite los checks).
+
+---
+
+## Cutover de dominio (en curso 2026-12-03)
+
+- [x] Certificado ACM solicitado en `us-east-1` para `afrodita-joyeria.com` y `www.afrodita-joyeria.com`; pendiente validar los CNAME en Namecheap.
+- [x] Páginas legales base adaptadas de EC Shop: privacidad, términos, devoluciones y envíos.
+- [x] Datos de contacto y empresa unificados con EC Shop (`soporte@ec-shop.store`, +51 970 866 290, RUC 10419326939).
+- [x] `301` de `/login` al inicio, porque la v2 no tiene cuentas de cliente.
+- [x] Sitemap incluye el índice de políticas y las cuatro páginas legales.
+- [ ] Validar el certificado ACM en Namecheap.
+- [ ] Configurar aliases de CloudFront, redirect `www` → apex, CORS restringido y `ADMIN_BASE_URL`.
+- [ ] Cambiar el DNS de Namecheap a CloudFront.
+- [ ] Libro de reclamaciones virtual.
 
 ---
 

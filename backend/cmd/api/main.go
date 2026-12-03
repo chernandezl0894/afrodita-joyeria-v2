@@ -67,7 +67,7 @@ func main() {
 	}
 	shippingService := shipping.NewService(store)
 	reviewsService := reviews.NewService(store)
-	handler := router.New(catalogService, adminService, checkoutService, shippingService, reviewsService)
+	handler := router.New(catalogService, adminService, checkoutService, shippingService, reviewsService, cfg.AllowedOrigins)
 
 	if os.Getenv("AWS_LAMBDA_FUNCTION_NAME") != "" {
 		logger.Info("starting in lambda mode", "env", cfg.Env)
