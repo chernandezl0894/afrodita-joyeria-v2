@@ -274,18 +274,20 @@ dig +short TXT afrodita-joyeria.com
 
 ## 7. Culqi
 
-1. Entrar al panel de Culqi (modo test primero).
-2. Copiar:
-   - **Public key** (`pk_test_...`) → `PUBLIC_CULQI_PUBLIC_KEY`.
-   - **Secret key** (`sk_test_...`) → SSM `/afrodita/<env>/culqi/secret-key`.
-3. Configurar webhook:
-   - URL: `https://api.afrodita-joyeria.com/v1/webhooks/culqi`.
-   - Eventos: cargo exitoso, fallido, reembolso.
-   - Copiar el secreto → SSM `/afrodita/<env>/culqi/webhook-secret`.
-4. Probar con tarjetas de prueba de Culqi.
-5. Pasar a llaves de producción solo en el cutover.
+El checkout usa **Custom Checkout** + **Culqi3DS**. No usa Checkout V4.
 
-> Verificar en la documentación vigente de Culqi el mecanismo exacto de firma del webhook y los eventos disponibles.
+### Integración
+
+1. Entrar al panel de Culqi.
+2. Copiar:
+   - **Public key** (`pk_test_...` o `pk_live_...`) → `CULQI_PUBLIC_KEY` en GitHub / `PUBLIC_CULQI_PUBLIC_KEY` en el frontend.
+   - **Secret key** (`sk_test_...` o `sk_live_...`) → SSM `/afrodita/<env>/culqi/secret-key`.
+3. El checkout genera `device_finger_print_id`, envía `antifraud_details` y maneja `action_code=REVIEW` con Culqi3DS.
+4. Si Culqi responde 3DS, el frontend abre la autenticación y reenvía el cargo con `authentication_3DS`.
+5. Probar primero con llaves de integración y tarjetas de prueba.
+6. Pasar a llaves live solo siguiendo `docs/20-culqi-produccion.md`.
+
+> La API v1 de Culqi se usa para cargos (`POST /v2/charges`). Los webhooks no están implementados; la reconciliación es por orden y worker SQS.
 
 ---
 

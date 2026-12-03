@@ -28,6 +28,8 @@
 - [ ] Libro de reclamaciones virtual.
 - [x] Fathom Analytics configurado con Site ID `AUSAECXA`; script SPA y eventos de ecommerce desplegados.
 - [ ] Configurar la moneda del sitio en Fathom y validar pageviews/eventos con tráfico real.
+- [x] Checkout migrado a Culqi Custom Checkout + Culqi3DS, con antifraude y reintento sobre orden reservada.
+- [ ] Cargar llaves live en SSM/GitHub, pasar `CHECKOUT_DRY_RUN=false` y hacer pago controlado real.
 
 ---
 

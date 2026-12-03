@@ -11,7 +11,7 @@
 | Contenedor, header y footer consistentes | ✅ |
 | Reseñas de tienda (marquee) | ✅ |
 | Reseñas de producto | 🟡 0; falta activar el flujo real |
-| Checkout, Culqi JS, SQS, DLQ y worker | ✅ en modo prueba |
+| Checkout, Culqi Custom Checkout + 3DS, SQS, DLQ y worker | ✅ en modo prueba; falta llaves live |
 | Admin de solo lectura | ✅ |
 | Secretos de despliegue y `SESSION_SECRET` | ✅ movidos a GitHub y rotados |
 | Dominio / cutover | ⏳ el dominio sigue en el stack anterior |
