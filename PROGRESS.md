@@ -26,6 +26,8 @@
 - [ ] Configurar aliases de CloudFront, redirect `www` → apex, CORS restringido y `ADMIN_BASE_URL`.
 - [ ] Cambiar el DNS de Namecheap a CloudFront.
 - [ ] Libro de reclamaciones virtual.
+- [x] Fathom Analytics configurado con Site ID `AUSAECXA`; script SPA y eventos de ecommerce desplegados.
+- [ ] Configurar la moneda del sitio en Fathom y validar pageviews/eventos con tráfico real.
 
 ---
 

@@ -120,4 +120,4 @@ Revisar manualmente en navegador a **390, 768, 1024 y 1440px**:
 - `loading/empty/error` específicos por sección si se añaden filtros o búsqueda.
 - Revisión de copy con la tienda real y fotos de producto definitivas.
 - Reseñas de producto reales y moderación.
-- Analítica (Fathom) al lanzar.
+- Analítica (Fathom) implementada; falta validar pageviews y eventos en el dashboard.

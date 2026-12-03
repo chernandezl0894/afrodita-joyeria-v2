@@ -16,6 +16,7 @@
 | Secretos de despliegue y `SESSION_SECRET` | ✅ movidos a GitHub y rotados |
 | Dominio / cutover | ⏳ el dominio sigue en el stack anterior |
 | Correos transaccionales | ⏳ |
+| Analytics (Fathom) | ✅ script + eventos; falta moneda y validar tráfico real |
 | WhatsApp / chatbot | ⏳ propuesto |
 | Documentación de continuidad | ✅ README, PROGRESS, docs/16, docs/18 |
 
