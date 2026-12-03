@@ -9,6 +9,7 @@ on:
       - 'frontend/**'
       - '.github/workflows/infra.yml'
   pull_request:
+  workflow_dispatch:
 
 permissions:
   id-token: write
@@ -61,7 +62,7 @@ jobs:
 
   deploy:
     name: infra-deploy
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     environment: dev
     env:
