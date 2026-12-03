@@ -1,8 +1,8 @@
 # Documentación — Afrodita Joyería v2
 
-> Índice de documentación. Última actualización: **2026-12-01**.
+> Índice de documentación. Última actualización: **2026-12-03**.
 >
-> Estado: v2 desplegada en AWS; UI completa; checkout en modo prueba; cutover de dominio pendiente.
+> Estado: v2 desplegada en AWS; dominio en CloudFront; checkout en modo prueba; analytics con Fathom listo para activar.
 
 ## Empezar aquí
 
@@ -39,6 +39,7 @@
 | [12 — Plan por fases](12-plan-de-fases.md) | Plan original y estado actual |
 | [13 — Runbook](13-runbook-operaciones.md) | Incidentes, DLQ, sync y deploy |
 | [14 — Guía para agentes](14-guia-para-agente-llm.md) | Reglas de trabajo |
+| [19 — Analytics con Fathom](19-analytics-fathom.md) | Script, eventos de ecommerce y API v1 |
 
 ## Reglas de continuidad
 

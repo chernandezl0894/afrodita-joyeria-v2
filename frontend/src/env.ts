@@ -25,5 +25,11 @@ export const variables = defineEnvVars({
 		description:
 			'When true, checkout runs as a test: no charge and no stock reservation in the main store.',
 		schema: (value) => value === 'true' || value === '1'
+	},
+	PUBLIC_FATHOM_SITE_ID: {
+		public: true,
+		static: false,
+		description: 'Fathom Analytics site ID. Leave empty to disable analytics.',
+		schema: (value) => value?.trim() ?? ''
 	}
 });

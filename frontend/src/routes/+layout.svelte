@@ -2,6 +2,7 @@
 	import '../app.css';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
+	import { initAnalytics } from '$lib/analytics';
 	import { cart } from '$lib/cart.svelte';
 	import type { LayoutProps } from './$types';
 
@@ -11,6 +12,7 @@
 
 	onMount(() => {
 		cart.init();
+		initAnalytics();
 	});
 </script>
 

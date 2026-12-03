@@ -111,7 +111,7 @@ La `PUBLIC_CULQI_PUBLIC_KEY` sí puede ir en el frontend.
 | `PUBLIC_SITE_URL` | Canonical, OG, sitemap |
 | `PUBLIC_API_BASE_URL` | Llamadas del navegador |
 | `PUBLIC_CULQI_PUBLIC_KEY` | Tokenización |
-| `PUBLIC_FATHOM_SITE_ID` | Analytics (opcional; solo al lanzar) |
+| `PUBLIC_FATHOM_SITE_ID` | Site ID de Fathom (opcional; sin valor no carga analytics) |
 | `PUBLIC_COGNITO_*` | Login admin |
 
 ---

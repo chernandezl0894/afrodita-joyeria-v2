@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { trackEvent } from '$lib/analytics';
 	import Alert from '$lib/components/Alert.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import JsonLd from '$lib/components/JsonLd.svelte';
@@ -97,6 +99,10 @@
 		)}`
 	);
 
+	onMount(() => {
+		trackEvent('Product view', current);
+	});
+
 	$effect(() => {
 		if (!videoOpen) {
 			return;
@@ -161,6 +167,7 @@
 			quantity
 		);
 		added = true;
+		trackEvent('Add to cart', current * quantity);
 	}
 
 	function closeVideo() {
@@ -385,6 +392,7 @@
 						href={whatsapp}
 						variant={available ? 'secondary' : 'primary'}
 						class="w-full sm:w-auto lg:w-full xl:w-auto"
+						onclick={() => trackEvent('Contact WhatsApp')}
 					>
 						Consultar por WhatsApp
 					</Button>

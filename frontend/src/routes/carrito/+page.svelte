@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { trackEvent } from '$lib/analytics';
 	import Button from '$lib/components/Button.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import QuantityStepper from '$lib/components/QuantityStepper.svelte';
@@ -8,6 +9,9 @@
 
 	onMount(() => {
 		cart.init();
+		if (cart.items.length > 0) {
+			trackEvent('View cart', cart.subtotal);
+		}
 	});
 
 	function variantLabel(color?: string, size?: string): string {
@@ -88,7 +92,10 @@
 										<button
 											type="button"
 											class="mt-2 min-h-8 text-tiny font-semibold text-ink-brand underline underline-offset-4 transition hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus focus-visible:ring-offset-2"
-											onclick={() => cart.remove(item.variantId)}
+											onclick={() => {
+												trackEvent('Remove from cart', item.price * item.quantity);
+												cart.remove(item.variantId);
+											}}
 										>
 											Quitar
 										</button>
