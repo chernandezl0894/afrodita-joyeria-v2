@@ -30,7 +30,7 @@ Eres el agente de desarrollo del proyecto **Afrodita Joyería v2**, un ecommerce
 - Checkout live con Culqi Custom Checkout + Culqi3DS, `CHECKOUT_DRY_RUN=false`.
 - Pago real validado (`chr_live_...`) y reembolsado.
 - Reembolsos EC Shop → Afrodita por webhook HMAC; estado local `refunded`.
-- Correo de compra implementado en EC Shop para órdenes de integración.
+- Correo de compra validado en EC Shop para órdenes de integración.
 - Fathom activo con Site ID `AUSAECXA`.
 - Callback de Cognito corregido a `https://afrodita-joyeria.com/admin/callback`.
 - URLs:
@@ -144,15 +144,14 @@ Para admin local, generar `SESSION_SECRET` con `openssl rand -hex 32` y ponerlo 
 2. [x] PITR de DynamoDB, retención de logs y alarmas de API/worker/5xx/sync stale.
 3. [x] Rate limiting, headers de seguridad, limpieza de órdenes e IAM acotado.
 4. [x] Replay de DLQ y reconciliación de `sync_failed`.
-5. Probar el correo de compra con una orden nueva.
+5. [x] Correo de compra validado con una orden real (`ApprovedOrder` y `OrderPlaced`).
 6. Configurar moneda Peso en Fathom, validar eventos y Search Console.
 7. Evaluar backups exportados a S3 y rate limits por endpoint.
 
 ## Limitaciones conocidas
 
 - Concurrencia Lambda baja; los assets pasan por SSR. Evaluar S3/CDN.
-- El correo de compra está implementado en EC Shop; falta validarlo con una compra nueva.
-- Faltan envío, reseñas y carrito abandonado por correo.
+- El correo de compra ya está validado con una orden real; faltan envío, reseñas y carrito abandonado por correo.
 - Admin de solo lectura.
 - Faltan IGV/factura/RUC, envío gratis, cupones y métodos de pago adicionales.
 - El historial de Git conserva valores antiguos (correo/ID de cuenta); el secreto de sesión ya fue rotado.

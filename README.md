@@ -20,7 +20,7 @@
 
 Tienda de joyería fina en Perú. Este repositorio contiene el storefront propio, la API y la infraestructura serverless que reemplazan la tienda sobre VPS por una plataforma en AWS, manteniendo la sincronización con la tienda principal `ec-shop.store`.
 
-> **Estado:** v2 en producción en `afrodita-joyeria.com`. Storefront, catálogo, carrito, checkout con Culqi live + 3DS y estados de carga, reseñas, admin de solo lectura, reembolsos sincronizados con EC Shop, Libro de Reclamaciones, Fathom y hardening operativo activos. Pendiente: validar el correo de compra con una orden nueva, configurar la moneda de Fathom y enviar el sitemap a Search Console.
+> **Estado:** v2 en producción en `afrodita-joyeria.com`. Storefront, catálogo, carrito, checkout con Culqi live + 3DS y estados de carga, reseñas, admin de solo lectura, reembolsos sincronizados con EC Shop, Libro de Reclamaciones, Fathom y hardening operativo activos. Pendiente: configurar la moneda de Fathom y enviar el sitemap a Search Console.
 
 ---
 
@@ -61,7 +61,7 @@ Construir una tienda propia que:
 - Pagos reales con Culqi, 3DS y reembolsos sincronizados desde EC Shop.
 - Fathom para analytics y eventos de ecommerce.
 
-**Pendiente para cerrar el reemplazo:** validar el correo de compra con una orden nueva, configurar la moneda del sitio en Fathom y enviar el sitemap a Search Console.
+**Pendiente para cerrar el reemplazo:** configurar la moneda del sitio en Fathom y enviar el sitemap a Search Console.
 
 ### VPS tradicional vs. esta arquitectura
 

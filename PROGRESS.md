@@ -11,7 +11,7 @@
 - **Tienda fuente:** `https://ec-shop.store` — catálogo, stock y pedidos.
 - **Checkout:** live, `CHECKOUT_DRY_RUN=false`, con Custom Checkout, Culqi3DS y antifraude.
 - **Analytics:** Fathom activo con Site ID `AUSAECXA`; falta configurar la moneda y validar eventos con tráfico real.
-- **Próximo paso:** validar el correo de compra con una orden nueva, configurar la moneda en Fathom y enviar el sitemap a Search Console.
+- **Próximo paso:** configurar la moneda en Fathom y enviar el sitemap a Search Console.
 - **Bloqueos:** ninguno crítico para cobrar. Pendiente legal y de fiabilidad.
 
 ---
@@ -30,12 +30,12 @@
 - [x] Llaves live cargadas, `CHECKOUT_DRY_RUN=false` y cobro real validado (`chr_live_...`).
 - [x] Reembolsos EC Shop → Afrodita por webhook HMAC; orden local `refunded` y stock corregido.
 - [x] Confirmación de compra por correo desde EC Shop en órdenes de integración.
+- [x] Correo de compra validado con una orden real (`01M91495...`, EC Shop 320): `ApprovedOrder` y `OrderPlaced` enviados.
 - [x] Callback de Cognito corregido para usar `https://afrodita-joyeria.com/admin/callback`.
 - [x] Logs en vivo documentados en `docs/22-logs-en-vivo.md`.
 - [x] Libro de Reclamaciones: formulario Afrodita + API interna EC Shop, probado con un reclamo.
 - [x] CloudFront permite POST y SvelteKit usa `ORIGIN` público para CSRF.
 - [ ] Configurar la moneda del sitio en Fathom y validar eventos con tráfico real.
-- [ ] Probar el correo de compra con una orden nueva después del deploy.
 - [ ] Verificar que el reclamo de prueba llegó a EC Shop y que se enviaron los correos.
 - [x] Hardening base: PITR en DynamoDB, retención de logs de 14 días y alarmas de API/worker/sync.
 - [x] Rate limiting del HTTP API (50 req/s, burst 100).
@@ -159,13 +159,12 @@
 
 ## Próximos pasos priorizados
 
-1. **Probar correo de compra:** una orden nueva debe encolar `ApprovedOrder` y `OrderPlaced`.
-2. **Fathom/SEO:** moneda Peso, validar eventos, Search Console y sitemap.
-3. **Concurrencia/assets:** subir cuota de Lambda y evaluar `/_app/*` en S3 + CloudFront.
-4. **Reseñas de producto:** activar solicitudes y moderación.
-5. **Correos transaccionales:** SES/DKIM/SPF/DMARC para envío, reseñas y carrito abandonado.
-6. **Gobierno del repo:** usar PR y exigir checks; no volver a pushear directo a `main` salvo emergencia.
-7. **Historial:** evaluar purga de correo/ID de cuenta antiguos; el secreto de sesión anterior ya fue rotado.
+1. **Fathom/SEO:** moneda Peso, validar eventos, Search Console y sitemap.
+2. **Concurrencia/assets:** subir cuota de Lambda y evaluar `/_app/*` en S3 + CloudFront.
+3. **Reseñas de producto:** activar solicitudes y moderación.
+4. **Correos transaccionales:** SES/DKIM/SPF/DMARC para envío, reseñas y carrito abandonado.
+5. **Gobierno del repo:** usar PR y exigir checks; no volver a pushear directo a `main` salvo emergencia.
+6. **Historial:** evaluar purga de correo/ID de cuenta antiguos; el secreto de sesión anterior ya fue rotado.
 
 ---
 
