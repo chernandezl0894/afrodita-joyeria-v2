@@ -20,7 +20,7 @@
 
 Tienda de joyería fina en Perú. Este repositorio contiene el storefront propio, la API y la infraestructura serverless que reemplazan la tienda sobre VPS por una plataforma en AWS, manteniendo la sincronización con la tienda principal `ec-shop.store`.
 
-> **Estado:** v2 en producción en `afrodita-joyeria.com`. Storefront, catálogo, carrito, checkout con Culqi live + 3DS y estados de carga, reseñas, admin de solo lectura, reembolsos sincronizados con EC Shop, Libro de Reclamaciones, Fathom y hardening operativo activos. Pendiente: configurar la moneda de Fathom y enviar el sitemap a Search Console.
+> **Estado:** v2 en producción en `afrodita-joyeria.com`. Storefront, catálogo, carrito, checkout con Culqi live + 3DS y estados de carga, reseñas, admin de solo lectura, reembolsos sincronizados con EC Shop, Libro de Reclamaciones, Fathom, hardening operativo y SEO técnico con imágenes WebP responsive activos. Pendiente: Search Console, moneda de Fathom y validación de Rich Results.
 
 ---
 
@@ -61,7 +61,7 @@ Construir una tienda propia que:
 - Pagos reales con Culqi, 3DS y reembolsos sincronizados desde EC Shop.
 - Fathom para analytics y eventos de ecommerce.
 
-**Pendiente para cerrar el reemplazo:** configurar la moneda del sitio en Fathom y enviar el sitemap a Search Console.
+**Pendiente para cerrar el reemplazo:** Search Console, moneda del sitio en Fathom y validación de Rich Results.
 
 ### VPS tradicional vs. esta arquitectura
 
@@ -163,6 +163,7 @@ afrodita-joyeria-v2/
 - [Logs en vivo](docs/22-logs-en-vivo.md)
 - [Hardening de producción](docs/24-hardening-produccion.md)
 - [DLQ y reconciliación](docs/25-dlq-reconciliacion.md)
+- [SEO, etiquetas e imágenes](docs/26-seo-y-performance.md)
 - [Estado y pendientes](PROGRESS.md)
 
 ---
