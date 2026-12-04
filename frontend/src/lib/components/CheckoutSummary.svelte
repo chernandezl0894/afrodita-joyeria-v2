@@ -8,13 +8,15 @@
 		shippingCents,
 		provinceName,
 		testMode,
-		submitting
+		submitting,
+		submittingLabel = 'Procesando pago…'
 	}: {
 		estimatedTotal: number;
 		shippingCents: number;
 		provinceName?: string;
 		testMode: boolean;
 		submitting: boolean;
+		submittingLabel?: string;
 	} = $props();
 </script>
 
@@ -79,7 +81,7 @@
 	<div class="mt-6">
 		<Button type="submit" full disabled={submitting}>
 			{submitting
-				? 'Procesando pago…'
+				? submittingLabel
 				: !provinceName
 					? 'Continuar al pago'
 					: testMode

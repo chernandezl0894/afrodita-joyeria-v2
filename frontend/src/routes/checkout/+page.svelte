@@ -31,11 +31,30 @@
 
 	const GEO_CACHE_KEY = 'afrodita-shipping-v1';
 
+	type CheckoutStage = 'idle' | 'preparing' | 'gateway' | 'paying' | '3ds';
+
+	const stageMessages: Record<Exclude<CheckoutStage, 'idle'>, string> = {
+		preparing: 'Validando stock, precios y datos de envío…',
+		gateway: 'Completa el pago en la ventana segura de Culqi…',
+		paying: 'Procesando el pago. No cierres ni recargues esta página…',
+		'3ds': 'Completa la autenticación 3DS en la ventana de Culqi…'
+	};
+
+	const stageButtonLabels: Record<Exclude<CheckoutStage, 'idle'>, string> = {
+		preparing: 'Validando…',
+		gateway: 'Abriendo Culqi…',
+		paying: 'Procesando pago…',
+		'3ds': 'Esperando 3DS…'
+	};
+
 	let ready = $state(false);
 	let loadingGeo = $state(true);
 	let geoError = $state('');
 	let addresses = $state<ShippingCountry[]>([]);
-	let submitting = $state(false);
+	let stage = $state<CheckoutStage>('idle');
+	const submitting = $derived(stage !== 'idle');
+	const stageLabel = $derived(stage === 'idle' ? '' : stageMessages[stage]);
+	const stageButtonLabel = $derived(stage === 'idle' ? '' : stageButtonLabels[stage]);
 	let formError = $state<string | null>(null);
 	let stockDetails = $state<string[]>([]);
 	let fieldErrors = $state<Record<string, string>>({});
@@ -118,6 +137,19 @@
 		} finally {
 			loadingGeo = false;
 		}
+	});
+
+	onMount(() => {
+		const warnBeforeLeaving = (event: BeforeUnloadEvent) => {
+			if (stage === 'idle') {
+				return;
+			}
+			event.preventDefault();
+			event.returnValue = '';
+		};
+
+		window.addEventListener('beforeunload', warnBeforeLeaving);
+		return () => window.removeEventListener('beforeunload', warnBeforeLeaving);
 	});
 
 	function resetProvince(): void {
@@ -219,7 +251,7 @@
 			return;
 		}
 
-		submitting = true;
+		stage = 'preparing';
 		formError = null;
 
 		try {
@@ -251,6 +283,7 @@
 				}
 			});
 
+			stage = 'gateway';
 			const deviceId = fakePayment ? undefined : await generateCulqiDevice();
 			const sourceId = fakePayment
 				? fakeSourceId()
@@ -260,15 +293,18 @@
 						lastName: form.lastName.trim()
 					});
 
+			stage = 'paying';
 			let confirmation = await confirmCheckout(preparation.orderToken, sourceId, deviceId);
 
 			if (confirmation.requires3ds) {
 				try {
+					stage = '3ds';
 					const authentication3DS = await authenticateCulqi3DS(
 						sourceId,
 						preparation.amount,
 						form.email.trim()
 					);
+					stage = 'paying';
 					confirmation = await confirmCheckout(
 						preparation.orderToken,
 						sourceId,
@@ -293,7 +329,7 @@
 				formError = 'No pudimos procesar el pedido. Inténtalo de nuevo.';
 			}
 		} finally {
-			submitting = false;
+			stage = 'idle';
 		}
 	}
 </script>
@@ -309,6 +345,31 @@
 	</main>
 {:else}
 	<main class="page-container py-10 sm:py-14">
+		{#if submitting}
+			<div class="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center px-4">
+				<div
+					class="flex max-w-md items-center gap-3 rounded-full border border-line-weak bg-surface-raised px-5 py-3 shadow-lg"
+					role="status"
+					aria-live="polite"
+				>
+					<svg
+						class="h-5 w-5 shrink-0 animate-spin text-ink-strong"
+						viewBox="0 0 24 24"
+						fill="none"
+						aria-hidden="true"
+					>
+						<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"
+						></circle>
+						<path
+							class="opacity-75"
+							fill="currentColor"
+							d="M4 12a8 8 0 0 1 8-8V0C5.373 0 0 5.373 0 12h4z"
+						></path>
+					</svg>
+					<span class="text-small font-semibold text-ink-strong">{stageLabel}</span>
+				</div>
+			</div>
+		{/if}
 		<a
 			class="mb-6 inline-flex min-h-12 items-center gap-2 text-small text-ink-weak transition hover:text-ink-strong"
 			href="/carrito"
@@ -337,6 +398,7 @@
 			class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-10"
 			onsubmit={submit}
 			novalidate
+			aria-busy={submitting}
 		>
 			<div class="flex flex-col gap-10">
 				{#if formError}
@@ -621,6 +683,7 @@
 						provinceName={province?.name}
 						{testMode}
 						{submitting}
+						submittingLabel={stageButtonLabel}
 					/>
 				</div>
 			</div>
@@ -632,6 +695,7 @@
 					provinceName={province?.name}
 					{testMode}
 					{submitting}
+					submittingLabel={stageButtonLabel}
 				/>
 			</aside>
 		</form>
