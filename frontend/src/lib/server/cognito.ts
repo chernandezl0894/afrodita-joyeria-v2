@@ -1,3 +1,5 @@
+import { siteUrl } from '$lib/site';
+
 type CognitoConfig = {
 	domain: string;
 	clientId: string;
@@ -12,9 +14,7 @@ export type TokenResponse = {
 };
 
 function config(): CognitoConfig {
-	const domain = (process.env.COGNITO_DOMAIN ?? '')
-		.replace(/^https?:\/\//, '')
-		.replace(/\/$/, '');
+	const domain = (process.env.COGNITO_DOMAIN ?? '').replace(/^https?:\/\//, '').replace(/\/$/, '');
 	const clientId = process.env.COGNITO_CLIENT_ID ?? '';
 	if (!domain || !clientId) {
 		throw new Error('Cognito no configurado');
@@ -28,7 +28,7 @@ export function isCognitoConfigured(): boolean {
 
 export function adminBaseUrl(origin: string): string {
 	const configured = process.env.ADMIN_BASE_URL?.trim();
-	return (configured || origin).replace(/\/$/, '');
+	return (configured || siteUrl() || origin).replace(/\/$/, '');
 }
 
 export function authorizeUrl(origin: string, state: string, codeChallenge: string): string {
