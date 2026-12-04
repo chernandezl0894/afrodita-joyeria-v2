@@ -44,7 +44,8 @@
 | [21 — Reembolsos EC Shop → Afrodita](21-webhook-reembolsos-ecshop.md) | Webhook HMAC, estados y correos |
 | [22 — Logs en vivo](22-logs-en-vivo.md) | CloudWatch, filtros y eventos clave |
 | [23 — Libro de Reclamaciones](23-libro-reclamaciones.md) | Formulario Afrodita + API EC Shop |
-| [24 — Hardening de producción](24-hardening-produccion.md) | PITR, logs y alarmas |
+| [24 — Hardening de producción](24-hardening-produccion.md) | PITR, logs, alarmas, rate limit, headers e IAM |
+| [25 — DLQ y reconciliación](25-dlq-reconciliacion.md) | Replay de pagos y retry de `sync_failed` |
 
 ## Reglas de continuidad
 

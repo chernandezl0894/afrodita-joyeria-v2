@@ -177,6 +177,48 @@ func (r *OrdersRepository) ListStale(ctx context.Context, pendingBefore, reserve
 	return stale, nil
 }
 
+// ListSyncFailed returns paid orders that failed to sync before the cutoff.
+func (r *OrdersRepository) ListSyncFailed(ctx context.Context, before time.Time) ([]orders.Order, error) {
+	failed := make([]orders.Order, 0)
+	var startKey map[string]types.AttributeValue
+
+	for {
+		out, err := r.db.Scan(ctx, &dynamodb.ScanInput{
+			TableName:        aws.String(r.table),
+			FilterExpression: aws.String("#entity = :entity AND #status = :status AND #updatedAt < :before"),
+			ExpressionAttributeNames: map[string]string{
+				"#entity":    "entity",
+				"#status":    "status",
+				"#updatedAt": "updatedAt",
+			},
+			ExpressionAttributeValues: map[string]types.AttributeValue{
+				":entity": &types.AttributeValueMemberS{Value: entityOrder},
+				":status": &types.AttributeValueMemberS{Value: string(orders.StatusSyncFailed)},
+				":before": &types.AttributeValueMemberS{Value: before.UTC().Format(time.RFC3339)},
+			},
+			ExclusiveStartKey: startKey,
+		})
+		if err != nil {
+			return nil, err
+		}
+
+		for _, item := range out.Items {
+			order, err := orderFromItem(item)
+			if err != nil {
+				return nil, err
+			}
+			failed = append(failed, order)
+		}
+
+		if out.LastEvaluatedKey == nil {
+			break
+		}
+		startKey = out.LastEvaluatedKey
+	}
+
+	return failed, nil
+}
+
 func (r *OrdersRepository) GetByToken(ctx context.Context, token string) (orders.Order, error) {
 	pointer, err := r.db.GetItem(ctx, &dynamodb.GetItemInput{
 		TableName:      aws.String(r.table),

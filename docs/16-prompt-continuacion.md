@@ -145,9 +145,10 @@ Para admin local, generar `SESSION_SECRET` con `openssl rand -hex 32` y ponerlo 
 3. Desplegar EC Shop y Afrodita; probar un reclamo desde Afrodita.
 4. [x] PITR de DynamoDB, retención de logs y alarmas de API/worker/5xx/sync stale.
 5. [x] Rate limiting, headers de seguridad, limpieza de órdenes e IAM acotado.
-6. Replay de DLQ y reconciliación de `sync_failed`.
+6. [x] Replay de DLQ y reconciliación de `sync_failed`.
 7. Probar el correo de compra con una orden nueva.
 8. Configurar moneda Peso en Fathom, validar eventos y Search Console.
+9. Evaluar backups exportados a S3 y rate limits por endpoint.
 
 ## Limitaciones conocidas
 

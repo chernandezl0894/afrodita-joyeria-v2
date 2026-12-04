@@ -132,7 +132,10 @@ aws dynamodb describe-continuous-backups \
 
 ## 5. Pendientes
 
-- Replay de DLQ y reconciliación de `sync_failed`.
 - Backups exportados a S3 si se requiere retención mayor a PITR.
 - Rate limiting específico por endpoint si el límite global no alcanza.
 - Revisar CSP cuando se estabilicen los scripts de terceros.
+- Validar el correo de compra con una orden nueva.
+- Configurar Fathom y Search Console.
+
+El replay de DLQ y la reconciliación de `sync_failed` están en [`25-dlq-reconciliacion.md`](25-dlq-reconciliacion.md).
