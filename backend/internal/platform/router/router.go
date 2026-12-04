@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/mail"
 	"strconv"
 	"strings"
 
@@ -29,6 +30,7 @@ func New(
 	shippingService *shipping.Service,
 	reviewsService *reviews.Service,
 	ecshopWebhook *ecshop.Service,
+	complaintsClient *ecshop.ComplaintsClient,
 	allowedOrigins []string,
 ) http.Handler {
 	origins := allowedOrigins
@@ -64,6 +66,7 @@ func New(
 		r.Post("/checkout/cancel", cancelCheckout(checkoutService))
 		r.Get("/orders/{token}", getOrderByToken(checkoutService))
 		r.Post("/webhooks/ecshop", ecshopWebhookHandler(ecshopWebhook))
+		r.Post("/complaints", createComplaint(complaintsClient))
 
 		r.Route("/admin", func(r chi.Router) {
 			r.Use(requireAdmin)
@@ -346,6 +349,152 @@ func cancelCheckout(service *checkout.Service) http.HandlerFunc {
 			"data": map[string]string{"status": "cancelled"},
 		})
 	}
+}
+
+func createComplaint(client *ecshop.ComplaintsClient) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if client == nil {
+			writeError(w, http.StatusServiceUnavailable, "complaints_unavailable", "Libro de reclamaciones no disponible")
+			return
+		}
+
+		body, err := io.ReadAll(io.LimitReader(r.Body, 64<<10))
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "invalid_body", "Cuerpo inválido")
+			return
+		}
+
+		var input ecshop.ComplaintRequest
+		if err := json.Unmarshal(body, &input); err != nil {
+			writeError(w, http.StatusBadRequest, "invalid_body", "Cuerpo inválido")
+			return
+		}
+
+		if fields := validateComplaint(&input); len(fields) > 0 {
+			writeJSON(w, http.StatusBadRequest, map[string]any{
+				"error": map[string]any{
+					"code":    "validation_error",
+					"message": "Revisa los datos del reclamo.",
+					"details": map[string]any{"fields": fields},
+				},
+			})
+			return
+		}
+
+		result, err := client.Create(r.Context(), input)
+		if err != nil {
+			var upstream *ecshop.UpstreamError
+			switch {
+			case errors.Is(err, ecshop.ErrComplaintsNotConfigured):
+				writeError(w, http.StatusServiceUnavailable, "complaints_unavailable", "Libro de reclamaciones no configurado")
+			case errors.As(err, &upstream) && upstream.Status == http.StatusUnprocessableEntity:
+				writeError(w, http.StatusBadRequest, "invalid_input", "Revisa los datos del reclamo")
+			default:
+				writeError(w, http.StatusBadGateway, "complaints_upstream_error", "No pudimos registrar el reclamo")
+			}
+			return
+		}
+
+		writeJSON(w, http.StatusCreated, map[string]any{
+			"data": map[string]string{
+				"uuid":      result.UUID,
+				"source":    result.Source,
+				"claimType": result.ClaimType,
+			},
+		})
+	}
+}
+
+func validateComplaint(input *ecshop.ComplaintRequest) map[string]string {
+	trim := func(value *string) {
+		*value = strings.TrimSpace(*value)
+	}
+	for _, field := range []*string{
+		&input.CustomerName,
+		&input.CustomerFatherLastName,
+		&input.CustomerMotherLastName,
+		&input.CustomerIdentificationType,
+		&input.CustomerIdentificationNumber,
+		&input.CustomerAddress,
+		&input.CustomerEmail,
+		&input.CustomerPhone,
+		&input.ReclaimedAmount,
+		&input.ContractedGoodType,
+		&input.Description,
+		&input.ClaimType,
+		&input.ClaimDetail,
+		&input.ClaimOrden,
+	} {
+		trim(field)
+	}
+
+	fields := make(map[string]string)
+	if input.CustomerName == "" {
+		fields["customerName"] = "Ingresa el nombre."
+	}
+	if input.CustomerFatherLastName == "" {
+		fields["customerFatherLastName"] = "Ingresa el apellido paterno."
+	}
+	if input.CustomerMotherLastName == "" {
+		fields["customerMotherLastName"] = "Ingresa el apellido materno."
+	}
+	switch input.CustomerIdentificationType {
+	case "dni", "ce", "passport":
+	default:
+		fields["customerIdentificationType"] = "Selecciona el tipo de documento."
+	}
+	if !validDocumentNumber(input.CustomerIdentificationNumber) {
+		fields["customerIdentificationNumber"] = "Ingresa un número de documento válido."
+	}
+	if input.CustomerAddress == "" {
+		fields["customerAddress"] = "Ingresa la dirección."
+	}
+	if _, err := mail.ParseAddress(input.CustomerEmail); err != nil {
+		fields["customerEmail"] = "Ingresa un correo válido."
+	}
+	if input.CustomerPhone == "" {
+		fields["customerPhone"] = "Ingresa el teléfono."
+	}
+	if input.ReclaimedAmount == "" {
+		fields["reclaimedAmount"] = "Ingresa el monto reclamado."
+	}
+	switch input.ContractedGoodType {
+	case "product", "service":
+	default:
+		fields["contractedGoodType"] = "Selecciona el tipo de bien."
+	}
+	if length(input.Description) < 10 || length(input.Description) > 1000 {
+		fields["description"] = "La descripción debe tener entre 10 y 1000 caracteres."
+	}
+	switch input.ClaimType {
+	case "claim", "complaint":
+	default:
+		fields["claimType"] = "Selecciona el tipo de reclamo."
+	}
+	if length(input.ClaimDetail) < 10 || length(input.ClaimDetail) > 1000 {
+		fields["claimDetail"] = "El detalle debe tener entre 10 y 1000 caracteres."
+	}
+	if length(input.ClaimOrden) < 10 || length(input.ClaimOrden) > 1000 {
+		fields["claimOrden"] = "La solicitud debe tener entre 10 y 1000 caracteres."
+	}
+
+	return fields
+}
+
+func validDocumentNumber(value string) bool {
+	if len(value) != 8 && len(value) != 11 {
+		return false
+	}
+	for _, char := range value {
+		if char < '0' || char > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+func length(value string) int {
+	return len([]rune(value))
 }
 
 func ecshopWebhookHandler(service *ecshop.Service) http.HandlerFunc {

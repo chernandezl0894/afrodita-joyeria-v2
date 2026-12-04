@@ -192,6 +192,14 @@
 								Términos y condiciones
 							</a>
 						</li>
+						<li>
+							<a
+								class="underline-offset-4 hover:text-ink-strong hover:underline"
+								href="/libro-de-reclamaciones"
+							>
+								Libro de reclamaciones
+							</a>
+						</li>
 					</ul>
 				</nav>
 			</div>

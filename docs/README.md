@@ -43,6 +43,7 @@
 | [20 — Culqi en producción](20-culqi-produccion.md) | Llaves live, 3DS, pago controlado y rollback |
 | [21 — Reembolsos EC Shop → Afrodita](21-webhook-reembolsos-ecshop.md) | Webhook HMAC, estados y correos |
 | [22 — Logs en vivo](22-logs-en-vivo.md) | CloudWatch, filtros y eventos clave |
+| [23 — Libro de Reclamaciones](23-libro-reclamaciones.md) | Formulario Afrodita + API EC Shop |
 
 ## Reglas de continuidad
 

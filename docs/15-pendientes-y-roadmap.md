@@ -81,7 +81,7 @@ Modo actual:
 - [x] Política de envíos (`/politicas/envios`).
 - [x] Política de devoluciones y reembolsos (`/politicas/devoluciones`).
 - [x] Datos de la empresa y contacto (RUC, correo y WhatsApp de EC Shop).
-- [ ] Libro de reclamaciones virtual (Perú).
+- [x] Libro de reclamaciones virtual: formulario Afrodita + API EC Shop.
 - [ ] Correos transaccionales operativos.
 
 ### 2.5 Reglas de negocio pendientes

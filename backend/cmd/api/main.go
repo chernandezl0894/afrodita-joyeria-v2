@@ -75,7 +75,13 @@ func main() {
 	}
 	ecshopWebhook := ecshop.NewService(ordersRepo, ecshopSecret, logger)
 
-	handler := router.New(catalogService, adminService, checkoutService, shippingService, reviewsService, ecshopWebhook, cfg.AllowedOrigins)
+	complaintsToken, err := resolveEcshopComplaintsToken(ctx, cfg, awsCfg)
+	if err != nil {
+		logger.Warn("resolve ecshop complaints token", "error", err)
+	}
+	complaintsClient := ecshop.NewComplaintsClient(cfg.EcshopComplaintsURL, complaintsToken, nil)
+
+	handler := router.New(catalogService, adminService, checkoutService, shippingService, reviewsService, ecshopWebhook, complaintsClient, cfg.AllowedOrigins)
 
 	if os.Getenv("AWS_LAMBDA_FUNCTION_NAME") != "" {
 		logger.Info("starting in lambda mode", "env", cfg.Env)
@@ -117,6 +123,22 @@ func resolveMainStoreToken(ctx context.Context, cfg config.Config, awsCfg aws.Co
 	client := ssm.NewFromConfig(awsCfg)
 	out, err := client.GetParameter(ctx, &ssm.GetParameterInput{
 		Name:           aws.String(cfg.MainStoreTokenParam),
+		WithDecryption: aws.Bool(true),
+	})
+	if err != nil {
+		return "", err
+	}
+	return aws.ToString(out.Parameter.Value), nil
+}
+
+func resolveEcshopComplaintsToken(ctx context.Context, cfg config.Config, awsCfg aws.Config) (string, error) {
+	if cfg.EcshopComplaintsToken != "" {
+		return cfg.EcshopComplaintsToken, nil
+	}
+
+	client := ssm.NewFromConfig(awsCfg)
+	out, err := client.GetParameter(ctx, &ssm.GetParameterInput{
+		Name:           aws.String(cfg.EcshopComplaintsTokenParam),
 		WithDecryption: aws.Bool(true),
 	})
 	if err != nil {

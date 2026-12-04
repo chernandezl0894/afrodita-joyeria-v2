@@ -18,22 +18,24 @@ import (
 // ApiStackProps configures the public HTTP API and the admin authorizer.
 type ApiStackProps struct {
 	awscdk.StackProps
-	EnvName                  string
-	Region                   string
-	CatalogTable             awsdynamodb.ITable
-	OrdersTable              awsdynamodb.ITable
-	SyncTable                awsdynamodb.ITable
-	UserPoolID               *string
-	UserPoolClientID         *string
-	MainStoreBaseURL         string
-	MainStoreTokenParam      string
-	EcshopWebhookSecretParam string
-	CulqiBaseURL             string
-	CulqiSecretKeyParam      string
-	CulqiFake                bool
-	CheckoutDryRun           bool
-	PaymentQueue             awssqs.IQueue
-	AllowedOrigins           []string
+	EnvName                    string
+	Region                     string
+	CatalogTable               awsdynamodb.ITable
+	OrdersTable                awsdynamodb.ITable
+	SyncTable                  awsdynamodb.ITable
+	UserPoolID                 *string
+	UserPoolClientID           *string
+	MainStoreBaseURL           string
+	MainStoreTokenParam        string
+	EcshopWebhookSecretParam   string
+	EcshopComplaintsURL        string
+	EcshopComplaintsTokenParam string
+	CulqiBaseURL               string
+	CulqiSecretKeyParam        string
+	CulqiFake                  bool
+	CheckoutDryRun             bool
+	PaymentQueue               awssqs.IQueue
+	AllowedOrigins             []string
 }
 
 // ApiStack exposes the API URL for other stacks.
@@ -60,19 +62,21 @@ func NewApiStack(scope constructs.Construct, id string, props *ApiStackProps) *A
 		MemorySize:   jsii.Number(256),
 		Timeout:      awscdk.Duration_Seconds(jsii.Number(30)),
 		Environment: &map[string]*string{
-			"APP_ENV":                     jsii.String(props.EnvName),
-			"CATALOG_TABLE":               props.CatalogTable.TableName(),
-			"ORDERS_TABLE":                props.OrdersTable.TableName(),
-			"SYNC_TABLE":                  props.SyncTable.TableName(),
-			"MAINSTORE_BASE_URL":          jsii.String(props.MainStoreBaseURL),
-			"MAINSTORE_TOKEN_PARAM":       jsii.String(props.MainStoreTokenParam),
-			"ECSHOP_WEBHOOK_SECRET_PARAM": jsii.String(props.EcshopWebhookSecretParam),
-			"CULQI_BASE_URL":              jsii.String(props.CulqiBaseURL),
-			"CULQI_SECRET_KEY_PARAM":      jsii.String(props.CulqiSecretKeyParam),
-			"CULQI_FAKE":                  jsii.String(boolString(props.CulqiFake)),
-			"CHECKOUT_DRY_RUN":            jsii.String(boolString(props.CheckoutDryRun)),
-			"PAYMENT_QUEUE_URL":           props.PaymentQueue.QueueUrl(),
-			"ALLOWED_ORIGINS":             jsii.String(strings.Join(allowedOrigins, ",")),
+			"APP_ENV":                       jsii.String(props.EnvName),
+			"CATALOG_TABLE":                 props.CatalogTable.TableName(),
+			"ORDERS_TABLE":                  props.OrdersTable.TableName(),
+			"SYNC_TABLE":                    props.SyncTable.TableName(),
+			"MAINSTORE_BASE_URL":            jsii.String(props.MainStoreBaseURL),
+			"MAINSTORE_TOKEN_PARAM":         jsii.String(props.MainStoreTokenParam),
+			"ECSHOP_WEBHOOK_SECRET_PARAM":   jsii.String(props.EcshopWebhookSecretParam),
+			"ECSHOP_COMPLAINTS_URL":         jsii.String(props.EcshopComplaintsURL),
+			"ECSHOP_COMPLAINTS_TOKEN_PARAM": jsii.String(props.EcshopComplaintsTokenParam),
+			"CULQI_BASE_URL":                jsii.String(props.CulqiBaseURL),
+			"CULQI_SECRET_KEY_PARAM":        jsii.String(props.CulqiSecretKeyParam),
+			"CULQI_FAKE":                    jsii.String(boolString(props.CulqiFake)),
+			"CHECKOUT_DRY_RUN":              jsii.String(boolString(props.CheckoutDryRun)),
+			"PAYMENT_QUEUE_URL":             props.PaymentQueue.QueueUrl(),
+			"ALLOWED_ORIGINS":               jsii.String(strings.Join(allowedOrigins, ",")),
 		},
 	})
 
@@ -95,6 +99,7 @@ func NewApiStack(scope constructs.Construct, id string, props *ApiStackProps) *A
 			parameterARN(props.MainStoreTokenParam),
 			parameterARN(props.CulqiSecretKeyParam),
 			parameterARN(props.EcshopWebhookSecretParam),
+			parameterARN(props.EcshopComplaintsTokenParam),
 		},
 	}))
 

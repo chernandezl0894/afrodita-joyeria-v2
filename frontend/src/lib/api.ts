@@ -77,6 +77,86 @@ export async function listStoreReviews(): Promise<ApiItem<ProductReviews>> {
 	return get<ApiItem<ProductReviews>>('/v1/reviews?type=store');
 }
 
+export type ComplaintInput = {
+	customerName: string;
+	customerFatherLastName: string;
+	customerMotherLastName: string;
+	customerIdentificationType: string;
+	customerIdentificationNumber: string;
+	customerAddress: string;
+	customerEmail: string;
+	customerPhone: string;
+	guardianFullname?: string;
+	guardianIdentificationType?: string;
+	guardianIdentificationNumber?: string;
+	guardianEmail?: string;
+	guardianPhone?: string;
+	guardianAddress?: string;
+	reclaimedAmount: string;
+	contractedGoodType: string;
+	description: string;
+	claimType: string;
+	claimDetail: string;
+	claimOrden: string;
+};
+
+export type ComplaintResult = {
+	uuid: string;
+	source: string;
+	claimType: string;
+};
+
+export class ApiError extends Error {
+	status: number;
+	code: string;
+	fields: Record<string, string>;
+
+	constructor(status: number, code: string, message: string, fields: Record<string, string> = {}) {
+		super(message);
+		this.name = 'ApiError';
+		this.status = status;
+		this.code = code;
+		this.fields = fields;
+	}
+}
+
+export async function createComplaint(input: ComplaintInput): Promise<ComplaintResult> {
+	const response = await fetch(`${baseUrl()}/v1/complaints`, {
+		method: 'POST',
+		headers: {
+			Accept: 'application/json',
+			'Content-Type': 'application/json'
+		},
+		body: JSON.stringify(input),
+		signal: AbortSignal.timeout(20000)
+	});
+
+	let body: {
+		data?: ComplaintResult;
+		error?: { code?: string; message?: string; details?: { fields?: Record<string, string> } };
+	} = {};
+	try {
+		body = (await response.json()) as typeof body;
+	} catch {
+		// Ignore invalid error bodies.
+	}
+
+	if (!response.ok) {
+		throw new ApiError(
+			response.status,
+			body.error?.code ?? 'complaints_error',
+			body.error?.message ?? 'No pudimos registrar el reclamo.',
+			body.error?.details?.fields ?? {}
+		);
+	}
+
+	if (!body.data?.uuid) {
+		throw new ApiError(502, 'complaints_error', 'No pudimos registrar el reclamo.');
+	}
+
+	return body.data;
+}
+
 export async function listProductReviews(productId: number): Promise<ApiItem<ProductReviews>> {
 	return get<ApiItem<ProductReviews>>(`/v1/reviews?type=product&productId=${productId}`);
 }

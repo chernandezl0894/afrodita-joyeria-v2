@@ -138,15 +138,16 @@ Para admin local, generar `SESSION_SECRET` con `openssl rand -hex 32` y ponerlo 
 
 ## Siguiente objetivo recomendado
 
-**Libro de Reclamaciones virtual + hardening:**
+**Desplegar el Libro de Reclamaciones + hardening:**
 
-1. Formulario de reclamo/queja con datos del consumidor, RUC y número de reclamo.
-2. Persistencia, aviso al admin y confirmación al cliente.
-3. PITR/backups de DynamoDB y alarmas de API/worker/5xx/sync stale.
-4. IAM mínimo, rate limiting y headers de seguridad.
-5. Limpieza de órdenes `pending_payment`/`reserved` y replay de DLQ.
-6. Probar el correo de compra con una orden nueva.
-7. Configurar moneda Peso en Fathom, validar eventos y Search Console.
+1. Crear el token SSM `/afrodita/dev/ecshop/complaints-token`.
+2. Configurar `COMPLAINTS_API_TOKEN` en EC Shop y correr la migración `source`.
+3. Desplegar EC Shop y Afrodita; probar un reclamo desde Afrodita.
+4. PITR/backups de DynamoDB y alarmas de API/worker/5xx/sync stale.
+5. IAM mínimo, rate limiting y headers de seguridad.
+6. Limpieza de órdenes `pending_payment`/`reserved` y replay de DLQ.
+7. Probar el correo de compra con una orden nueva.
+8. Configurar moneda Peso en Fathom, validar eventos y Search Console.
 
 ## Limitaciones conocidas
 
