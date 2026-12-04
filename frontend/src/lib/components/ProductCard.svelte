@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { formatPrice } from '$lib/format';
-	import { productImage } from '$lib/images';
+	import { productImageResponsive } from '$lib/images';
 	import { inStock, productPrice } from '$lib/pricing';
 	import type { Product } from '$lib/types';
 
 	let { product }: { product: Product } = $props();
 
 	const price = $derived(productPrice(product));
-	const image = $derived(productImage(product, 'small'));
+	const image = $derived(productImageResponsive(product, '(min-width: 768px) 25vw, 50vw'));
 	const discount = $derived(
 		price.original && price.original > price.current
 			? Math.round((1 - price.current / price.original) * 100)
@@ -17,9 +17,13 @@
 
 <a class="group flex h-full flex-col gap-2" href={`/producto/${product.slug}`}>
 	<div class="relative aspect-square overflow-hidden rounded-lg bg-surface-sunken">
-		{#if image}
+		{#if image.src}
 			<img
-				src={image}
+				src={image.src}
+				srcset={image.srcset}
+				sizes={image.sizes}
+				width={image.width}
+				height={image.height}
 				alt={product.name}
 				loading="lazy"
 				decoding="async"

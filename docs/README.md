@@ -46,6 +46,7 @@
 | [23 — Libro de Reclamaciones](23-libro-reclamaciones.md) | Formulario Afrodita + API EC Shop |
 | [24 — Hardening de producción](24-hardening-produccion.md) | PITR, logs, alarmas, rate limit, headers e IAM |
 | [25 — DLQ y reconciliación](25-dlq-reconciliacion.md) | Replay de pagos y retry de `sync_failed` |
+| [26 — SEO y performance](26-seo-y-performance.md) | Etiquetas, datos estructurados, sitemap e imágenes |
 
 ## Reglas de continuidad
 

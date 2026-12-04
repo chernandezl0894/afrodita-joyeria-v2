@@ -3,6 +3,7 @@
 	import Button from '$lib/components/Button.svelte';
 	import Field from '$lib/components/Field.svelte';
 	import { inputClass, textareaClass } from '$lib/form';
+	import { siteUrl } from '$lib/site';
 	import type { PageProps } from './$types';
 
 	type ComplaintForm = {
@@ -17,6 +18,7 @@
 	const errors = $derived(result.errors ?? {});
 	const values = $derived(result.values ?? {});
 	const hasFieldErrors = $derived(Object.keys(errors).filter((key) => key !== 'form').length > 0);
+	const ogImage = `${siteUrl()}/og-default.jpg`;
 
 	const identificationTypes = [
 		{ value: 'dni', label: 'DNI' },
@@ -43,6 +45,10 @@
 	<meta property="og:type" content="website" />
 	<meta property="og:title" content="Libro de Reclamaciones | Afrodita Joyería" />
 	<meta property="og:url" content="https://afrodita-joyeria.com/libro-de-reclamaciones" />
+	<meta property="og:image" content={ogImage} />
+	<meta property="og:image:alt" content="Libro de Reclamaciones de Afrodita Joyería" />
+	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:image" content={ogImage} />
 </svelte:head>
 
 <main class="page-container py-10 sm:py-14">

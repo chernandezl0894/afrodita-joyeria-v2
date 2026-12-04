@@ -53,7 +53,15 @@
 								aria-hidden="true"
 							>
 								{#if item.image}
-									<img src={item.image} alt="" loading="lazy" class="h-full w-full object-cover" />
+									<img
+										src={item.imageSizes?.thumbnail ?? item.image}
+										alt=""
+										width="240"
+										height="240"
+										loading="lazy"
+										decoding="async"
+										class="h-full w-full object-cover"
+									/>
 								{/if}
 							</a>
 

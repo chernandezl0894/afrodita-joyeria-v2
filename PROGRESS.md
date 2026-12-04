@@ -11,7 +11,7 @@
 - **Tienda fuente:** `https://ec-shop.store` — catálogo, stock y pedidos.
 - **Checkout:** live, `CHECKOUT_DRY_RUN=false`, con Custom Checkout, Culqi3DS y antifraude.
 - **Analytics:** Fathom activo con Site ID `AUSAECXA`; falta configurar la moneda y validar eventos con tráfico real.
-- **Próximo paso:** configurar la moneda en Fathom y enviar el sitemap a Search Console.
+- **Próximo paso:** Search Console, moneda en Fathom y validación de Rich Results.
 - **Bloqueos:** ninguno crítico para cobrar. Pendiente legal y de fiabilidad.
 
 ---
@@ -36,6 +36,9 @@
 - [x] Libro de Reclamaciones: formulario Afrodita + API interna EC Shop, probado con un reclamo.
 - [x] CloudFront permite POST y SvelteKit usa `ORIGIN` público para CSRF.
 - [ ] Configurar la moneda del sitio en Fathom y validar eventos con tráfico real.
+- [x] Auditoría SEO y de imágenes: metadatos, OG/Twitter, JSON-LD, sitemap y WebP responsive.
+- [ ] Search Console, Rich Results y Core Web Vitals.
+- [ ] Evaluar el proxy de imágenes por CloudFront (`/storage/*`).
 - [ ] Verificar que el reclamo de prueba llegó a EC Shop y que se enviaron los correos.
 - [x] Hardening base: PITR en DynamoDB, retención de logs de 14 días y alarmas de API/worker/sync.
 - [x] Rate limiting del HTTP API (50 req/s, burst 100).

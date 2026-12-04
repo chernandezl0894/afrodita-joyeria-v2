@@ -5,6 +5,7 @@ export type CartItem = {
 	name: string;
 	sku: string;
 	image?: string;
+	imageSizes?: Record<string, string>;
 	price: number;
 	originalPrice?: number;
 	color?: string;

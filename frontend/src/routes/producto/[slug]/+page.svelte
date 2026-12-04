@@ -10,6 +10,7 @@
 	import QuantityStepper from '$lib/components/QuantityStepper.svelte';
 	import Stars from '$lib/components/Stars.svelte';
 	import { cart } from '$lib/cart.svelte';
+	import { responsiveImage } from '$lib/images';
 	import { currentPrice, displayVariant, originalPrice } from '$lib/pricing';
 	import {
 		productCare,
@@ -17,7 +18,7 @@
 		productMaterial,
 		productSizeAndFit
 	} from '$lib/product-info';
-	import { breadcrumbJsonLd, productJsonLd, stripHtml } from '$lib/seo';
+	import { breadcrumbJsonLd, productJsonLd, stripHtml, truncate } from '$lib/seo';
 	import { siteUrl } from '$lib/site';
 	import type { PageProps } from './$types';
 
@@ -57,6 +58,7 @@
 	const original = $derived(selectedVariant ? originalPrice(selectedVariant) : undefined);
 	const available = $derived((selectedVariant?.stockAvailable ?? 0) > 0);
 	const stock = $derived(selectedVariant?.stockAvailable ?? 0);
+	const priceAmount = $derived((current / 100).toFixed(2));
 
 	const colors = $derived([
 		...new Set(
@@ -78,10 +80,19 @@
 	]);
 
 	const imageSrc = $derived(
-		manualImage ?? selectedVariant?.imageSizes?.large ?? selectedVariant?.image ?? primaryImage
+		manualImage ?? selectedVariant?.imageSizes?.gallery ?? selectedVariant?.image ?? primaryImage
+	);
+	const heroImage = $derived(
+		responsiveImage(
+			manualImage
+				? gallery.find((image) => image.url === manualImage)?.sizes
+				: (selectedVariant?.imageSizes ?? product.imageSizes),
+			imageSrc,
+			'(min-width: 1024px) 58vw, 100vw'
+		)
 	);
 	const imageIndex = $derived(gallery.findIndex((image) => image.url === imageSrc) + 1);
-	const description = $derived(stripHtml(product.description).slice(0, 160));
+	const description = $derived(truncate(stripHtml(product.description), 160));
 	const shortDescription = $derived(product.shortDescription?.trim() ?? '');
 	const reviews = $derived(data.productReviews);
 	const storeReviews = $derived(data.storeReviews);
@@ -158,6 +169,7 @@
 				name: product.name,
 				sku: selectedVariant.sku,
 				image: selectedVariant.image || product.image,
+				imageSizes: selectedVariant.imageSizes ?? product.imageSizes,
 				price: currentPrice(selectedVariant),
 				originalPrice: originalPrice(selectedVariant),
 				color: selectedVariant.color ?? undefined,
@@ -185,10 +197,18 @@
 	<meta property="og:description" content={description} />
 	<meta property="og:image" content={imageSrc} />
 	<meta property="og:url" content={canonical} />
+	<meta property="og:image" content={imageSrc} />
+	<meta property="og:image:alt" content={product.name} />
+	<meta property="product:price:amount" content={priceAmount} />
+	<meta property="product:price:currency" content="PEN" />
+	<meta property="product:availability" content={available ? 'in stock' : 'out of stock'} />
 	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:title" content={product.name} />
+	<meta name="twitter:description" content={description} />
+	<meta name="twitter:image" content={imageSrc} />
 </svelte:head>
 
-<JsonLd data={[productJsonLd(product, site), breadcrumbJsonLd(breadcrumbs, site)]} />
+<JsonLd data={[productJsonLd(product, site, reviews), breadcrumbJsonLd(breadcrumbs, site)]} />
 
 <svelte:window
 	onkeydown={(event) => {
@@ -216,9 +236,13 @@
 		<div class="contents lg:flex lg:w-7/12 lg:flex-col lg:gap-12">
 			<div class="order-1 min-w-0">
 				<div class="relative aspect-[687/747] overflow-hidden rounded-lg bg-surface-sunken">
-					{#if imageSrc}
+					{#if heroImage.src}
 						<img
-							src={imageSrc}
+							src={heroImage.src}
+							srcset={heroImage.srcset}
+							sizes={heroImage.sizes}
+							width={heroImage.width}
+							height={heroImage.height}
 							alt={product.name}
 							class="h-full w-full object-cover"
 							fetchpriority="high"
@@ -261,6 +285,8 @@
 								<img
 									src={image.sizes?.thumbnail ?? image.url}
 									alt=""
+									width="240"
+									height="240"
 									loading="lazy"
 									decoding="async"
 									class="h-full w-full object-cover"
