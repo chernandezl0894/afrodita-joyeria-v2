@@ -5,7 +5,7 @@
 ## Estado actual
 
 - **Fase:** producción activa. v2 sirve `afrodita-joyeria.com`; Culqi live + 3DS; reembolsos sincronizados con EC Shop.
-- **Último hito:** hardening de producción completo, incluido replay de DLQ y reconciliación horaria de órdenes `sync_failed`.
+- **Último hito:** checkout con estados de carga por etapa, fix del `shipping_type` en la integración con EC Shop y verificación sintética de creación de orden sin cobro.
 - **Preview AWS:** `https://de8870zdv2cu4.cloudfront.net` (HTTP 200).
 - **Dominio comercial:** `https://afrodita-joyeria.com/` apunta a CloudFront.
 - **Tienda fuente:** `https://ec-shop.store` — catálogo, stock y pedidos.
@@ -45,6 +45,9 @@
 - [x] Rol de deploy acotado (`afrodita-github-deploy-scoped`); admin queda como break-glass.
 - [x] `Infra Diff` con `cdk diff` usando el rol acotado.
 - [x] Replay de DLQ y reconciliación horaria de órdenes `sync_failed`.
+- [x] Checkout con estados de carga por etapa y aviso al intentar salir durante el pago.
+- [x] Integración EC Shop: `shipping_type` normalizado (`delivery` → `scheduled`) y validado en ambos lados.
+- [x] Verificación sintética del fix: orden remota 319 creada y cancelada, sin cobro.
 - [ ] Backups exportados a S3 si se requiere retención mayor a PITR.
 - [ ] Search Console y revisión de redirecciones SEO.
 
