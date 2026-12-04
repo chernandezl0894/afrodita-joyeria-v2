@@ -20,7 +20,7 @@
 
 Tienda de joyería fina en Perú. Este repositorio contiene el storefront propio, la API y la infraestructura serverless que reemplazan la tienda sobre VPS por una plataforma en AWS, manteniendo la sincronización con la tienda principal `ec-shop.store`.
 
-> **Estado:** v2 en producción en `afrodita-joyeria.com`. Storefront, catálogo, carrito, checkout con Culqi live + 3DS, reseñas, admin de solo lectura, reembolsos sincronizados con EC Shop y Fathom activos. Pendiente: Libro de Reclamaciones y hardening operativo.
+> **Estado:** v2 en producción en `afrodita-joyeria.com`. Storefront, catálogo, carrito, checkout con Culqi live + 3DS y estados de carga, reseñas, admin de solo lectura, reembolsos sincronizados con EC Shop, Libro de Reclamaciones, Fathom y hardening operativo activos. Pendiente: validar el correo de compra con una orden nueva, configurar la moneda de Fathom y enviar el sitemap a Search Console.
 
 ---
 
@@ -61,7 +61,7 @@ Construir una tienda propia que:
 - Pagos reales con Culqi, 3DS y reembolsos sincronizados desde EC Shop.
 - Fathom para analytics y eventos de ecommerce.
 
-**Pendiente para cerrar el reemplazo:** Libro de Reclamaciones, hardening (PITR, alarmas, IAM, rate limit) y validación del correo de compra con una orden nueva.
+**Pendiente para cerrar el reemplazo:** validar el correo de compra con una orden nueva, configurar la moneda del sitio en Fathom y enviar el sitemap a Search Console.
 
 ### VPS tradicional vs. esta arquitectura
 
@@ -99,6 +99,16 @@ GitHub Actions (OIDC) ──► AWS CDK ──► Lambda, API, DynamoDB, CloudFr
 - El **checkout** reserva stock, tokeniza el pago con Culqi y confirma la orden mediante un worker idempotente.
 - La **API admin** valida el JWT de Cognito y el grupo `admin`; el panel es de solo lectura.
 - Las **imágenes** se sirven por CloudFront con cache agresivo.
+
+## Operación y fiabilidad
+
+- **DLQ de pagos:** `backend/cmd/replay-dlq` reenvía mensajes a la cola principal con `-dry-run` y `-limit`.
+- **Reconciliación:** la Lambda de cleanup reintenta cada hora las órdenes `sync_failed` con el `culqiChargeId`.
+- **Limpieza:** cancela órdenes `pending_payment`/`reserved` abandonadas cada hora.
+- **Observabilidad:** alarmas de API, worker, sync, DLQ y antigüedad de cola; logs JSON con 14 días de retención; PITR en DynamoDB.
+- **Borde:** rate limiting de 50 req/s, headers de seguridad en CloudFront e IAM de despliegue acotado.
+
+Ver el [runbook de operaciones](docs/13-runbook-operaciones.md) y [DLQ/reconciliación](docs/25-dlq-reconciliacion.md).
 
 ## Stack
 
@@ -151,6 +161,8 @@ afrodita-joyeria-v2/
 - [Desarrollo local](docs/17-dev-local.md)
 - [Runbook de operaciones](docs/13-runbook-operaciones.md)
 - [Logs en vivo](docs/22-logs-en-vivo.md)
+- [Hardening de producción](docs/24-hardening-produccion.md)
+- [DLQ y reconciliación](docs/25-dlq-reconciliacion.md)
 - [Estado y pendientes](PROGRESS.md)
 
 ---
