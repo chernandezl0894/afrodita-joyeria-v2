@@ -32,9 +32,10 @@
 - [x] Confirmación de compra por correo desde EC Shop en órdenes de integración.
 - [x] Callback de Cognito corregido para usar `https://afrodita-joyeria.com/admin/callback`.
 - [x] Logs en vivo documentados en `docs/22-logs-en-vivo.md`.
-- [ ] Libro de Reclamaciones virtual.
+- [x] Libro de Reclamaciones: formulario Afrodita + API interna EC Shop.
 - [ ] Configurar la moneda del sitio en Fathom y validar eventos con tráfico real.
 - [ ] Probar el correo de compra con una orden nueva después del deploy.
+- [ ] Crear el token SSM de reclamos y desplegar Afrodita/EC Shop.
 - [ ] Hardening: PITR/backups, alarmas, IAM, rate limiting, headers y retención de logs.
 - [ ] Limpieza de órdenes `pending_payment`/`reserved` y replay de DLQ.
 - [ ] Search Console y revisión de redirecciones SEO.

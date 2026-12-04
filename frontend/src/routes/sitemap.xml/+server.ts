@@ -10,6 +10,7 @@ export const GET: RequestHandler = async () => {
 	const entries = [
 		{ loc: `${base}/`, lastmod: undefined as string | undefined },
 		{ loc: `${base}/politicas`, lastmod: undefined as string | undefined },
+		{ loc: `${base}/libro-de-reclamaciones`, lastmod: undefined as string | undefined },
 		...policyList.map((policy) => ({
 			loc: `${base}/politicas/${policy.slug}`,
 			lastmod: undefined as string | undefined

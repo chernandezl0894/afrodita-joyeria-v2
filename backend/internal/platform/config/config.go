@@ -35,6 +35,10 @@ type Config struct {
 	EcshopWebhookSecretParam string
 	EcshopWebhookSecret      string
 
+	EcshopComplaintsURL        string
+	EcshopComplaintsTokenParam string
+	EcshopComplaintsToken      string
+
 	AllowedOrigins []string
 }
 
@@ -43,28 +47,31 @@ func Load() Config {
 	env := getenv("APP_ENV", "dev")
 
 	return Config{
-		Env:                      env,
-		Port:                     getenv("PORT", "8080"),
-		LogLevel:                 parseLevel(getenv("LOG_LEVEL", "info")),
-		CatalogTable:             getenv("CATALOG_TABLE", "afrodita-dev-catalog"),
-		SyncTable:                getenv("SYNC_TABLE", "afrodita-dev-sync"),
-		OrdersTable:              getenv("ORDERS_TABLE", "afrodita-dev-orders"),
-		MainStoreBaseURL:         getenv("MAINSTORE_BASE_URL", "https://ec-shop.store"),
-		MainStoreTokenParam:      getenv("MAINSTORE_TOKEN_PARAM", "/afrodita/dev/mainstore/token"),
-		MainStoreBrandIDParam:    getenv("MAINSTORE_BRAND_ID_PARAM", "/afrodita/dev/mainstore/brand-id"),
-		MainStoreToken:           getenv("MAINSTORE_TOKEN", ""),
-		MainStoreBrandID:         getenv("MAINSTORE_BRAND_ID", ""),
-		AWSRegion:                getenv("AWS_REGION", "us-east-1"),
-		CulqiBaseURL:             getenv("CULQI_BASE_URL", "https://api.culqi.com"),
-		CulqiSecretKeyParam:      getenv("CULQI_SECRET_KEY_PARAM", "/afrodita/dev/culqi/secret-key"),
-		CulqiSecretKey:           getenv("CULQI_SECRET_KEY", ""),
-		CulqiFake:                parseBool(getenv("CULQI_FAKE", "true")),
-		CheckoutDryRun:           parseBool(getenv("CHECKOUT_DRY_RUN", getenv("CULQI_FAKE", "true"))),
-		PaymentQueueURL:          getenv("PAYMENT_QUEUE_URL", ""),
-		PaymentMaxAttempts:       parseInt(getenv("PAYMENT_MAX_ATTEMPTS", "5"), 5),
-		EcshopWebhookSecretParam: getenv("ECSHOP_WEBHOOK_SECRET_PARAM", "/afrodita/"+env+"/ecshop/webhook-secret"),
-		EcshopWebhookSecret:      getenv("ECSHOP_WEBHOOK_SECRET", ""),
-		AllowedOrigins:           parseCSV(getenv("ALLOWED_ORIGINS", "http://localhost:5173")),
+		Env:                        env,
+		Port:                       getenv("PORT", "8080"),
+		LogLevel:                   parseLevel(getenv("LOG_LEVEL", "info")),
+		CatalogTable:               getenv("CATALOG_TABLE", "afrodita-dev-catalog"),
+		SyncTable:                  getenv("SYNC_TABLE", "afrodita-dev-sync"),
+		OrdersTable:                getenv("ORDERS_TABLE", "afrodita-dev-orders"),
+		MainStoreBaseURL:           getenv("MAINSTORE_BASE_URL", "https://ec-shop.store"),
+		MainStoreTokenParam:        getenv("MAINSTORE_TOKEN_PARAM", "/afrodita/dev/mainstore/token"),
+		MainStoreBrandIDParam:      getenv("MAINSTORE_BRAND_ID_PARAM", "/afrodita/dev/mainstore/brand-id"),
+		MainStoreToken:             getenv("MAINSTORE_TOKEN", ""),
+		MainStoreBrandID:           getenv("MAINSTORE_BRAND_ID", ""),
+		AWSRegion:                  getenv("AWS_REGION", "us-east-1"),
+		CulqiBaseURL:               getenv("CULQI_BASE_URL", "https://api.culqi.com"),
+		CulqiSecretKeyParam:        getenv("CULQI_SECRET_KEY_PARAM", "/afrodita/dev/culqi/secret-key"),
+		CulqiSecretKey:             getenv("CULQI_SECRET_KEY", ""),
+		CulqiFake:                  parseBool(getenv("CULQI_FAKE", "true")),
+		CheckoutDryRun:             parseBool(getenv("CHECKOUT_DRY_RUN", getenv("CULQI_FAKE", "true"))),
+		PaymentQueueURL:            getenv("PAYMENT_QUEUE_URL", ""),
+		PaymentMaxAttempts:         parseInt(getenv("PAYMENT_MAX_ATTEMPTS", "5"), 5),
+		EcshopWebhookSecretParam:   getenv("ECSHOP_WEBHOOK_SECRET_PARAM", "/afrodita/"+env+"/ecshop/webhook-secret"),
+		EcshopWebhookSecret:        getenv("ECSHOP_WEBHOOK_SECRET", ""),
+		EcshopComplaintsURL:        getenv("ECSHOP_COMPLAINTS_URL", "https://ec-shop.store/api/v1/complaints"),
+		EcshopComplaintsTokenParam: getenv("ECSHOP_COMPLAINTS_TOKEN_PARAM", "/afrodita/"+env+"/ecshop/complaints-token"),
+		EcshopComplaintsToken:      getenv("ECSHOP_COMPLAINTS_TOKEN", ""),
+		AllowedOrigins:             parseCSV(getenv("ALLOWED_ORIGINS", "http://localhost:5173")),
 	}
 }
 
