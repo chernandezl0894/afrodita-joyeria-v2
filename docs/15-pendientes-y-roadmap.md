@@ -1,6 +1,6 @@
 # Pendientes y roadmap
 
-> Actualizado: 2026-12-04. Estado: v2 en producción en `afrodita-joyeria.com`; Culqi live + 3DS; reembolsos EC Shop → Afrodita sincronizados; Fathom activo. Pendiente: Libro de Reclamaciones y hardening.
+> Actualizado: 2026-12-04. Estado: v2 en producción en `afrodita-joyeria.com`; Culqi live + 3DS; reembolsos EC Shop → Afrodita sincronizados; Libro de Reclamaciones, hardening y correo de compra validados; Fathom activo. Pendiente: moneda/eventos de Fathom y Search Console.
 
 ## 1. Estado actual
 
@@ -323,12 +323,11 @@ WhatsApp Cloud API
 
 ## 8. Orden recomendado
 
-1. **Validar correo de compra con una orden nueva.**
-2. **Fathom/SEO:** moneda, eventos y Search Console.
-3. **Concurrencia/S3 assets.**
-4. **Reseñas de producto.**
-5. **WhatsApp chatbot (proyecto separado).**
-6. **Mejoras de conversión y marketing.**
+1. **Fathom/SEO:** moneda, eventos y Search Console.
+2. **Concurrencia/S3 assets.**
+3. **Reseñas de producto.**
+4. **WhatsApp chatbot (proyecto separado).**
+5. **Mejoras de conversión y marketing.**
 
 ---
 
@@ -338,7 +337,7 @@ WhatsApp Cloud API
 - [x] Pago real probado de extremo a extremo.
 - [x] Orden `paid → synced` visible en la tienda.
 - [x] Reembolso EC Shop → Afrodita sincronizado.
-- [ ] Correo de confirmación validado con una orden nueva.
+- [x] Correo de confirmación validado con una orden nueva.
 - [x] DLQ sin mensajes y alarmas suscritas.
 - [x] Backups y retención configurados (PITR + logs de 14 días).
 - [x] Libro de Reclamaciones publicado.
