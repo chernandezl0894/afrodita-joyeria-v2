@@ -242,6 +242,7 @@ func (s *Service) Prepare(ctx context.Context, input PrepareInput) (Preparation,
 	}
 
 	if err := s.repo.Create(ctx, order); err != nil {
+		s.logger.Error("checkout.order_create_failed", "order_id", order.ID, "error", err)
 		return Preparation{}, err
 	}
 
@@ -353,6 +354,7 @@ func (s *Service) Confirm(ctx context.Context, input ConfirmInput) (Confirmation
 			Items: orderItemRequests(order),
 		})
 		if err != nil {
+			s.logger.Error("checkout.remote_order.failed", "order_id", order.ID, "error", err)
 			var apiErr *mainstore.APIError
 			if errors.As(err, &apiErr) && apiErr.Status == 422 {
 				return Confirmation{}, &StockError{Detail: apiErr.Message}

@@ -155,7 +155,7 @@ func (c *Client) apiError(resp *http.Response) error {
 	case resp.StatusCode == http.StatusTooManyRequests:
 		return ErrRateLimited
 	case resp.StatusCode >= http.StatusInternalServerError:
-		return ErrUnavailable
+		return fmt.Errorf("%w: status %d", ErrUnavailable, resp.StatusCode)
 	}
 
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 8192))
