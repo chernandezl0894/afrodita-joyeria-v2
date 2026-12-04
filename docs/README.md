@@ -2,7 +2,7 @@
 
 > Índice de documentación. Última actualización: **2026-12-03**.
 >
-> Estado: v2 desplegada en AWS; dominio en CloudFront; checkout en modo prueba; analytics con Fathom listo para activar.
+> Estado: v2 en producción en `afrodita-joyeria.com`; Culqi live + 3DS; reembolsos EC Shop → Afrodita sincronizados; Fathom activo; falta hardening y Libro de Reclamaciones.
 
 ## Empezar aquí
 
@@ -42,6 +42,7 @@
 | [19 — Analytics con Fathom](19-analytics-fathom.md) | Script, eventos de ecommerce y API v1 |
 | [20 — Culqi en producción](20-culqi-produccion.md) | Llaves live, 3DS, pago controlado y rollback |
 | [21 — Reembolsos EC Shop → Afrodita](21-webhook-reembolsos-ecshop.md) | Webhook HMAC, estados y correos |
+| [22 — Logs en vivo](22-logs-en-vivo.md) | CloudWatch, filtros y eventos clave |
 
 ## Reglas de continuidad
 

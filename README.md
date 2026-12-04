@@ -20,7 +20,7 @@
 
 Tienda de joyería fina en Perú. Este repositorio contiene el storefront propio, la API y la infraestructura serverless que reemplazan la tienda sobre VPS por una plataforma en AWS, manteniendo la sincronización con la tienda principal `ec-shop.store`.
 
-> **Estado:** storefront, catálogo, carrito, checkout, reseñas y admin implementados. La v2 está desplegada en AWS; el dominio comercial y los pagos reales quedan para el cutover final. Hasta entonces, `afrodita-joyeria.com` sigue sirviendo el stack anterior.
+> **Estado:** v2 en producción en `afrodita-joyeria.com`. Storefront, catálogo, carrito, checkout con Culqi live + 3DS, reseñas, admin de solo lectura, reembolsos sincronizados con EC Shop y Fathom activos. Pendiente: Libro de Reclamaciones y hardening operativo.
 
 ---
 
@@ -58,8 +58,10 @@ Construir una tienda propia que:
 - Costo variable por uso, con presupuesto y alarmas, en lugar de una cuota fija de VPS.
 - Storefront con colecciones, ficha de producto, reseñas, carrito, checkout y confirmación; admin de solo lectura para inventario, órdenes y sync.
 - Catálogo, stock y pedidos integrados con `ec-shop.store`.
+- Pagos reales con Culqi, 3DS y reembolsos sincronizados desde EC Shop.
+- Fathom para analytics y eventos de ecommerce.
 
-**Pendiente para cerrar el reemplazo:** asociar el dominio, activar pagos reales y retirar el VPS después de validar el cutover.
+**Pendiente para cerrar el reemplazo:** Libro de Reclamaciones, hardening (PITR, alarmas, IAM, rate limit) y validación del correo de compra con una orden nueva.
 
 ### VPS tradicional vs. esta arquitectura
 
@@ -148,6 +150,7 @@ afrodita-joyeria-v2/
 - [Prompt para continuar en otra sesión](docs/16-prompt-continuacion.md)
 - [Desarrollo local](docs/17-dev-local.md)
 - [Runbook de operaciones](docs/13-runbook-operaciones.md)
+- [Logs en vivo](docs/22-logs-en-vivo.md)
 - [Estado y pendientes](PROGRESS.md)
 
 ---
@@ -193,4 +196,4 @@ cd ../backend && go test ./...
 cd ../infra && npx aws-cdk synth
 ```
 
-El modo de prueba del checkout está controlado por `PUBLIC_CHECKOUT_DRY_RUN`; con la llave pública vacía se usa el modo fake y no se realizan cobros.
+En producción `CHECKOUT_DRY_RUN=false` y se usan llaves live de Culqi. En local, con la llave pública vacía se usa el modo fake y no se realizan cobros.

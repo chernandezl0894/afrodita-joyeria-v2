@@ -422,31 +422,30 @@ pnpm dev
 
 ## 13. Checklist de configuración
 
-- [ ] AWS SSO configurado.
-- [ ] CDK bootstrap ejecutado.
-- [ ] Decidido el DNS: Route 53 (recomendado) o Namecheap.
-- [ ] Hosted zone creada y nameservers cambiados (si Route 53) **o** ALIAS/CNAME configurados en Namecheap.
-- [ ] Registros MX/TXT copiados y verificados.
-- [ ] Certificado ACM emitido.
-- [ ] Parámetros SSM creados (3).
+- [x] AWS SSO configurado.
+- [x] CDK bootstrap ejecutado.
+- [x] DNS en Namecheap con ALIAS/CNAME a CloudFront.
+- [x] Certificado ACM emitido para apex y `www`.
+- [x] Parámetros SSM creados, incluido el secreto de webhook EC Shop.
 - [x] Token y `brand_id` de la tienda principal configurados.
-- [x] Culqi en modo test probado.
-- [ ] Fathom Site ID configurado (solo al lanzar).
+- [x] Culqi live + 3DS validado.
+- [x] Fathom Site ID configurado (`AUSAECXA`).
 - [x] Usuario admin de Cognito creado y en grupo `admin`.
 - [x] Variables y secretos de GitHub configurados.
 - [x] Presupuesto AWS con alertas.
 
 ---
 
-## 14. Estado actual del despliegue (2026-12-01)
+## 14. Estado actual del despliegue (2026-12-04)
 
+- **Producción:** `https://afrodita-joyeria.com/`
 - **Preview v2:** `https://de8870zdv2cu4.cloudfront.net`
-- **Dominio comercial:** `https://afrodita-joyeria.com/` sigue apuntando al stack anterior (nginx/Laravel) hasta el cutover; no asumir que el dominio ya sirve la v2.
 - **API:** `https://deqifh3xn5.execute-api.us-east-1.amazonaws.com`
 - **Web stack:** `AfroditaDevWeb`
-- **Checkout:** `CHECKOUT_DRY_RUN=true`; no cobra ni reserva stock.
-- **Variable `CULQI_FAKE`:** `false` en GitHub, pero el dry-run mantiene el checkout sin cobro real.
-- **Sesión admin:** `SESSION_SECRET` se inyecta desde GitHub Actions Secrets y ya fue rotado; no hay fallback en el código.
-- **Configuración de deploy:** `BUDGET_EMAIL`, `ADMIN_EMAIL` y `COGNITO_DOMAIN_PREFIX` viven en GitHub Variables; no en el código.
-- **Historial Git:** los valores antiguos (correo/ID de cuenta y secreto de sesión previo) permanecen en commits históricos. El secreto anterior ya no es válido; una purga total requiere reescritura de historial coordinada.
-- **Documentación de continuidad:** `docs/16-prompt-continuacion.md`, `docs/18-ui-storefront.md` y `PROGRESS.md`.
+- **Checkout:** `CHECKOUT_DRY_RUN=false`; Culqi live + Culqi3DS.
+- **Variable `CULQI_FAKE`:** `false`.
+- **Reembolsos:** webhook HMAC EC Shop → Afrodita; secreto en `/afrodita/dev/ecshop/webhook-secret`.
+- **Sesión admin:** `SESSION_SECRET` desde GitHub Actions Secrets; callback de Cognito en `https://afrodita-joyeria.com/admin/callback`.
+- **Configuración de deploy:** `BUDGET_EMAIL`, `ADMIN_EMAIL`, `COGNITO_DOMAIN_PREFIX`, `CULQI_PUBLIC_KEY`, `FATHOM_SITE_ID` viven en GitHub Variables.
+- **Historial Git:** los valores antiguos permanecen en commits históricos; el secreto anterior ya no es válido.
+- **Documentación de continuidad:** `docs/16-prompt-continuacion.md`, `docs/18-ui-storefront.md`, `docs/22-logs-en-vivo.md` y `PROGRESS.md`.

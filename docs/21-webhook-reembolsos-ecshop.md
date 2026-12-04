@@ -1,6 +1,8 @@
 # 21 — Reembolsos EC Shop → Afrodita
 
 > Actualizado: 2026-12-04. EC Shop es el dueño del reembolso y del cobro original. Afrodita solo sincroniza el estado local.
+>
+> **Estado:** endpoint desplegado y probado (`200`), orden `01M8Z5F4W73Q5HTAW445FG0PGH` pasó a `refunded`. El stock de la orden legacy se restauró manualmente porque se creó antes de `stock_discounted_at`.
 
 ## 1. Decisión
 

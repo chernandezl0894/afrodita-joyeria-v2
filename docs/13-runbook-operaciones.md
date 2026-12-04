@@ -2,6 +2,8 @@
 
 > Guía para diagnosticar y resolver incidentes en producción.
 
+> Para seguir logs en vivo, filtros de errores y eventos de checkout, ver [22 — Logs en vivo](22-logs-en-vivo.md).
+
 ---
 
 ## 1. Alarmas y primeras acciones

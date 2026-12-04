@@ -1,6 +1,6 @@
 # 19 — Analytics con Fathom
 
-> Actualizado: 2026-12-03. Fathom es la analítica del storefront: cookieless, sin banner de consentimiento para analytics y con eventos de ecommerce.
+> Actualizado: 2026-12-04. Fathom es la analítica del storefront: cookieless, sin banner de consentimiento para analytics y con eventos de ecommerce. Site ID activo: `AUSAECXA`.
 
 ## 1. Qué necesitas para activarlo
 

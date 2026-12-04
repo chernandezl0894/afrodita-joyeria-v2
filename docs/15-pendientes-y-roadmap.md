@@ -1,6 +1,6 @@
 # Pendientes y roadmap
 
-> Actualizado: 2026-12-03. Estado: v2 desplegada en AWS; UI completa; checkout en modo prueba; certificado ACM emitido y dominio pendiente de cutover.
+> Actualizado: 2026-12-04. Estado: v2 en producción en `afrodita-joyeria.com`; Culqi live + 3DS; reembolsos EC Shop → Afrodita sincronizados; Fathom activo. Pendiente: Libro de Reclamaciones y hardening.
 
 ## 1. Estado actual
 
@@ -11,20 +11,23 @@
 | Contenedor, header y footer consistentes | ✅ |
 | Reseñas de tienda (marquee) | ✅ |
 | Reseñas de producto | 🟡 0; falta activar el flujo real |
-| Checkout, Culqi Custom Checkout + 3DS, SQS, DLQ y worker | ✅ en modo prueba; falta llaves live |
+| Checkout, Culqi Custom Checkout + 3DS, SQS, DLQ y worker | ✅ live, pago real validado |
 | Admin de solo lectura | ✅ |
-| Secretos de despliegue y `SESSION_SECRET` | ✅ movidos a GitHub y rotados |
-| Dominio / cutover | ⏳ el dominio sigue en el stack anterior |
-| Correos transaccionales | 🟡 confirmación de compra vía EC Shop; faltan envío, reseñas y recuperación |
-| Reembolsos EC Shop → Afrodita | ✅ webhook HMAC y estado `refunded` |
+| Secretos de despliegue y `SESSION_SECRET` | ✅ movidos a GitHub/SSM y rotados |
+| Dominio / cutover | ✅ CloudFront + TLS + DNS |
+| Correos transaccionales | 🟡 confirmación de compra vía EC Shop; falta validar y completar envío/reseñas |
+| Reembolsos EC Shop → Afrodita | ✅ webhook HMAC, estado `refunded` y stock corregido |
 | Analytics (Fathom) | ✅ script + eventos; falta moneda y validar tráfico real |
+| Logs en vivo | ✅ documentados en `docs/22-logs-en-vivo.md` |
+| Libro de Reclamaciones | ⏳ pendiente |
+| Hardening | 🟡 pendiente PITR, alarmas, IAM, rate limit, headers |
 | WhatsApp / chatbot | ⏳ propuesto |
-| Documentación de continuidad | ✅ README, PROGRESS, docs/16, docs/18 |
+| Documentación de continuidad | ✅ README, PROGRESS, docs/16, docs/18, docs/22 |
 
 URLs actuales:
 
+- Producción: `https://afrodita-joyeria.com/`
 - Preview v2: `https://de8870zdv2cu4.cloudfront.net`
-- Tienda actual: `https://afrodita-joyeria.com/` (legacy hasta cutover)
 - API: `https://deqifh3xn5.execute-api.us-east-1.amazonaws.com`
 - Admin: `/admin`
 - Tienda fuente: `https://ec-shop.store`
@@ -32,44 +35,39 @@ URLs actuales:
 
 Modo actual:
 
-- `CHECKOUT_DRY_RUN=true`
-- Culqi con llaves de prueba
-- SQS/DLQ desplegados, pero sin mensajes mientras el checkout esté en dry-run
+- `CHECKOUT_DRY_RUN=false`
+- Culqi live + Culqi3DS
+- SQS/DLQ operativos
 - `SESSION_SECRET` fuerte en GitHub Actions, sin fallback en el código
+- Webhook EC Shop → Afrodita con HMAC
 
 ---
 
-## 2. Bloqueantes antes de producción (P0)
+## 2. Producción y pendientes P0
 
 ### 2.1 Dominio y cutover
 
-- Asociar dominio y certificado TLS a CloudFront.
-- Crear/validar hosted zone y registros DNS.
-- Redirigir el dominio antiguo al nuevo (301) cuando corresponda.
-- Actualizar:
-  - `SITE_URL`
-  - `ADMIN_BASE_URL`
-  - callbacks y logout de Cognito
-  - `PUBLIC_API_BASE_URL` si se publica un dominio de API
-- Revisar cookies, `SameSite`, CORS y `Origin` de checkout.
+- [x] Dominio y certificado TLS en CloudFront.
+- [x] DNS en Namecheap apuntando a CloudFront.
+- [x] Redirect `www` → apex.
+- [x] `SITE_URL`, `ADMIN_BASE_URL` y callbacks de Cognito.
+- [x] CORS restringido y cookies de sesión revisadas.
 
 ### 2.2 Pagos reales
 
-- Guardar la secret key **live** de Culqi en SSM.
-- Configurar `CULQI_PUBLIC_KEY` live y `CULQI_FAKE=false`.
-- Pasar `CHECKOUT_DRY_RUN=false`.
-- Hacer un pago controlado y verificar:
-  - orden local `paid`
-  - worker SQS la pasa a `synced`
-  - orden visible y pagada en `ec-shop.store`
-- Confirmar la suscripción de email del topic `CheckoutAlerts`.
+- [x] Secret key live en SSM.
+- [x] `CULQI_PUBLIC_KEY` live y `CULQI_FAKE=false`.
+- [x] `CHECKOUT_DRY_RUN=false`.
+- [x] Pago real validado y reembolsado.
+- [x] Worker SQS y orden `synced` verificados.
+- [ ] Confirmar la suscripción de email del topic `CheckoutAlerts`.
 
 ### 2.3 Seguridad y configuración
 
 - [x] `SESSION_SECRET` fuerte en GitHub Actions y rotado; sin fallback en el código.
 - [x] Correos personales e ID de cuenta fuera de los defaults de infraestructura.
 - [x] Secretos de despliegue en GitHub Variables/Secrets; `.env` fuera de Git.
-- [ ] Restringir CORS a los dominios reales (hoy `*`).
+- [x] Restringir CORS a los dominios reales.
 - [ ] Revisar IAM de mínimo privilegio.
 - [ ] Activar backups/PITR de DynamoDB.
 - [ ] Revisar retención de logs.
@@ -325,25 +323,28 @@ WhatsApp Cloud API
 
 ## 8. Orden recomendado
 
-1. **Cutover del dominio + Cognito + variables.**
-2. **Culqi live + `CHECKOUT_DRY_RUN=false` + pago controlado.**
-3. **Concurrencia/S3 assets + alarmas + backups.**
-4. **Correos transaccionales con SES.**
+1. **Libro de Reclamaciones virtual.**
+2. **Validar correo de compra con una orden nueva.**
+3. **Hardening:** PITR/backups, IAM, alarmas, rate limit, headers y retención.
+4. **Concurrencia/S3 assets.**
 5. **Replay DLQ + reconciliación + limpieza de órdenes.**
-6. **Reseñas de producto.**
-7. **WhatsApp chatbot (proyecto separado).**
-8. **Mejoras de conversión y marketing.**
+6. **Fathom/SEO:** moneda, eventos y Search Console.
+7. **Reseñas de producto.**
+8. **WhatsApp chatbot (proyecto separado).**
+9. **Mejoras de conversión y marketing.**
 
 ---
 
 ## 9. Criterios para considerar “producción lista”
 
-- Dominio con TLS y redirecciones.
-- Pago real probado de extremo a extremo.
-- Orden `paid → synced` visible en la tienda.
-- Correo de confirmación recibido.
-- DLQ sin mensajes y alarmas suscritas.
-- Backups y retención configurados.
-- Políticas legales publicadas.
-- CORS restringido.
-- Concurrencia suficiente para el tráfico esperado.
+- [x] Dominio con TLS y redirecciones.
+- [x] Pago real probado de extremo a extremo.
+- [x] Orden `paid → synced` visible en la tienda.
+- [x] Reembolso EC Shop → Afrodita sincronizado.
+- [ ] Correo de confirmación validado con una orden nueva.
+- [ ] DLQ sin mensajes y alarmas suscritas.
+- [ ] Backups y retención configurados.
+- [ ] Libro de Reclamaciones publicado.
+- [x] Políticas legales base publicadas.
+- [x] CORS restringido.
+- [ ] Concurrencia suficiente para el tráfico esperado.

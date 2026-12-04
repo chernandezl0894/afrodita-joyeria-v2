@@ -2,6 +2,8 @@
 
 > Actualizado: 2026-12-03. Runbook para pasar de `CHECKOUT_DRY_RUN=true` a cobros reales con Culqi.
 
+> **Estado 2026-12-04:** Culqi live activo. Pago real validado (`chr_live_...`), orden `synced` y reembolso sincronizado desde EC Shop. Si la tarjeta usada no disparó 3DS, falta una prueba explícita con una tarjeta que lo requiera.
+
 ## 1. Estado del código
 
 El checkout ya contempla:
@@ -121,16 +123,16 @@ También puedes volver a una llave pública de integración y a un secreto `sk_t
 
 ## 9. Checklist de salida a producción
 
-- [ ] Secreto `sk_live_...` en SSM.
-- [ ] `CULQI_PUBLIC_KEY=pk_live_...`.
-- [ ] `CULQI_FAKE=false`.
-- [ ] `CHECKOUT_DRY_RUN=false`.
-- [ ] Deploy verde.
-- [ ] Pago real de monto mínimo aprobado.
-- [ ] 3DS probado con una tarjeta que lo requiera.
-- [ ] Orden `paid → synced` y visible en `ec-shop.store`.
-- [ ] Reembolso de la prueba realizado.
-- [ ] DLQ vacía.
+- [x] Secreto `sk_live_...` en SSM.
+- [x] `CULQI_PUBLIC_KEY=pk_live_...`.
+- [x] `CULQI_FAKE=false`.
+- [x] `CHECKOUT_DRY_RUN=false`.
+- [x] Deploy verde.
+- [x] Pago real de monto mínimo aprobado.
+- [ ] 3DS probado explícitamente con una tarjeta que lo requiera (si la prueba inicial no lo disparó).
+- [x] Orden `paid → synced` y visible en `ec-shop.store`.
+- [x] Reembolso de la prueba realizado y sincronizado con Afrodita.
+- [ ] DLQ vacía verificada después de tráfico real.
 - [ ] Alarmas de checkout revisadas.
 
 ## 10. Pendientes operativos

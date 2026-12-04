@@ -13,10 +13,11 @@ CONTEXTO RÁPIDO
 ---------------
 - Tienda propia serverless en AWS; reemplaza la tienda anterior sobre VPS.
 - Tienda fuente: https://ec-shop.store (catálogo, stock y pedidos).
+- Producción: https://afrodita-joyeria.com (CloudFront + TLS).
 - Preview v2: https://de8870zdv2cu4.cloudfront.net
-- Dominio comercial: https://afrodita-joyeria.com (sigue en el stack anterior hasta el cutover).
-- Documentación de estado: README.md, PROGRESS.md, docs/18-ui-storefront.md.
-- UI del storefront completa; checkout en modo prueba.
+- Documentación de estado: README.md, PROGRESS.md, docs/18-ui-storefront.md, docs/22-logs-en-vivo.md.
+- UI completa; checkout live con Culqi + 3DS; reembolsos EC Shop → Afrodita; Fathom activo.
+- Pendiente: Libro de Reclamaciones y hardening.
 - Las herramientas de agentes no se versionan en este repo.
 
 ======================================================================
@@ -27,7 +28,8 @@ Continúa el proyecto Afrodita Joyería v2.
 
 ANTES DE HACER CAMBIOS
 1. Lee README.md, PROGRESS.md, docs/16-prompt-continuacion.md,
-   docs/18-ui-storefront.md, docs/15-pendientes-y-roadmap.md y docs/17-dev-local.md.
+   docs/18-ui-storefront.md, docs/22-logs-en-vivo.md,
+   docs/15-pendientes-y-roadmap.md y docs/17-dev-local.md.
 2. Revisa git status, la rama actual y git log --oneline -5.
 3. Confirma en 5 líneas qué existe hoy y cuál es el siguiente paso pendiente.
 4. No escribas código todavía. Espera mi confirmación.
@@ -44,12 +46,13 @@ REGLAS
 - Prefiere PR; el push directo a `main` omite los required checks.
 
 SIGUIENTE OBJETIVO RECOMENDADO
-Preparar el cutover del dominio:
-1. ACM en us-east-1, alias de CloudFront y DNS.
-2. SITE_URL, ADMIN_BASE_URL y callbacks de Cognito.
-3. Cookies, CORS, redirects y Search Console.
-4. Validación con el dominio final.
-5. Después: Culqi live, secreto en SSM, `CHECKOUT_DRY_RUN=false` y pago controlado.
+Libro de Reclamaciones virtual + hardening:
+1. Formulario, persistencia, número de reclamo y aviso al admin.
+2. PITR/backups de DynamoDB y alarmas de API/worker/5xx/sync stale.
+3. IAM mínimo, rate limiting y headers de seguridad.
+4. Limpieza de órdenes `pending_payment`/`reserved` y replay de DLQ.
+5. Probar el correo de compra con una orden nueva.
+6. Configurar moneda Peso en Fathom, validar eventos y Search Console.
 
 EMPIEZA AHORA
 Ejecuta la lectura y el diagnóstico. No modifiques archivos hasta que confirme.

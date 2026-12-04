@@ -1,37 +1,43 @@
 # Progreso — Afrodita Joyería v2
 
-> Seguimiento del proyecto. Última actualización: **2026-12-03**. El agente debe leer este archivo, `README.md`, `docs/16-prompt-continuacion.md` y `docs/18-ui-storefront.md` al inicio de cada sesión.
+> Seguimiento del proyecto. Última actualización: **2026-12-04**. El agente debe leer este archivo, `README.md`, `docs/16-prompt-continuacion.md`, `docs/18-ui-storefront.md`, `docs/22-logs-en-vivo.md` y `docs/15-pendientes-y-roadmap.md` al inicio de cada sesión.
 
 ## Estado actual
 
-- **Fase:** v2 desplegada en AWS; cutover de dominio y pagos reales pendiente.
-- **Último hito:** refresh completo del storefront (home, ficha, checkout, header/footer), endurecimiento de secretos y documentación de continuidad.
+- **Fase:** producción activa. v2 sirve `afrodita-joyeria.com`; Culqi live + 3DS; reembolsos sincronizados con EC Shop.
+- **Último hito:** cutover de dominio, pago real validado, 3DS, webhook de reembolsos EC Shop → Afrodita, correo de compra y corrección del callback de Cognito.
 - **Preview AWS:** `https://de8870zdv2cu4.cloudfront.net` (HTTP 200).
-- **Dominio comercial:** `https://afrodita-joyeria.com/` sigue apuntando al stack anterior (nginx/Laravel) hasta el cutover de DNS.
+- **Dominio comercial:** `https://afrodita-joyeria.com/` apunta a CloudFront.
 - **Tienda fuente:** `https://ec-shop.store` — catálogo, stock y pedidos.
-- **Checkout:** implementado, en `CHECKOUT_DRY_RUN=true` con llaves de prueba.
-- **Próximo paso:** cutover de dominio + Culqi live + hardening final.
-- **Bloqueos:** DNS/TLS, pago controlado real y protección de rama (el push directo omite los checks).
+- **Checkout:** live, `CHECKOUT_DRY_RUN=false`, con Custom Checkout, Culqi3DS y antifraude.
+- **Analytics:** Fathom activo con Site ID `AUSAECXA`; falta configurar la moneda y validar eventos con tráfico real.
+- **Próximo paso:** Libro de Reclamaciones virtual + hardening (PITR, alarmas, IAM, rate limiting, headers, limpieza de órdenes).
+- **Bloqueos:** ninguno crítico para cobrar. Pendiente legal y de fiabilidad.
 
 ---
 
-## Cutover de dominio (en curso 2026-12-03)
+## Producción y continuidad (2026-12-04)
 
-- [x] Certificado ACM solicitado en `us-east-1` para `afrodita-joyeria.com` y `www.afrodita-joyeria.com`; pendiente validar los CNAME en Namecheap.
-- [x] Páginas legales base adaptadas de EC Shop: privacidad, términos, devoluciones y envíos.
+- [x] Certificado ACM emitido y validado para `afrodita-joyeria.com` y `www.afrodita-joyeria.com`.
+- [x] CloudFront con aliases, TLS y redirect `www` → apex.
+- [x] DNS de Namecheap apuntando a CloudFront.
+- [x] Páginas legales: privacidad, términos, devoluciones y envíos.
 - [x] Datos de contacto y empresa unificados con EC Shop (`soporte@ec-shop.store`, +51 970 866 290, RUC 10419326939).
-- [x] `301` de `/login` al inicio, porque la v2 no tiene cuentas de cliente.
-- [x] Sitemap incluye el índice de políticas y las cuatro páginas legales.
-- [ ] Validar el certificado ACM en Namecheap.
-- [ ] Configurar aliases de CloudFront, redirect `www` → apex, CORS restringido y `ADMIN_BASE_URL`.
-- [ ] Cambiar el DNS de Namecheap a CloudFront.
-- [ ] Libro de reclamaciones virtual.
-- [x] Fathom Analytics configurado con Site ID `AUSAECXA`; script SPA y eventos de ecommerce desplegados.
-- [ ] Configurar la moneda del sitio en Fathom y validar pageviews/eventos con tráfico real.
-- [x] Checkout migrado a Culqi Custom Checkout + Culqi3DS, con antifraude y reintento sobre orden reservada.
-- [x] Llaves live cargadas, `CHECKOUT_DRY_RUN=false` y cobro real validado con 3DS.
-- [x] Reembolsos EC Shop → Afrodita por webhook HMAC; estado local `refunded`.
+- [x] `301` de `/login` al inicio.
+- [x] Sitemap incluye políticas.
+- [x] Fathom activo con Site ID `AUSAECXA`; script SPA y eventos de ecommerce.
+- [x] Checkout migrado a Culqi Custom Checkout + Culqi3DS, con antifraude.
+- [x] Llaves live cargadas, `CHECKOUT_DRY_RUN=false` y cobro real validado (`chr_live_...`).
+- [x] Reembolsos EC Shop → Afrodita por webhook HMAC; orden local `refunded` y stock corregido.
 - [x] Confirmación de compra por correo desde EC Shop en órdenes de integración.
+- [x] Callback de Cognito corregido para usar `https://afrodita-joyeria.com/admin/callback`.
+- [x] Logs en vivo documentados en `docs/22-logs-en-vivo.md`.
+- [ ] Libro de Reclamaciones virtual.
+- [ ] Configurar la moneda del sitio en Fathom y validar eventos con tráfico real.
+- [ ] Probar el correo de compra con una orden nueva después del deploy.
+- [ ] Hardening: PITR/backups, alarmas, IAM, rate limiting, headers y retención de logs.
+- [ ] Limpieza de órdenes `pending_payment`/`reserved` y replay de DLQ.
+- [ ] Search Console y revisión de redirecciones SEO.
 
 ---
 
@@ -127,29 +133,30 @@
 
 | Fase | Estado |
 |---|---|
-| 0 — Preparación | 🟡 DNS/baseline/evidencias pendientes |
-| 1 — Calidad base | ✅ (Playwright y lefthook pendientes) |
+| 0 — Preparación | ✅ dominio, TLS y DNS en producción |
+| 1 — Calidad base | 🟡 Playwright y lefthook pendientes |
 | 2 — Infra base | ✅ |
 | 3 — Catálogo + sync | ✅ (alarma stale pendiente) |
 | 4 — Storefront | ✅ (Lighthouse pendiente) |
-| 5 — Checkout | 🟡 UI/backend listos; cobro real pendiente |
+| 5 — Checkout | ✅ Culqi live + 3DS + reembolsos sincronizados |
 | 6 — Admin | ✅ solo lectura |
-| 7 — Hardening | 🟡 secretos rotados; faltan CORS, IAM, PITR, rate limit, headers y pruebas de carga |
-| 8 — Cutover + STAR | 🟡 README y About listos; faltan DNS, Culqi live, Fathom y release |
+| 7 — Hardening | 🟡 CORS y secretos listos; faltan IAM, PITR, rate limit, headers, alarmas y retención |
+| 8 — Cutover + STAR | ✅ dominio, Culqi live, Fathom y reembolsos |
 
 ---
 
 ## Próximos pasos priorizados
 
-1. **Cutover de dominio:** ACM, alias CloudFront, Route 53/Namecheap, `SITE_URL`, callbacks de Cognito, cookies/CORS y redirects.
-2. **Culqi live:** secret en SSM, llave pública live, `CHECKOUT_DRY_RUN=false`, pago controlado y verificación de orden `synced`.
-3. **Hardening:** CORS restringido, IAM mínimo, PITR/backups, alarmas de API/worker/5xx, rate limiting y headers de seguridad.
+1. **Libro de Reclamaciones virtual:** formulario, persistencia, número de reclamo y aviso al admin.
+2. **Probar correo de compra:** una orden nueva debe encolar `ApprovedOrder` y `OrderPlaced`.
+3. **Hardening:** PITR/backups, IAM mínimo, alarmas de API/worker/5xx/sync stale, rate limiting, headers y retención de logs.
 4. **Concurrencia/assets:** subir cuota de Lambda y evaluar `/_app/*` en S3 + CloudFront.
-5. **Reseñas de producto:** activar `reviews:send-product-review-requests` y moderación.
-6. **Correos transaccionales:** SES, DKIM/SPF/DMARC y envío asíncrono.
-7. **Operación:** replay de DLQ, reconciliación `sync_failed`, limpieza de órdenes.
-8. **Gobierno del repo:** usar PR y exigir checks; no volver a pushear directo a `main` salvo emergencia.
-9. **Historial:** evaluar purga de correo/ID de cuenta antiguos; el secreto de sesión anterior ya fue rotado.
+5. **Fathom/SEO:** moneda Peso, validar eventos, Search Console y sitemap.
+6. **Operación:** replay de DLQ, reconciliación `sync_failed`, limpieza de órdenes `pending_payment`/`reserved`.
+7. **Reseñas de producto:** activar solicitudes y moderación.
+8. **Correos transaccionales:** SES/DKIM/SPF/DMARC para envío, reseñas y carrito abandonado.
+9. **Gobierno del repo:** usar PR y exigir checks; no volver a pushear directo a `main` salvo emergencia.
+10. **Historial:** evaluar purga de correo/ID de cuenta antiguos; el secreto de sesión anterior ya fue rotado.
 
 ---
 
@@ -158,7 +165,7 @@
 | Recurso | Valor |
 |---|---|
 | Preview v2 | `https://de8870zdv2cu4.cloudfront.net` |
-| Tienda actual (legacy hasta cutover) | `https://afrodita-joyeria.com/` |
+| Tienda en producción | `https://afrodita-joyeria.com/` |
 | API | `https://deqifh3xn5.execute-api.us-east-1.amazonaws.com` |
 | Admin | `/admin` (Cognito) |
 | Tienda fuente | `https://ec-shop.store` |

@@ -24,24 +24,38 @@ Eres el agente de desarrollo del proyecto **Afrodita Joyería v2**, un ecommerce
 6. No escribas secretos, correos personales ni IDs de cuenta en el repo, en el chat ni en commits.
 7. No reintroduzcas `.agents/`, `skills-lock.json` ni herramientas de agentes en el repositorio.
 
-## Estado actual (2026-12-01)
+## Estado actual (2026-12-04)
 
-- Hitos A–F completos en lo funcional; checkout en modo prueba.
-- UI del storefront completa y desplegada en AWS.
+- Producción activa en `https://afrodita-joyeria.com`.
+- Checkout live con Culqi Custom Checkout + Culqi3DS, `CHECKOUT_DRY_RUN=false`.
+- Pago real validado (`chr_live_...`) y reembolsado.
+- Reembolsos EC Shop → Afrodita por webhook HMAC; estado local `refunded`.
+- Correo de compra implementado en EC Shop para órdenes de integración.
+- Fathom activo con Site ID `AUSAECXA`.
+- Callback de Cognito corregido a `https://afrodita-joyeria.com/admin/callback`.
 - URLs:
+  - Producción: `https://afrodita-joyeria.com`
   - Preview v2: `https://de8870zdv2cu4.cloudfront.net`
-  - Tienda actual: `https://afrodita-joyeria.com/` (**sigue en el stack anterior** nginx/Laravel hasta el cutover)
   - API: `https://deqifh3xn5.execute-api.us-east-1.amazonaws.com`
   - Admin: `/admin`
   - Tienda fuente: `https://ec-shop.store`
 - Brand Afrodita: `brand_id = 6`.
-- Checkout: `CHECKOUT_DRY_RUN=true`, Culqi con llaves de prueba, no cobra ni reserva stock.
-- SQS/DLQ desplegados; sin mensajes reales mientras el checkout esté en dry-run.
 - Reseñas: 10 globales visibles; 0 de producto.
 - Admin de solo lectura.
-- AWS Web stack: `AfroditaDevWeb`; despliegue automático desde `main`.
+- AWS Web stack: `AfroditaDevWeb`; despliegue automático desde `main` y `workflow_dispatch`.
 - La rama `main` está protegida, pero el usuario puede saltarse los required checks con push directo; usar PR cuando sea posible.
 - Las herramientas de agentes fueron eliminadas del repo; no forman parte del proyecto.
+
+## Logs en vivo
+
+Ver [`22-logs-en-vivo.md`](22-logs-en-vivo.md). Comandos base:
+
+```bash
+aws logs tail /aws/lambda/afrodita-dev-api --follow --since 5m --region us-east-1
+aws logs tail /aws/lambda/afrodita-dev-checkout-worker --follow --since 5m --region us-east-1
+aws logs tail /aws/lambda/afrodita-dev-sync --follow --since 30m --region us-east-1
+aws logs tail /aws/lambda/afrodita-dev-web --follow --since 5m --region us-east-1
+```
 
 ## Seguridad y despliegue
 
@@ -124,21 +138,23 @@ Para admin local, generar `SESSION_SECRET` con `openssl rand -hex 32` y ponerlo 
 
 ## Siguiente objetivo recomendado
 
-**Preparar el cutover del dominio:**
+**Libro de Reclamaciones virtual + hardening:**
 
-1. Certificado ACM en `us-east-1`, alias de CloudFront y registros DNS.
-2. Actualizar `SITE_URL`, `ADMIN_BASE_URL`, callbacks/logout de Cognito.
-3. Revisar cookies, CORS, redirects y Search Console.
-4. Hacer un deploy de validación y revisar el sitio con el dominio final.
-5. Después: Culqi live, SSM secret, `CHECKOUT_DRY_RUN=false` y pago controlado.
+1. Formulario de reclamo/queja con datos del consumidor, RUC y número de reclamo.
+2. Persistencia, aviso al admin y confirmación al cliente.
+3. PITR/backups de DynamoDB y alarmas de API/worker/5xx/sync stale.
+4. IAM mínimo, rate limiting y headers de seguridad.
+5. Limpieza de órdenes `pending_payment`/`reserved` y replay de DLQ.
+6. Probar el correo de compra con una orden nueva.
+7. Configurar moneda Peso en Fathom, validar eventos y Search Console.
 
 ## Limitaciones conocidas
 
 - Concurrencia Lambda baja; los assets pasan por SSR. Evaluar S3/CDN.
-- Sin correos transaccionales ni reseñas de producto reales.
+- El correo de compra está implementado en EC Shop; falta validarlo con una compra nueva.
+- Faltan envío, reseñas y carrito abandonado por correo.
 - Admin de solo lectura.
-- Faltan IGV/factura/RUC, envío gratis, cupones y métodos de pago adicionales.
-- El dominio comercial sigue en el stack anterior hasta el cutover.
+- Faltan Libro de Reclamaciones, IGV/factura/RUC, envío gratis, cupones y métodos de pago adicionales.
 - El historial de Git conserva valores antiguos (correo/ID de cuenta); el secreto de sesión ya fue rotado.
 
 ## Forma de responder
