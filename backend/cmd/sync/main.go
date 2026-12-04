@@ -4,10 +4,13 @@ import (
 	"context"
 	"log/slog"
 	"os"
+	"time"
 
 	"github.com/aws/aws-lambda-go/lambda"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/cloudwatch"
+	"github.com/aws/aws-sdk-go-v2/service/cloudwatch/types"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	"github.com/aws/aws-sdk-go-v2/service/ssm"
 
@@ -41,8 +44,28 @@ func main() {
 	logger.Info("sync configured", "brand_id", brandID, "base_url", cfg.MainStoreBaseURL)
 	store := mainstore.New(cfg.MainStoreBaseURL, token)
 	service := syncjob.NewService(store, repo, logger)
+	metrics := cloudwatch.NewFromConfig(awsCfg)
 
-	run := func(runCtx context.Context) error { return service.Run(runCtx) }
+	run := func(runCtx context.Context) error {
+		if err := service.Run(runCtx); err != nil {
+			return err
+		}
+		if os.Getenv("AWS_LAMBDA_FUNCTION_NAME") != "" {
+			_, metricErr := metrics.PutMetricData(runCtx, &cloudwatch.PutMetricDataInput{
+				Namespace: aws.String("Afrodita/Sync"),
+				MetricData: []types.MetricDatum{{
+					MetricName: aws.String("SyncSuccess"),
+					Value:      aws.Float64(1),
+					Unit:       types.StandardUnitCount,
+					Timestamp:  aws.Time(time.Now().UTC()),
+				}},
+			})
+			if metricErr != nil {
+				logger.Warn("sync metric publish failed", "error", metricErr)
+			}
+		}
+		return nil
+	}
 
 	if os.Getenv("AWS_LAMBDA_FUNCTION_NAME") != "" {
 		lambda.Start(run)
