@@ -11,11 +11,13 @@ import (
 
 type Repository interface {
 	ListStale(ctx context.Context, pendingBefore, reservedBefore time.Time) ([]orders.Order, error)
+	ListSyncFailed(ctx context.Context, before time.Time) ([]orders.Order, error)
 	Update(ctx context.Context, order orders.Order) error
 }
 
 type MainStore interface {
 	CancelOrder(ctx context.Context, externalOrderID string, payload mainstore.CancelOrderRequest) (mainstore.RemoteOrder, error)
+	ConfirmPayment(ctx context.Context, externalOrderID string, payload mainstore.PaymentRequest) (mainstore.RemoteOrder, error)
 }
 
 type Service struct {
@@ -82,5 +84,45 @@ func (s *Service) Run(ctx context.Context) error {
 	}
 
 	s.logger.Info("cleanup.completed", "stale", len(stale), "cancelled", cancelled)
+
+	s.reconcileSyncFailed(ctx, now)
 	return nil
+}
+
+func (s *Service) reconcileSyncFailed(ctx context.Context, now time.Time) {
+	failed, err := s.repo.ListSyncFailed(ctx, now.Add(-5*time.Minute))
+	if err != nil {
+		s.logger.Warn("cleanup.sync_failed_list_error", "error", err)
+		return
+	}
+
+	reconciled := 0
+	for _, order := range failed {
+		if order.CulqiChargeID == "" {
+			s.logger.Warn("cleanup.sync_failed_missing_charge", "order_id", order.ID)
+			continue
+		}
+
+		if _, err := s.store.ConfirmPayment(ctx, order.ID, mainstore.PaymentRequest{
+			PaymentStatus:    "paid",
+			PaymentReference: order.CulqiChargeID,
+			PaidAt:           order.UpdatedAt.UTC().Format(time.RFC3339),
+		}); err != nil {
+			s.logger.Warn("cleanup.sync_retry_failed", "order_id", order.ID, "error", err)
+			continue
+		}
+
+		order.Status = orders.StatusSynced
+		order.PaymentStatus = "paid"
+		order.UpdatedAt = now
+		if err := s.repo.Update(ctx, order); err != nil {
+			s.logger.Warn("cleanup.sync_update_failed", "order_id", order.ID, "error", err)
+			continue
+		}
+		reconciled++
+	}
+
+	if len(failed) > 0 {
+		s.logger.Info("cleanup.sync_reconciled", "found", len(failed), "reconciled", reconciled)
+	}
 }

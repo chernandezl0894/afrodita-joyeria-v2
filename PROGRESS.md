@@ -44,7 +44,8 @@
 - [x] `sync-stale` pasó a `OK`.
 - [x] Rol de deploy acotado (`afrodita-github-deploy-scoped`); admin queda como break-glass.
 - [x] `Infra Diff` con `cdk diff` usando el rol acotado.
-- [ ] Hardening restante: replay/reconciliación de DLQ.
+- [x] Replay de DLQ y reconciliación horaria de órdenes `sync_failed`.
+- [ ] Backups exportados a S3 si se requiere retención mayor a PITR.
 - [ ] Limpieza de órdenes `pending_payment`/`reserved` y replay de DLQ.
 - [ ] Search Console y revisión de redirecciones SEO.
 
