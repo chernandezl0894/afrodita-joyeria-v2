@@ -80,6 +80,20 @@ Errores:
 | `502` | Error de EC Shop |
 | `503` | Token no configurado |
 
+## 3.1 CloudFront y CSRF
+
+El formulario usa una **form action** de SvelteKit, así que hace `POST` a la misma URL. CloudFront debe permitir `POST` en el behavior SSR:
+
+- `AllowedMethods_ALLOW_ALL()` en `infra/internal/stacks/web.go`.
+
+Además, SvelteKit valida el origen del `POST`. CloudFront reenvía el host interno de Lambda Function URL, por lo que hay que fijar el origen público en la Lambda web:
+
+```text
+ORIGIN=https://afrodita-joyeria.com
+```
+
+Sin `ORIGIN`, SvelteKit responde `403 Cross-site POST form submissions are forbidden`. Sin `AllowedMethods`, CloudFront responde `403 This distribution is not configured to allow the HTTP request method`.
+
 ## 4. Token compartido
 
 Afrodita lee el token desde SSM:
