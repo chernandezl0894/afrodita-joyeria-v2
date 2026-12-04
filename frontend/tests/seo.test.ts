@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { productJsonLd, stripHtml } from '../src/lib/seo';
+import { productJsonLd, stripHtml, truncate } from '../src/lib/seo';
 import type { Product } from '../src/lib/types';
 
 const product: Product = {
@@ -40,5 +40,27 @@ describe('seo', () => {
 
 	it('strips HTML from descriptions', () => {
 		expect(stripHtml('<p>Oro <b>18k</b></p>')).toBe('Oro 18k');
+	});
+});
+
+describe('seo helpers', () => {
+	it('truncates descriptions at a word boundary', () => {
+		const text = 'Anillo de plata 925 bañado en oro con gemas de circón y acabado brillante';
+		const result = truncate(text, 40);
+
+		expect(result.endsWith('…')).toBe(true);
+		expect(result.length).toBeLessThanOrEqual(41);
+		expect(result).not.toContain('  ');
+	});
+
+	it('adds aggregateRating when reviews exist', () => {
+		const json = productJsonLd(product, 'https://afrodita-joyeria.com', {
+			average: 4.8,
+			count: 12,
+			items: []
+		});
+
+		expect(json.aggregateRating?.ratingValue).toBe('4.8');
+		expect(json.aggregateRating?.reviewCount).toBe(12);
 	});
 });

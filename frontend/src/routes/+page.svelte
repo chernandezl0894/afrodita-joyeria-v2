@@ -5,8 +5,8 @@
 	import ReviewCard from '$lib/components/ReviewCard.svelte';
 	import ReviewMarquee from '$lib/components/ReviewMarquee.svelte';
 	import Stars from '$lib/components/Stars.svelte';
-	import { productImage } from '$lib/images';
-	import { organizationJsonLd } from '$lib/seo';
+	import { productImage, productImageResponsive, responsiveImage } from '$lib/images';
+	import { organizationJsonLd, websiteJsonLd } from '$lib/seo';
 	import { siteUrl } from '$lib/site';
 	import type { Product } from '$lib/types';
 	import type { PageProps } from './$types';
@@ -35,7 +35,7 @@
 	});
 	const heroProduct = $derived(heroPieces[0]);
 	const heroImage = $derived(heroProduct ? productImage(heroProduct, 'gallery') : undefined);
-	const ogImage = $derived(heroImage ?? `${site}/favicon.svg`);
+	const ogImage = $derived(heroImage ?? `${site}/og-default.jpg`);
 	const hasReviewMarquee = $derived(data.storeReviews.items.length >= 4);
 </script>
 
@@ -54,10 +54,17 @@
 	/>
 	<meta property="og:url" content={canonical} />
 	<meta property="og:image" content={ogImage} />
+	<meta property="og:image:alt" content="Afrodita Joyería, joyería fina en Perú" />
 	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:title" content="Afrodita Joyería | Joyería fina en Perú" />
+	<meta
+		name="twitter:description"
+		content="Piezas de joyería fina en plata 925 y oro. Anillos, collares, pulseras y aros con envío a todo el Perú."
+	/>
+	<meta name="twitter:image" content={ogImage} />
 </svelte:head>
 
-<JsonLd data={organizationJsonLd(site)} />
+<JsonLd data={[organizationJsonLd(site), websiteJsonLd(site)]} />
 
 <main>
 	<section
@@ -82,13 +89,17 @@
 		{#if heroPieces.length > 0}
 			<div class="grid grid-cols-3 gap-2 sm:gap-3">
 				{#each heroPieces as piece, index (piece.id)}
-					{@const image = productImage(piece, 'small')}
+					{@const image = productImageResponsive(piece, '(min-width: 1024px) 17vw, 33vw')}
 					<a
 						class="group block aspect-square overflow-hidden rounded-lg bg-surface-sunken"
 						href={`/producto/${piece.slug}`}
 					>
 						<img
-							src={image}
+							src={image.src}
+							srcset={image.srcset}
+							sizes={image.sizes}
+							width={image.width}
+							height={image.height}
 							alt={piece.name}
 							loading={index < 3 ? 'eager' : 'lazy'}
 							fetchpriority={index === 0 ? 'high' : 'auto'}
@@ -109,8 +120,17 @@
 					<a class="group flex flex-col gap-3" href={`/categoria/${category.slug}`}>
 						<div class="aspect-[4/5] overflow-hidden rounded-lg bg-surface-sunken">
 							{#if category.image}
+								{@const image = responsiveImage(
+									category.imageSizes,
+									category.image,
+									'(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw'
+								)}
 								<img
-									src={category.imageSizes?.small ?? category.image}
+									src={image.src}
+									srcset={image.srcset}
+									sizes={image.sizes}
+									width={image.width}
+									height={image.height}
 									alt=""
 									loading="lazy"
 									decoding="async"

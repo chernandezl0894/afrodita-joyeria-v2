@@ -1,7 +1,9 @@
-import type { Product } from './types';
+import type { Product, ProductReviews } from './types';
 import { currentPrice, displayVariant, inStock } from './pricing';
 
 export const BRAND_NAME = 'Afrodita Joyería';
+export const SUPPORT_EMAIL = 'soporte@ec-shop.store';
+export const SUPPORT_PHONE = '+51 970 866 290';
 
 export function stripHtml(html: string): string {
 	return html
@@ -10,38 +12,97 @@ export function stripHtml(html: string): string {
 		.trim();
 }
 
+/** Truncates at a word boundary and appends an ellipsis. */
+export function truncate(text: string, max: number): string {
+	const clean = text.trim();
+	if (clean.length <= max) {
+		return clean;
+	}
+
+	const cut = clean.slice(0, max + 1);
+	const lastSpace = cut.lastIndexOf(' ');
+	return `${(lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : clean.slice(0, max)).trimEnd()}…`;
+}
+
 function join(baseUrl: string, path: string): string {
 	const base = baseUrl.replace(/\/$/, '');
 	return `${base}${path.startsWith('/') ? path : `/${path}`}`;
 }
 
-export function productJsonLd(product: Product, baseUrl: string) {
+export type ProductJsonLd = {
+	'@context': string;
+	'@type': 'Product';
+	name: string;
+	image: string[];
+	description: string;
+	sku: string;
+	url: string;
+	brand: { '@type': 'Brand'; name: string };
+	offers: {
+		'@type': 'Offer';
+		url: string;
+		priceCurrency: string;
+		price: string;
+		priceValidUntil: string;
+		availability: string;
+		itemCondition: string;
+		seller: { '@type': 'Organization'; name: string };
+	};
+	aggregateRating?: {
+		'@type': 'AggregateRating';
+		ratingValue: string;
+		reviewCount: number;
+	};
+};
+
+export function productJsonLd(
+	product: Product,
+	baseUrl: string,
+	reviews?: ProductReviews
+): ProductJsonLd {
 	const variant = displayVariant(product);
 	const price = variant ? currentPrice(variant) / 100 : 0;
-	const images = (product.images ?? []).map((image) => image.url).filter(Boolean);
+	const images = (product.images ?? [])
+		.map((image) => image.sizes?.gallery ?? image.url)
+		.filter((url): url is string => Boolean(url))
+		.slice(0, 5);
 	if (images.length === 0 && product.image) {
 		images.push(product.image);
 	}
 
-	return {
+	const url = join(baseUrl, `/producto/${product.slug}`);
+	const data: ProductJsonLd = {
 		'@context': 'https://schema.org',
 		'@type': 'Product',
 		name: product.name,
 		image: images,
-		description: stripHtml(product.description).slice(0, 300),
+		description: truncate(stripHtml(product.description), 300),
 		sku: variant?.sku ?? String(product.id),
+		url,
 		brand: { '@type': 'Brand', name: BRAND_NAME },
 		offers: {
 			'@type': 'Offer',
-			url: join(baseUrl, `/producto/${product.slug}`),
+			url,
 			priceCurrency: 'PEN',
 			price: price.toFixed(2),
+			priceValidUntil: `${new Date().getUTCFullYear() + 1}-12-31`,
 			availability: inStock(product)
 				? 'https://schema.org/InStock'
 				: 'https://schema.org/OutOfStock',
-			itemCondition: 'https://schema.org/NewCondition'
+			itemCondition: 'https://schema.org/NewCondition',
+			seller: { '@type': 'Organization', name: BRAND_NAME }
 		}
 	};
+
+	if (reviews && reviews.count > 0) {
+		data.aggregateRating = {
+			'@type': 'AggregateRating',
+			ratingValue: reviews.average.toFixed(1),
+			reviewCount: reviews.count
+		};
+	}
+
+	return data;
 }
 
 export function organizationJsonLd(baseUrl: string) {
@@ -50,7 +111,33 @@ export function organizationJsonLd(baseUrl: string) {
 		'@type': 'Organization',
 		name: BRAND_NAME,
 		url: baseUrl,
-		logo: join(baseUrl, '/favicon.svg')
+		logo: join(baseUrl, '/logo-512.png'),
+		description:
+			'Joyería fina en plata 925 y oro con envío a todo el Perú. Anillos, aretes, collares y pulseras.',
+		email: SUPPORT_EMAIL,
+		telephone: SUPPORT_PHONE,
+		address: {
+			'@type': 'PostalAddress',
+			addressLocality: 'Lima',
+			addressCountry: 'PE'
+		},
+		contactPoint: {
+			'@type': 'ContactPoint',
+			contactType: 'customer service',
+			email: SUPPORT_EMAIL,
+			telephone: SUPPORT_PHONE,
+			availableLanguage: ['es']
+		}
+	};
+}
+
+export function websiteJsonLd(baseUrl: string) {
+	return {
+		'@context': 'https://schema.org',
+		'@type': 'WebSite',
+		name: BRAND_NAME,
+		url: baseUrl,
+		inLanguage: 'es-PE'
 	};
 }
 

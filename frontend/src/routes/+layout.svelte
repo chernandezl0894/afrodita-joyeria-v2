@@ -21,6 +21,11 @@
 <svelte:head>
 	<link rel="icon" href="/favicon.svg" />
 	<link rel="apple-touch-icon" href="/favicon-96x96.png" />
+	<link rel="preconnect" href="https://ec-shop.store" />
+	<link rel="dns-prefetch" href="https://ec-shop.store" />
+	<meta property="og:site_name" content="Afrodita Joyería" />
+	<meta property="og:locale" content="es_PE" />
+	<meta name="theme-color" content="#12131A" />
 </svelte:head>
 
 {#if isAdmin}

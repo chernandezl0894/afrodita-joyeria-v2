@@ -17,6 +17,7 @@
 	} = $props();
 
 	const canonical = $derived(`${siteUrl()}/politicas/${slug}`);
+	const ogImage = `${siteUrl()}/og-default.jpg`;
 </script>
 
 <svelte:head>
@@ -27,7 +28,12 @@
 	<meta property="og:title" content={`${title} | Afrodita Joyería`} />
 	<meta property="og:description" content={description} />
 	<meta property="og:url" content={canonical} />
-	<meta name="twitter:card" content="summary" />
+	<meta property="og:image" content={ogImage} />
+	<meta property="og:image:alt" content={`${title} de Afrodita Joyería`} />
+	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:title" content={`${title} | Afrodita Joyería`} />
+	<meta name="twitter:description" content={description} />
+	<meta name="twitter:image" content={ogImage} />
 </svelte:head>
 
 <main class="page-container py-10 sm:py-14">

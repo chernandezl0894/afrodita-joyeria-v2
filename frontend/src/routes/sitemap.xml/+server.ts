@@ -7,13 +7,27 @@ export const GET: RequestHandler = async () => {
 	const base = siteUrl();
 	const [products, categories] = await Promise.all([listSitemapProducts(), listCategories()]);
 
+	const productLastmod = products.data
+		.map((product) => product.updatedAt)
+		.filter(Boolean)
+		.sort()
+		.at(-1);
+	const categoryLastmod = categories.data
+		.map((category) => category.updatedAt)
+		.filter(Boolean)
+		.sort()
+		.at(-1);
+	const catalogLastmod = [productLastmod, categoryLastmod].filter(Boolean).sort().at(-1);
+	const policiesLastmod = '2026-12-03T00:00:00Z';
+	const complaintsLastmod = '2026-12-04T00:00:00Z';
+
 	const entries = [
-		{ loc: `${base}/`, lastmod: undefined as string | undefined },
-		{ loc: `${base}/politicas`, lastmod: undefined as string | undefined },
-		{ loc: `${base}/libro-de-reclamaciones`, lastmod: undefined as string | undefined },
+		{ loc: `${base}/`, lastmod: catalogLastmod },
+		{ loc: `${base}/politicas`, lastmod: policiesLastmod },
+		{ loc: `${base}/libro-de-reclamaciones`, lastmod: complaintsLastmod },
 		...policyList.map((policy) => ({
 			loc: `${base}/politicas/${policy.slug}`,
-			lastmod: undefined as string | undefined
+			lastmod: policiesLastmod
 		})),
 		...categories.data.map((category) => ({
 			loc: `${base}/categoria/${category.slug}`,

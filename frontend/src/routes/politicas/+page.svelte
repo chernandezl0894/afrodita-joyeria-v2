@@ -3,6 +3,7 @@
 	import { siteUrl } from '$lib/site';
 
 	const canonical = `${siteUrl()}/politicas`;
+	const ogImage = `${siteUrl()}/og-default.jpg`;
 </script>
 
 <svelte:head>
@@ -15,7 +16,10 @@
 	<meta property="og:type" content="website" />
 	<meta property="og:title" content="Políticas | Afrodita Joyería" />
 	<meta property="og:url" content={canonical} />
-	<meta name="twitter:card" content="summary" />
+	<meta property="og:image" content={ogImage} />
+	<meta property="og:image:alt" content="Afrodita Joyería" />
+	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:image" content={ogImage} />
 </svelte:head>
 
 <main class="page-container py-10 sm:py-14">

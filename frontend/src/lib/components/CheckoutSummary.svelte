@@ -34,8 +34,10 @@
 				<div class="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-surface-sunken">
 					{#if item.image}
 						<img
-							src={item.image}
+							src={item.imageSizes?.thumbnail ?? item.image}
 							alt=""
+							width="240"
+							height="240"
 							loading="lazy"
 							decoding="async"
 							class="h-full w-full object-cover"

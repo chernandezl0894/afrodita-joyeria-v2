@@ -11,19 +11,28 @@
 
 	const site = siteUrl();
 	const canonical = $derived(`${site}/categoria/${data.category.slug}`);
+	const description = $derived(
+		`Descubre ${data.category.name.toLowerCase()} de Afrodita Joyería. Joyería fina en plata 925 y oro con envío a todo el Perú.`
+	);
+	const ogImage = $derived(
+		data.category.imageSizes?.gallery ?? data.category.image ?? `${site}/og-default.jpg`
+	);
 </script>
 
 <svelte:head>
 	<title>{data.category.name} | Afrodita Joyería</title>
-	<meta
-		name="description"
-		content={`Descubre ${data.category.name.toLowerCase()} de Afrodita Joyería. Joyería fina con envío a todo el Perú.`}
-	/>
+	<meta name="description" content={description} />
 	<link rel="canonical" href={canonical} />
 	<meta property="og:type" content="website" />
 	<meta property="og:title" content={`${data.category.name} | Afrodita Joyería`} />
+	<meta property="og:description" content={description} />
+	<meta property="og:image" content={ogImage} />
+	<meta property="og:image:alt" content={`${data.category.name} de Afrodita Joyería`} />
 	<meta property="og:url" content={canonical} />
 	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:title" content={`${data.category.name} | Afrodita Joyería`} />
+	<meta name="twitter:description" content={description} />
+	<meta name="twitter:image" content={ogImage} />
 </svelte:head>
 
 <JsonLd

@@ -136,7 +136,15 @@
 					<li class="flex gap-4 py-4 first:pt-0 last:pb-0">
 						<div class="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-surface-sunken">
 							{#if item.image}
-								<img src={item.image} alt="" loading="lazy" class="h-full w-full object-cover" />
+								<img
+									src={item.image}
+									alt=""
+									width="1000"
+									height="1000"
+									loading="lazy"
+									decoding="async"
+									class="h-full w-full object-cover"
+								/>
 							{/if}
 						</div>
 						<div class="min-w-0 flex-1">
