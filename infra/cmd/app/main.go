@@ -34,7 +34,7 @@ func main() {
 	cognitoDomainPrefix := getenv("COGNITO_DOMAIN_PREFIX", "")
 	devWebURL := getenv("DEV_WEB_URL", "https://de8870zdv2cu4.cloudfront.net")
 	sessionSecret := getenv("SESSION_SECRET", "")
-	adminBaseURL := strings.TrimSpace(os.Getenv("ADMIN_BASE_URL"))
+	adminBaseURL := getenv("ADMIN_BASE_URL", siteURL)
 	certificateARN := strings.TrimSpace(os.Getenv("CERTIFICATE_ARN"))
 	culqiBaseURL := getenv("CULQI_BASE_URL", "https://api.culqi.com")
 	culqiSecretParam := getenv("CULQI_SECRET_KEY_PARAM", "/afrodita/"+envName+"/culqi/secret-key")
