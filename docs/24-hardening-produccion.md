@@ -27,7 +27,7 @@ Todas las Lambdas tienen retención de **14 días**:
 - Sync
 - Web SSR
 
-El log group del sync se crea explícitamente para poder asociarle un metric filter.
+La métrica de sync se publica desde la Lambda con `cloudwatch:PutMetricData`; no se crea un log group explícito para evitar conflictos con el log group existente.
 
 ## 3. Alarmas
 
@@ -45,13 +45,17 @@ Todas notifican al topic SNS de checkout (`CheckoutAlerts`), suscrito al correo 
 
 ### Sync stale
 
-El Lambda de sync emite:
+El Lambda de sync publica la métrica:
 
-```json
-{"msg":"sync.run.completed"}
+```text
+Namespace: Afrodita/Sync
+Metric: SyncSuccess
+Unit: Count
 ```
 
-Un metric filter publica `Afrodita/Sync SyncSuccess` y la alarma se dispara si no hay una ejecución completa exitosa en 30 minutos.
+Solo se publica cuando `Run` termina sin errores. La alarma se dispara si no hay una ejecución completa exitosa en 30 minutos.
+
+> La primera vez que se despliega la alarma puede quedar en `ALARM` hasta que el sync programado publique la primera métrica (máximo 15 minutos). Después debería volver a `OK`.
 
 ## 4. Verificación
 
