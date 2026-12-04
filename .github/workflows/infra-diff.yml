@@ -1,0 +1,51 @@
+name: Infra Diff
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  APP_ENV: dev
+  CULQI_FAKE: ${{ vars.CULQI_FAKE || 'true' }}
+  CULQI_PUBLIC_KEY: ${{ vars.CULQI_PUBLIC_KEY }}
+  CHECKOUT_DRY_RUN: ${{ vars.CHECKOUT_DRY_RUN }}
+
+jobs:
+  diff:
+    name: infra-diff
+    runs-on: ubuntu-latest
+    environment: dev
+    env:
+      BUDGET_EMAIL: ${{ vars.BUDGET_EMAIL }}
+      ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
+      COGNITO_DOMAIN_PREFIX: ${{ vars.COGNITO_DOMAIN_PREFIX }}
+      SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+      DOMAIN_NAME: ${{ vars.DOMAIN_NAME || 'afrodita-joyeria.com' }}
+      CERTIFICATE_ARN: ${{ vars.CERTIFICATE_ARN }}
+      FATHOM_SITE_ID: ${{ vars.FATHOM_SITE_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.SCOPED_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: infra/go.mod
+          cache-dependency-path: infra/go.sum
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: build artifacts
+        run: make -C infra build-api build-sync build-worker build-cleanup
+      - name: cdk diff
+        working-directory: infra
+        run: npx -y aws-cdk@2 diff --all
