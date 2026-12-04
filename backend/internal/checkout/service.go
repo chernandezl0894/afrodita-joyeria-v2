@@ -349,7 +349,7 @@ func (s *Service) Confirm(ctx context.Context, input ConfirmInput) (Confirmation
 				District:   order.Shipping.DistrictName,
 				Address:    order.Shipping.AddressLine,
 				Reference:  order.Shipping.Reference,
-				Type:       order.Shipping.Method,
+				Type:       mainStoreShippingType(order.Shipping.Method),
 			},
 			Items: orderItemRequests(order),
 		})
@@ -464,6 +464,16 @@ func customerName(order orders.Order) string {
 		return strings.TrimSpace(order.Customer.Email)
 	}
 	return name
+}
+
+// mainStoreShippingType maps the storefront method to the main store enum.
+// The storefront only offers a scheduled home delivery today, which it sends
+// as "delivery"; the main store stores express or scheduled.
+func mainStoreShippingType(method string) string {
+	if strings.EqualFold(strings.TrimSpace(method), "express") {
+		return "express"
+	}
+	return "scheduled"
 }
 
 func shippingCity(order orders.Order) string {
