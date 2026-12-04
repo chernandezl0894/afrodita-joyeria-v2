@@ -105,6 +105,7 @@ func NewWebStack(scope constructs.Construct, id string, props *WebStackProps) aw
 		ViewerProtocolPolicy: awscloudfront.ViewerProtocolPolicy_REDIRECT_TO_HTTPS,
 		CachePolicy:          awscloudfront.CachePolicy_CACHING_DISABLED(),
 		OriginRequestPolicy:  awscloudfront.OriginRequestPolicy_ALL_VIEWER_EXCEPT_HOST_HEADER(),
+		AllowedMethods:       awscloudfront.AllowedMethods_ALLOW_ALL(),
 		Compress:             jsii.Bool(true),
 	}
 
@@ -112,6 +113,7 @@ func NewWebStack(scope constructs.Construct, id string, props *WebStackProps) aw
 		Origin:               origin,
 		ViewerProtocolPolicy: awscloudfront.ViewerProtocolPolicy_REDIRECT_TO_HTTPS,
 		CachePolicy:          cachePolicy,
+		AllowedMethods:       awscloudfront.AllowedMethods_ALLOW_ALL(),
 		Compress:             jsii.Bool(true),
 	}
 

@@ -52,7 +52,7 @@
 		<span class="text-ink-strong" aria-current="page">Libro de Reclamaciones</span>
 	</nav>
 
-	<article class="max-w-3xl">
+	<article class="max-w-5xl">
 		<h1 class="text-h1 font-semibold text-ink-strong">Libro de Reclamaciones</h1>
 		<p class="mt-3 max-w-2xl text-small text-ink-weak">
 			Registra un reclamo o queja sobre un producto o servicio de Afrodita Joyería. Te responderemos
@@ -111,12 +111,15 @@
 				necesarios si el consumidor es menor de edad.
 			</p>
 
-			<form method="POST" class="mt-6 space-y-8">
-				<section aria-labelledby="consumidor">
-					<h2 id="consumidor" class="text-h3 font-semibold text-ink-strong">
+			<form method="POST" class="mt-8 space-y-10">
+				<section
+					aria-labelledby="consumidor"
+					class="rounded-lg border border-line-weak bg-surface-raised p-5 sm:p-6"
+				>
+					<h2 id="consumidor" class="text-h2 font-semibold text-ink-strong">
 						1. Identificación del consumidor
 					</h2>
-					<div class="mt-4 grid gap-4 sm:grid-cols-2">
+					<div class="mt-5 grid gap-5 sm:grid-cols-2">
 						<Field label="Nombres" forId="customerName" required error={errors.customerName}>
 							<input
 								id="customerName"
@@ -238,7 +241,7 @@
 						<summary class="cursor-pointer text-small font-semibold text-ink-strong">
 							Datos del padre, madre o tutor (solo si el consumidor es menor de edad)
 						</summary>
-						<div class="mt-4 grid gap-4 sm:grid-cols-2">
+						<div class="mt-4 grid gap-5 sm:grid-cols-2">
 							<Field
 								label="Nombre completo"
 								forId="guardianFullname"
@@ -317,9 +320,12 @@
 					</details>
 				</section>
 
-				<section aria-labelledby="reclamo">
-					<h2 id="reclamo" class="text-h3 font-semibold text-ink-strong">2. Detalle del reclamo</h2>
-					<div class="mt-4 grid gap-4 sm:grid-cols-2">
+				<section
+					aria-labelledby="reclamo"
+					class="rounded-lg border border-line-weak bg-surface-raised p-5 sm:p-6"
+				>
+					<h2 id="reclamo" class="text-h2 font-semibold text-ink-strong">2. Detalle del reclamo</h2>
+					<div class="mt-5 grid gap-5 sm:grid-cols-2">
 						<Field label="Tipo de reclamo" forId="claimType" required error={errors.claimType}>
 							<select
 								id="claimType"
@@ -365,48 +371,54 @@
 								aria-invalid={errors.reclaimedAmount ? 'true' : undefined}
 							/>
 						</Field>
-						<Field
-							label="Descripción"
-							forId="description"
-							required
-							error={errors.description}
-							hint="Describe el producto o servicio contratado."
-						>
-							<textarea
-								id="description"
-								name="description"
-								class={textareaClass}
-								value={values.description ?? ''}
-								aria-invalid={errors.description ? 'true' : undefined}></textarea>
-						</Field>
-						<Field
-							label="Detalle del reclamo"
-							forId="claimDetail"
-							required
-							error={errors.claimDetail}
-							hint="Explica qué ocurrió."
-						>
-							<textarea
-								id="claimDetail"
-								name="claimDetail"
-								class={textareaClass}
-								value={values.claimDetail ?? ''}
-								aria-invalid={errors.claimDetail ? 'true' : undefined}></textarea>
-						</Field>
-						<Field
-							label="Pedido del consumidor"
-							forId="claimOrden"
-							required
-							error={errors.claimOrden}
-							hint="Indica qué solución solicitas."
-						>
-							<textarea
-								id="claimOrden"
-								name="claimOrden"
-								class={textareaClass}
-								value={values.claimOrden ?? ''}
-								aria-invalid={errors.claimOrden ? 'true' : undefined}></textarea>
-						</Field>
+						<div class="sm:col-span-2">
+							<Field
+								label="Descripción"
+								forId="description"
+								required
+								error={errors.description}
+								hint="Describe el producto o servicio contratado."
+							>
+								<textarea
+									id="description"
+									name="description"
+									class={textareaClass}
+									value={values.description ?? ''}
+									aria-invalid={errors.description ? 'true' : undefined}></textarea>
+							</Field>
+						</div>
+						<div class="sm:col-span-2">
+							<Field
+								label="Detalle del reclamo"
+								forId="claimDetail"
+								required
+								error={errors.claimDetail}
+								hint="Explica qué ocurrió."
+							>
+								<textarea
+									id="claimDetail"
+									name="claimDetail"
+									class={textareaClass}
+									value={values.claimDetail ?? ''}
+									aria-invalid={errors.claimDetail ? 'true' : undefined}></textarea>
+							</Field>
+						</div>
+						<div class="sm:col-span-2">
+							<Field
+								label="Pedido del consumidor"
+								forId="claimOrden"
+								required
+								error={errors.claimOrden}
+								hint="Indica qué solución solicitas."
+							>
+								<textarea
+									id="claimOrden"
+									name="claimOrden"
+									class={textareaClass}
+									value={values.claimOrden ?? ''}
+									aria-invalid={errors.claimOrden ? 'true' : undefined}></textarea>
+							</Field>
+						</div>
 					</div>
 				</section>
 
