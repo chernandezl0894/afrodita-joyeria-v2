@@ -138,17 +138,15 @@ Para admin local, generar `SESSION_SECRET` con `openssl rand -hex 32` y ponerlo 
 
 ## Siguiente objetivo recomendado
 
-**Desplegar el Libro de Reclamaciones + hardening:**
+**Validar compra real y cerrar analítica/SEO:**
 
-1. Crear el token SSM `/afrodita/dev/ecshop/complaints-token`.
-2. Configurar `COMPLAINTS_API_TOKEN` en EC Shop y correr la migración `source`.
-3. Desplegar EC Shop y Afrodita; probar un reclamo desde Afrodita.
-4. [x] PITR de DynamoDB, retención de logs y alarmas de API/worker/5xx/sync stale.
-5. [x] Rate limiting, headers de seguridad, limpieza de órdenes e IAM acotado.
-6. [x] Replay de DLQ y reconciliación de `sync_failed`.
-7. Probar el correo de compra con una orden nueva.
-8. Configurar moneda Peso en Fathom, validar eventos y Search Console.
-9. Evaluar backups exportados a S3 y rate limits por endpoint.
+1. [x] Libro de Reclamaciones desplegado y probado contra EC Shop.
+2. [x] PITR de DynamoDB, retención de logs y alarmas de API/worker/5xx/sync stale.
+3. [x] Rate limiting, headers de seguridad, limpieza de órdenes e IAM acotado.
+4. [x] Replay de DLQ y reconciliación de `sync_failed`.
+5. Probar el correo de compra con una orden nueva.
+6. Configurar moneda Peso en Fathom, validar eventos y Search Console.
+7. Evaluar backups exportados a S3 y rate limits por endpoint.
 
 ## Limitaciones conocidas
 
@@ -156,7 +154,7 @@ Para admin local, generar `SESSION_SECRET` con `openssl rand -hex 32` y ponerlo 
 - El correo de compra está implementado en EC Shop; falta validarlo con una compra nueva.
 - Faltan envío, reseñas y carrito abandonado por correo.
 - Admin de solo lectura.
-- Faltan Libro de Reclamaciones, IGV/factura/RUC, envío gratis, cupones y métodos de pago adicionales.
+- Faltan IGV/factura/RUC, envío gratis, cupones y métodos de pago adicionales.
 - El historial de Git conserva valores antiguos (correo/ID de cuenta); el secreto de sesión ya fue rotado.
 
 ## Forma de responder

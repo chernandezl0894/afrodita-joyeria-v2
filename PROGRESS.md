@@ -5,13 +5,13 @@
 ## Estado actual
 
 - **Fase:** producción activa. v2 sirve `afrodita-joyeria.com`; Culqi live + 3DS; reembolsos sincronizados con EC Shop.
-- **Último hito:** cutover de dominio, pago real validado, 3DS, webhook de reembolsos EC Shop → Afrodita, correo de compra y corrección del callback de Cognito.
+- **Último hito:** hardening de producción completo, incluido replay de DLQ y reconciliación horaria de órdenes `sync_failed`.
 - **Preview AWS:** `https://de8870zdv2cu4.cloudfront.net` (HTTP 200).
 - **Dominio comercial:** `https://afrodita-joyeria.com/` apunta a CloudFront.
 - **Tienda fuente:** `https://ec-shop.store` — catálogo, stock y pedidos.
 - **Checkout:** live, `CHECKOUT_DRY_RUN=false`, con Custom Checkout, Culqi3DS y antifraude.
 - **Analytics:** Fathom activo con Site ID `AUSAECXA`; falta configurar la moneda y validar eventos con tráfico real.
-- **Próximo paso:** Libro de Reclamaciones virtual + hardening (PITR, alarmas, IAM, rate limiting, headers, limpieza de órdenes).
+- **Próximo paso:** validar el correo de compra con una orden nueva, configurar la moneda en Fathom y enviar el sitemap a Search Console.
 - **Bloqueos:** ninguno crítico para cobrar. Pendiente legal y de fiabilidad.
 
 ---
@@ -46,7 +46,6 @@
 - [x] `Infra Diff` con `cdk diff` usando el rol acotado.
 - [x] Replay de DLQ y reconciliación horaria de órdenes `sync_failed`.
 - [ ] Backups exportados a S3 si se requiere retención mayor a PITR.
-- [ ] Limpieza de órdenes `pending_payment`/`reserved` y replay de DLQ.
 - [ ] Search Console y revisión de redirecciones SEO.
 
 ---
@@ -150,23 +149,20 @@
 | 4 — Storefront | ✅ (Lighthouse pendiente) |
 | 5 — Checkout | ✅ Culqi live + 3DS + reembolsos sincronizados |
 | 6 — Admin | ✅ solo lectura |
-| 7 — Hardening | 🟡 CORS y secretos listos; faltan IAM, PITR, rate limit, headers, alarmas y retención |
+| 7 — Hardening | ✅ PITR, logs, alarmas, rate limit, headers, IAM acotado, DLQ y reconciliación |
 | 8 — Cutover + STAR | ✅ dominio, Culqi live, Fathom y reembolsos |
 
 ---
 
 ## Próximos pasos priorizados
 
-1. **Libro de Reclamaciones virtual:** formulario, persistencia, número de reclamo y aviso al admin.
-2. **Probar correo de compra:** una orden nueva debe encolar `ApprovedOrder` y `OrderPlaced`.
-3. **Hardening:** PITR/backups, IAM mínimo, alarmas de API/worker/5xx/sync stale, rate limiting, headers y retención de logs.
-4. **Concurrencia/assets:** subir cuota de Lambda y evaluar `/_app/*` en S3 + CloudFront.
-5. **Fathom/SEO:** moneda Peso, validar eventos, Search Console y sitemap.
-6. **Operación:** replay de DLQ, reconciliación `sync_failed`, limpieza de órdenes `pending_payment`/`reserved`.
-7. **Reseñas de producto:** activar solicitudes y moderación.
-8. **Correos transaccionales:** SES/DKIM/SPF/DMARC para envío, reseñas y carrito abandonado.
-9. **Gobierno del repo:** usar PR y exigir checks; no volver a pushear directo a `main` salvo emergencia.
-10. **Historial:** evaluar purga de correo/ID de cuenta antiguos; el secreto de sesión anterior ya fue rotado.
+1. **Probar correo de compra:** una orden nueva debe encolar `ApprovedOrder` y `OrderPlaced`.
+2. **Fathom/SEO:** moneda Peso, validar eventos, Search Console y sitemap.
+3. **Concurrencia/assets:** subir cuota de Lambda y evaluar `/_app/*` en S3 + CloudFront.
+4. **Reseñas de producto:** activar solicitudes y moderación.
+5. **Correos transaccionales:** SES/DKIM/SPF/DMARC para envío, reseñas y carrito abandonado.
+6. **Gobierno del repo:** usar PR y exigir checks; no volver a pushear directo a `main` salvo emergencia.
+7. **Historial:** evaluar purga de correo/ID de cuenta antiguos; el secreto de sesión anterior ya fue rotado.
 
 ---
 

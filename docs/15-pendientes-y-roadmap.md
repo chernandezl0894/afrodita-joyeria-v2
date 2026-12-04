@@ -109,19 +109,19 @@ Opciones:
 
 ### 3.2 Cola y reconciliación
 
-- Herramienta de **replay de DLQ** (reenviar mensajes).
-- Pantalla/reporte de órdenes `sync_failed`.
-- Reintento manual de una confirmación.
+- [x] Herramienta de **replay de DLQ** (`backend/cmd/replay-dlq`, con `-dry-run`).
+- [x] Reintento automático horario de órdenes `sync_failed` desde la Lambda de cleanup.
 - Alarmas de:
   - errores del API,
   - errores del worker,
   - 5xx de CloudFront/API,
   - antigüedad de la cola.
+- Pendiente: pantalla/reporte de órdenes `sync_failed` y reintento manual por orden.
 
 ### 3.3 Limpieza de órdenes
 
-- `pending_payment` abandonadas.
-- `reserved` huérfanas si el proceso muere entre reserva y cobro.
+- [x] `pending_payment` abandonadas.
+- [x] `reserved` huérfanas si el proceso muere entre reserva y cobro.
 - `payment_failed` con retención definida.
 - `sync_failed` con revisión manual.
 
@@ -323,15 +323,12 @@ WhatsApp Cloud API
 
 ## 8. Orden recomendado
 
-1. **Libro de Reclamaciones virtual.**
-2. **Validar correo de compra con una orden nueva.**
-3. **Hardening:** PITR/backups, IAM, alarmas, rate limit, headers y retención.
-4. **Concurrencia/S3 assets.**
-5. **Replay DLQ + reconciliación + limpieza de órdenes.**
-6. **Fathom/SEO:** moneda, eventos y Search Console.
-7. **Reseñas de producto.**
-8. **WhatsApp chatbot (proyecto separado).**
-9. **Mejoras de conversión y marketing.**
+1. **Validar correo de compra con una orden nueva.**
+2. **Fathom/SEO:** moneda, eventos y Search Console.
+3. **Concurrencia/S3 assets.**
+4. **Reseñas de producto.**
+5. **WhatsApp chatbot (proyecto separado).**
+6. **Mejoras de conversión y marketing.**
 
 ---
 
@@ -342,9 +339,9 @@ WhatsApp Cloud API
 - [x] Orden `paid → synced` visible en la tienda.
 - [x] Reembolso EC Shop → Afrodita sincronizado.
 - [ ] Correo de confirmación validado con una orden nueva.
-- [ ] DLQ sin mensajes y alarmas suscritas.
-- [ ] Backups y retención configurados.
-- [ ] Libro de Reclamaciones publicado.
+- [x] DLQ sin mensajes y alarmas suscritas.
+- [x] Backups y retención configurados (PITR + logs de 14 días).
+- [x] Libro de Reclamaciones publicado.
 - [x] Políticas legales base publicadas.
 - [x] CORS restringido.
 - [ ] Concurrencia suficiente para el tráfico esperado.

@@ -35,9 +35,14 @@ aws sqs receive-message \
 ### 2.2 Replay (mover mensajes a la cola principal)
 
 ```bash
-# Script de ejemplo; validar antes de ejecutar en prod
-python3 scripts/replay_dlq.py --dlq <dlq-url> --queue <queue-url> --dry-run
+cd backend
+PAYMENT_QUEUE_URL="<queue-url>" PAYMENT_DLQ_URL="<dlq-url>" \
+  go run ./cmd/replay-dlq -dry-run
 ```
+
+Sin `-dry-run` reenvía y borra el mensaje original. Usar `-limit N` para lotes pequeños.
+
+Detalle completo en [`25-dlq-reconciliacion.md`](25-dlq-reconciliacion.md).
 
 Reglas:
 
