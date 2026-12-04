@@ -36,8 +36,9 @@ func NewDataStack(scope constructs.Construct, id string, props *DataStackProps) 
 				Name: jsii.String("sk"),
 				Type: awsdynamodb.AttributeType_STRING,
 			},
-			BillingMode:   awsdynamodb.BillingMode_PAY_PER_REQUEST,
-			RemovalPolicy: awscdk.RemovalPolicy_DESTROY,
+			BillingMode:         awsdynamodb.BillingMode_PAY_PER_REQUEST,
+			PointInTimeRecovery: jsii.Bool(true),
+			RemovalPolicy:       awscdk.RemovalPolicy_DESTROY,
 		})
 	}
 

@@ -111,7 +111,12 @@ func (s *Service) Run(ctx context.Context) error {
 	if err := s.syncImages(ctx, started); err != nil {
 		return err
 	}
-	return s.syncInventory(ctx, started)
+	if err := s.syncInventory(ctx, started); err != nil {
+		return err
+	}
+
+	s.logger.Info("sync.run.completed", "started_at", started.UTC().Format(time.RFC3339))
+	return nil
 }
 
 func (s *Service) syncBrands(ctx context.Context, started time.Time) error {

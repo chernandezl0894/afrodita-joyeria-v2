@@ -20,7 +20,7 @@
 | Analytics (Fathom) | ✅ script + eventos; falta moneda y validar tráfico real |
 | Logs en vivo | ✅ documentados en `docs/22-logs-en-vivo.md` |
 | Libro de Reclamaciones | ⏳ pendiente |
-| Hardening | 🟡 pendiente PITR, alarmas, IAM, rate limit, headers |
+| Hardening | 🟡 PITR, logs y alarmas listos; faltan IAM, rate limit, headers y limpieza |
 | WhatsApp / chatbot | ⏳ propuesto |
 | Documentación de continuidad | ✅ README, PROGRESS, docs/16, docs/18, docs/22 |
 

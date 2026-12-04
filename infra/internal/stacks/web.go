@@ -8,6 +8,7 @@ import (
 	"github.com/aws/aws-cdk-go/awscdk/v2/awscloudfront"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awscloudfrontorigins"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awslambda"
+	"github.com/aws/aws-cdk-go/awscdk/v2/awslogs"
 	"github.com/aws/constructs-go/constructs/v10"
 	"github.com/aws/jsii-runtime-go"
 )
@@ -38,6 +39,7 @@ func NewWebStack(scope constructs.Construct, id string, props *WebStackProps) aw
 		Architecture: awslambda.Architecture_X86_64(),
 		MemorySize:   jsii.Number(512),
 		Timeout:      awscdk.Duration_Seconds(jsii.Number(30)),
+		LogRetention: awslogs.RetentionDays_TWO_WEEKS,
 		Code: awslambda.DockerImageCode_FromImageAsset(jsii.String("../frontend"), &awslambda.AssetImageCodeProps{
 			File: jsii.String("Dockerfile"),
 			BuildArgs: &map[string]*string{

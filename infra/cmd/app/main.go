@@ -140,6 +140,7 @@ func main() {
 		CulqiFake:                  culqiFake,
 		CheckoutDryRun:             checkoutDryRun,
 		PaymentQueue:               checkout.PaymentQueue,
+		AlertsTopic:                checkout.AlertsTopic,
 		AllowedOrigins:             allowedOrigins,
 	})
 	stacks.NewSyncStack(app, "Afrodita"+suffix+"Sync", &stacks.SyncStackProps{
@@ -150,6 +151,7 @@ func main() {
 		MainStoreBaseURL: mainStoreBaseURL,
 		TokenParam:       tokenParam,
 		BrandIDParam:     brandIDParam,
+		AlertsTopic:      checkout.AlertsTopic,
 	})
 	stacks.NewWebStack(app, "Afrodita"+suffix+"Web", &stacks.WebStackProps{
 		StackProps:      stackProps,
