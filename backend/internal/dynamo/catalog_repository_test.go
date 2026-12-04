@@ -1,9 +1,12 @@
 package dynamo
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
+
+	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/mainstore"
 )
 
 func attrS(value string) types.AttributeValue { return &types.AttributeValueMemberS{Value: value} }
@@ -48,5 +51,39 @@ func TestBuildProductIncludesVariantsAndImages(t *testing.T) {
 	}
 	if len(product.Images) != 1 || product.Images[0].URL != "https://example.test/a.png" {
 		t.Fatalf("unexpected images: %+v", product.Images)
+	}
+}
+
+func TestVariantUpdateDoesNotTouchStock(t *testing.T) {
+	created := "2026-01-01T00:00:00Z"
+	updated := "2026-01-02T00:00:00Z"
+	salePrice := int64(9000)
+	variant := mainstore.Variant{
+		ID:         2,
+		ProductID:  1,
+		SKU:        "SKU-1",
+		Price:      10000,
+		SalePrice:  &salePrice,
+		ImageSizes: map[string]string{"small": "https://example.test/small.webp"},
+		CreatedAt:  created,
+		UpdatedAt:  updated,
+	}
+
+	expression, _, values := variantUpdate(variant, utc(updated))
+
+	if strings.Contains(strings.ToLower(expression), "stock") {
+		t.Fatalf("variant update must not touch stock: %s", expression)
+	}
+	if _, ok := values[":stockAvailable"]; ok {
+		t.Fatal("variant update must not set stockAvailable")
+	}
+	if !strings.Contains(expression, "#salePrice = :salePrice") {
+		t.Fatalf("expected sale price in update: %s", expression)
+	}
+	if !strings.Contains(expression, "#imageSizes = :imageSizes") {
+		t.Fatalf("expected image sizes in update: %s", expression)
+	}
+	if !strings.Contains(expression, "if_not_exists(createdAt, :createdAt)") {
+		t.Fatalf("expected createdAt to be preserved: %s", expression)
 	}
 }
