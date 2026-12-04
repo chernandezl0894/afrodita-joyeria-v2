@@ -38,8 +38,11 @@
 - [ ] Probar el correo de compra con una orden nueva después del deploy.
 - [ ] Verificar que el reclamo de prueba llegó a EC Shop y que se enviaron los correos.
 - [x] Hardening base: PITR en DynamoDB, retención de logs de 14 días y alarmas de API/worker/sync.
-- [ ] Verificar que `sync-stale` pase a `OK` después del primer sync exitoso.
-- [ ] Hardening restante: IAM mínimo, rate limiting, headers, limpieza de órdenes y replay de DLQ.
+- [x] Rate limiting del HTTP API (50 req/s, burst 100).
+- [x] Headers de seguridad en CloudFront (HSTS, nosniff, frame, referrer).
+- [x] Limpieza horaria de órdenes `pending_payment`/`reserved`.
+- [ ] Verificar `sync-stale` después del primer sync exitoso.
+- [ ] Hardening restante: IAM mínimo y replay/reconciliación de DLQ.
 - [ ] Limpieza de órdenes `pending_payment`/`reserved` y replay de DLQ.
 - [ ] Search Console y revisión de redirecciones SEO.
 

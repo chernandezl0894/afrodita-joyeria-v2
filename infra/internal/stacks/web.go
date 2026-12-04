@@ -94,30 +94,57 @@ func NewWebStack(scope constructs.Construct, id string, props *WebStackProps) aw
 		EnableAcceptEncodingBrotli: jsii.Bool(true),
 	})
 
+	securityHeaders := awscloudfront.NewResponseHeadersPolicy(stack, jsii.String("WebSecurityHeaders"), &awscloudfront.ResponseHeadersPolicyProps{
+		ResponseHeadersPolicyName: jsii.String("afrodita-" + props.EnvName + "-security-headers"),
+		Comment:                   jsii.String("Security headers for the storefront"),
+		SecurityHeadersBehavior: &awscloudfront.ResponseSecurityHeadersBehavior{
+			StrictTransportSecurity: &awscloudfront.ResponseHeadersStrictTransportSecurity{
+				AccessControlMaxAge: awscdk.Duration_Days(jsii.Number(365)),
+				Override:            jsii.Bool(true),
+				IncludeSubdomains:   jsii.Bool(true),
+				Preload:             jsii.Bool(false),
+			},
+			ContentTypeOptions: &awscloudfront.ResponseHeadersContentTypeOptions{
+				Override: jsii.Bool(true),
+			},
+			FrameOptions: &awscloudfront.ResponseHeadersFrameOptions{
+				FrameOption: awscloudfront.HeadersFrameOption_DENY,
+				Override:    jsii.Bool(true),
+			},
+			ReferrerPolicy: &awscloudfront.ResponseHeadersReferrerPolicy{
+				ReferrerPolicy: awscloudfront.HeadersReferrerPolicy_STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
+				Override:       jsii.Bool(true),
+			},
+		},
+	})
+
 	staticBehavior := func() *awscloudfront.BehaviorOptions {
 		return &awscloudfront.BehaviorOptions{
-			Origin:               origin,
-			ViewerProtocolPolicy: awscloudfront.ViewerProtocolPolicy_REDIRECT_TO_HTTPS,
-			CachePolicy:          staticCachePolicy,
-			Compress:             jsii.Bool(true),
+			Origin:                origin,
+			ViewerProtocolPolicy:  awscloudfront.ViewerProtocolPolicy_REDIRECT_TO_HTTPS,
+			CachePolicy:           staticCachePolicy,
+			ResponseHeadersPolicy: securityHeaders,
+			Compress:              jsii.Bool(true),
 		}
 	}
 
 	adminBehavior := &awscloudfront.BehaviorOptions{
-		Origin:               origin,
-		ViewerProtocolPolicy: awscloudfront.ViewerProtocolPolicy_REDIRECT_TO_HTTPS,
-		CachePolicy:          awscloudfront.CachePolicy_CACHING_DISABLED(),
-		OriginRequestPolicy:  awscloudfront.OriginRequestPolicy_ALL_VIEWER_EXCEPT_HOST_HEADER(),
-		AllowedMethods:       awscloudfront.AllowedMethods_ALLOW_ALL(),
-		Compress:             jsii.Bool(true),
+		Origin:                origin,
+		ViewerProtocolPolicy:  awscloudfront.ViewerProtocolPolicy_REDIRECT_TO_HTTPS,
+		CachePolicy:           awscloudfront.CachePolicy_CACHING_DISABLED(),
+		OriginRequestPolicy:   awscloudfront.OriginRequestPolicy_ALL_VIEWER_EXCEPT_HOST_HEADER(),
+		AllowedMethods:        awscloudfront.AllowedMethods_ALLOW_ALL(),
+		ResponseHeadersPolicy: securityHeaders,
+		Compress:              jsii.Bool(true),
 	}
 
 	defaultBehavior := &awscloudfront.BehaviorOptions{
-		Origin:               origin,
-		ViewerProtocolPolicy: awscloudfront.ViewerProtocolPolicy_REDIRECT_TO_HTTPS,
-		CachePolicy:          cachePolicy,
-		AllowedMethods:       awscloudfront.AllowedMethods_ALLOW_ALL(),
-		Compress:             jsii.Bool(true),
+		Origin:                origin,
+		ViewerProtocolPolicy:  awscloudfront.ViewerProtocolPolicy_REDIRECT_TO_HTTPS,
+		CachePolicy:           cachePolicy,
+		AllowedMethods:        awscloudfront.AllowedMethods_ALLOW_ALL(),
+		ResponseHeadersPolicy: securityHeaders,
+		Compress:              jsii.Bool(true),
 	}
 
 	distributionProps := &awscloudfront.DistributionProps{

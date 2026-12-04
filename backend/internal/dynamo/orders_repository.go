@@ -131,6 +131,52 @@ func (r *OrdersRepository) GetByID(ctx context.Context, id string) (orders.Order
 	return orderFromItem(item.Item)
 }
 
+// ListStale returns pending or reserved orders older than the given cutoffs.
+func (r *OrdersRepository) ListStale(ctx context.Context, pendingBefore, reservedBefore time.Time) ([]orders.Order, error) {
+	stale := make([]orders.Order, 0)
+	var startKey map[string]types.AttributeValue
+
+	for {
+		out, err := r.db.Scan(ctx, &dynamodb.ScanInput{
+			TableName: aws.String(r.table),
+			FilterExpression: aws.String(
+				"#entity = :entity AND ((#status = :pending AND #createdAt < :pendingBefore) OR (#status = :reserved AND #createdAt < :reservedBefore))",
+			),
+			ExpressionAttributeNames: map[string]string{
+				"#entity":    "entity",
+				"#status":    "status",
+				"#createdAt": "createdAt",
+			},
+			ExpressionAttributeValues: map[string]types.AttributeValue{
+				":entity":         &types.AttributeValueMemberS{Value: entityOrder},
+				":pending":        &types.AttributeValueMemberS{Value: string(orders.StatusPendingPayment)},
+				":reserved":       &types.AttributeValueMemberS{Value: string(orders.StatusReserved)},
+				":pendingBefore":  &types.AttributeValueMemberS{Value: pendingBefore.UTC().Format(time.RFC3339)},
+				":reservedBefore": &types.AttributeValueMemberS{Value: reservedBefore.UTC().Format(time.RFC3339)},
+			},
+			ExclusiveStartKey: startKey,
+		})
+		if err != nil {
+			return nil, err
+		}
+
+		for _, item := range out.Items {
+			order, err := orderFromItem(item)
+			if err != nil {
+				return nil, err
+			}
+			stale = append(stale, order)
+		}
+
+		if out.LastEvaluatedKey == nil {
+			break
+		}
+		startKey = out.LastEvaluatedKey
+	}
+
+	return stale, nil
+}
+
 func (r *OrdersRepository) GetByToken(ctx context.Context, token string) (orders.Order, error) {
 	pointer, err := r.db.GetItem(ctx, &dynamodb.GetItemInput{
 		TableName:      aws.String(r.table),

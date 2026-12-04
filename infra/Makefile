@@ -1,4 +1,4 @@
-.PHONY: build-api build-web build-sync build-worker synth deploy diff fmt test clean
+.PHONY: build-api build-web build-sync build-worker build-cleanup synth deploy diff fmt test clean
 
 build-api:
 	cd ../backend && GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o ../infra/dist/api/bootstrap ./cmd/api
@@ -12,13 +12,16 @@ build-sync:
 build-worker:
 	cd ../backend && GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o ../infra/dist/worker/bootstrap ./cmd/worker
 
-synth: build-api build-sync build-worker
+build-cleanup:
+	cd ../backend && GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o ../infra/dist/cleanup/bootstrap ./cmd/cleanup
+
+synth: build-api build-sync build-worker build-cleanup
 	cdk synth
 
-deploy: build-api build-sync build-worker
+deploy: build-api build-sync build-worker build-cleanup
 	cdk deploy --all --require-approval never
 
-diff: build-api build-sync build-worker
+diff: build-api build-sync build-worker build-cleanup
 	cdk diff
 
 fmt:
