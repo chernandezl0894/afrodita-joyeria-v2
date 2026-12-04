@@ -279,15 +279,25 @@ type OrderItemRequest struct {
 	PricePerUnit int64  `json:"price_per_unit"`
 }
 
+type OrderShippingRequest struct {
+	Department string `json:"department,omitempty"`
+	Province   string `json:"province,omitempty"`
+	District   string `json:"district,omitempty"`
+	Address    string `json:"address,omitempty"`
+	Reference  string `json:"reference,omitempty"`
+	Type       string `json:"type,omitempty"`
+}
+
 type CreateOrderRequest struct {
-	ExternalOrderID string             `json:"external_order_id"`
-	Currency        string             `json:"currency"`
-	ShippingCost    int64              `json:"shipping_cost"`
-	DiscountAmount  int64              `json:"discount_amount"`
-	OrderStatus     string             `json:"order_status"`
-	PaymentStatus   string             `json:"payment_status"`
-	Customer        OrderCustomer      `json:"customer"`
-	Items           []OrderItemRequest `json:"items"`
+	ExternalOrderID string                `json:"external_order_id"`
+	Currency        string                `json:"currency"`
+	ShippingCost    int64                 `json:"shipping_cost"`
+	DiscountAmount  int64                 `json:"discount_amount"`
+	OrderStatus     string                `json:"order_status"`
+	PaymentStatus   string                `json:"payment_status"`
+	Customer        OrderCustomer         `json:"customer"`
+	Shipping        *OrderShippingRequest `json:"shipping,omitempty"`
+	Items           []OrderItemRequest    `json:"items"`
 }
 
 type PaymentRequest struct {

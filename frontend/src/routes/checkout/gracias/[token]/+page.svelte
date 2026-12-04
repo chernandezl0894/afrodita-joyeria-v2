@@ -28,23 +28,29 @@
 		pending_payment: { label: 'Pago pendiente', tone: 'warning' },
 		sync_failed: { label: 'Pago recibido, confirmación pendiente', tone: 'information' },
 		payment_failed: { label: 'Pago no completado', tone: 'error' },
-		cancelled: { label: 'Pedido cancelado', tone: 'error' }
+		cancelled: { label: 'Pedido cancelado', tone: 'error' },
+		refunded: { label: 'Pedido reembolsado', tone: 'information' }
 	};
 	const status = $derived(statusCopy[order.status] ?? statusCopy.pending_payment);
 	const isSuccess = $derived(order.status === 'synced' || order.status === 'paid');
+	const isRefunded = $derived(order.status === 'refunded');
 	const heading = $derived(
 		isSuccess
 			? '¡Gracias por tu compra!'
-			: order.status === 'payment_failed'
-				? 'No pudimos completar el pago'
-				: 'Tu pedido está en proceso'
+			: isRefunded
+				? 'Tu pedido fue reembolsado'
+				: order.status === 'payment_failed'
+					? 'No pudimos completar el pago'
+					: 'Tu pedido está en proceso'
 	);
 	const intro = $derived(
 		isSuccess
 			? `Recibimos tu pedido. Te enviamos la confirmación a ${order.customer.email}.`
-			: order.status === 'payment_failed'
-				? 'No se realizó ningún cobro. Vuelve al carrito para intentarlo de nuevo.'
-				: `Estamos confirmando tu pedido. Te avisaremos en ${order.customer.email} cuando esté listo.`
+			: isRefunded
+				? 'Procesamos el reembolso de tu pedido. Si tienes dudas, escríbenos por WhatsApp.'
+				: order.status === 'payment_failed'
+					? 'No se realizó ningún cobro. Vuelve al carrito para intentarlo de nuevo.'
+					: `Estamos confirmando tu pedido. Te avisaremos en ${order.customer.email} cuando esté listo.`
 	);
 
 	const toneClasses = {

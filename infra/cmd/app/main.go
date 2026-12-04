@@ -21,6 +21,7 @@ func main() {
 	mainStoreBaseURL := getenv("MAINSTORE_BASE_URL", "https://ec-shop.store")
 	tokenParam := getenv("MAINSTORE_TOKEN_PARAM", "/afrodita/"+envName+"/mainstore/token")
 	brandIDParam := getenv("MAINSTORE_BRAND_ID_PARAM", "/afrodita/"+envName+"/mainstore/brand-id")
+	ecshopWebhookSecretParam := getenv("ECSHOP_WEBHOOK_SECRET_PARAM", "/afrodita/"+envName+"/ecshop/webhook-secret")
 	domainName := getenv("DOMAIN_NAME", "afrodita-joyeria.com")
 	siteURL := getenv("SITE_URL", "https://"+domainName)
 	wwwURL := "https://www." + domainName
@@ -119,22 +120,23 @@ func main() {
 		MaxReceiveCount:     5,
 	})
 	api := stacks.NewApiStack(app, "Afrodita"+suffix+"Api", &stacks.ApiStackProps{
-		StackProps:          stackProps,
-		EnvName:             envName,
-		Region:              awsRegion,
-		CatalogTable:        data.CatalogTable,
-		OrdersTable:         data.OrdersTable,
-		SyncTable:           data.SyncTable,
-		UserPoolID:          auth.UserPool.UserPoolId(),
-		UserPoolClientID:    auth.UserPoolClient.UserPoolClientId(),
-		MainStoreBaseURL:    mainStoreBaseURL,
-		MainStoreTokenParam: tokenParam,
-		CulqiBaseURL:        culqiBaseURL,
-		CulqiSecretKeyParam: culqiSecretParam,
-		CulqiFake:           culqiFake,
-		CheckoutDryRun:      checkoutDryRun,
-		PaymentQueue:        checkout.PaymentQueue,
-		AllowedOrigins:      allowedOrigins,
+		StackProps:               stackProps,
+		EnvName:                  envName,
+		Region:                   awsRegion,
+		CatalogTable:             data.CatalogTable,
+		OrdersTable:              data.OrdersTable,
+		SyncTable:                data.SyncTable,
+		UserPoolID:               auth.UserPool.UserPoolId(),
+		UserPoolClientID:         auth.UserPoolClient.UserPoolClientId(),
+		MainStoreBaseURL:         mainStoreBaseURL,
+		MainStoreTokenParam:      tokenParam,
+		EcshopWebhookSecretParam: ecshopWebhookSecretParam,
+		CulqiBaseURL:             culqiBaseURL,
+		CulqiSecretKeyParam:      culqiSecretParam,
+		CulqiFake:                culqiFake,
+		CheckoutDryRun:           checkoutDryRun,
+		PaymentQueue:             checkout.PaymentQueue,
+		AllowedOrigins:           allowedOrigins,
 	})
 	stacks.NewSyncStack(app, "Afrodita"+suffix+"Sync", &stacks.SyncStackProps{
 		StackProps:       stackProps,

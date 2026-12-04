@@ -41,6 +41,7 @@
 | [14 — Guía para agentes](14-guia-para-agente-llm.md) | Reglas de trabajo |
 | [19 — Analytics con Fathom](19-analytics-fathom.md) | Script, eventos de ecommerce y API v1 |
 | [20 — Culqi en producción](20-culqi-produccion.md) | Llaves live, 3DS, pago controlado y rollback |
+| [21 — Reembolsos EC Shop → Afrodita](21-webhook-reembolsos-ecshop.md) | Webhook HMAC, estados y correos |
 
 ## Reglas de continuidad
 

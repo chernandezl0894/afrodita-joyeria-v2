@@ -29,7 +29,9 @@
 - [x] Fathom Analytics configurado con Site ID `AUSAECXA`; script SPA y eventos de ecommerce desplegados.
 - [ ] Configurar la moneda del sitio en Fathom y validar pageviews/eventos con tráfico real.
 - [x] Checkout migrado a Culqi Custom Checkout + Culqi3DS, con antifraude y reintento sobre orden reservada.
-- [ ] Cargar llaves live en SSM/GitHub, pasar `CHECKOUT_DRY_RUN=false` y hacer pago controlado real.
+- [x] Llaves live cargadas, `CHECKOUT_DRY_RUN=false` y cobro real validado con 3DS.
+- [x] Reembolsos EC Shop → Afrodita por webhook HMAC; estado local `refunded`.
+- [x] Confirmación de compra por correo desde EC Shop en órdenes de integración.
 
 ---
 

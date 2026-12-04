@@ -76,6 +76,8 @@ type orderItem struct {
 	Items            []orderLineItem   `dynamodbav:"items,omitempty"`
 	MainStoreOrderID string            `dynamodbav:"mainStoreOrderId,omitempty"`
 	CulqiChargeID    string            `dynamodbav:"culqiChargeId,omitempty"`
+	RefundID         string            `dynamodbav:"refundId,omitempty"`
+	RefundedAt       string            `dynamodbav:"refundedAt,omitempty"`
 	CreatedAt        string            `dynamodbav:"createdAt"`
 	UpdatedAt        string            `dynamodbav:"updatedAt"`
 	PlacedAt         string            `dynamodbav:"placedAt"`
@@ -113,6 +115,22 @@ func (r *OrdersRepository) Create(ctx context.Context, order orders.Order) error
 	return err
 }
 
+func (r *OrdersRepository) GetByID(ctx context.Context, id string) (orders.Order, error) {
+	item, err := r.db.GetItem(ctx, &dynamodb.GetItemInput{
+		TableName:      aws.String(r.table),
+		Key:            compositeKey("ORDER#"+id, metaSK),
+		ConsistentRead: aws.Bool(true),
+	})
+	if err != nil {
+		return orders.Order{}, err
+	}
+	if len(item.Item) == 0 {
+		return orders.Order{}, orders.ErrNotFound
+	}
+
+	return orderFromItem(item.Item)
+}
+
 func (r *OrdersRepository) GetByToken(ctx context.Context, token string) (orders.Order, error) {
 	pointer, err := r.db.GetItem(ctx, &dynamodb.GetItemInput{
 		TableName:      aws.String(r.table),
@@ -140,6 +158,21 @@ func (r *OrdersRepository) GetByToken(ctx context.Context, token string) (orders
 	}
 
 	return orderFromItem(item.Item)
+}
+
+func formatTimePtr(value *time.Time) string {
+	if value == nil {
+		return ""
+	}
+	return value.UTC().Format(time.RFC3339)
+}
+
+func parseTimePtr(value string) *time.Time {
+	if value == "" {
+		return nil
+	}
+	parsed := parseUTC(value)
+	return &parsed
 }
 
 func (r *OrdersRepository) Update(ctx context.Context, order orders.Order) error {
@@ -213,6 +246,8 @@ func orderToItem(order orders.Order) orderItem {
 		Items:            items,
 		MainStoreOrderID: order.MainStoreOrderID,
 		CulqiChargeID:    order.CulqiChargeID,
+		RefundID:         order.RefundID,
+		RefundedAt:       formatTimePtr(order.RefundedAt),
 		CreatedAt:        order.CreatedAt.UTC().Format(time.RFC3339),
 		UpdatedAt:        order.UpdatedAt.UTC().Format(time.RFC3339),
 		PlacedAt:         order.CreatedAt.UTC().Format(time.RFC3339),
@@ -274,6 +309,8 @@ func orderFromItem(item map[string]types.AttributeValue) (orders.Order, error) {
 		Items:            items,
 		MainStoreOrderID: entry.MainStoreOrderID,
 		CulqiChargeID:    entry.CulqiChargeID,
+		RefundID:         entry.RefundID,
+		RefundedAt:       parseTimePtr(entry.RefundedAt),
 		CreatedAt:        parseUTC(entry.CreatedAt),
 		UpdatedAt:        parseUTC(entry.UpdatedAt),
 	}, nil

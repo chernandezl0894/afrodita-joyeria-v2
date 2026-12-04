@@ -101,7 +101,8 @@ export type OrderStatus =
 	| 'synced'
 	| 'payment_failed'
 	| 'sync_failed'
-	| 'cancelled';
+	| 'cancelled'
+	| 'refunded';
 
 export type OrderCustomer = {
 	email: string;

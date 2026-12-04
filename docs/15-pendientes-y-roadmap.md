@@ -15,7 +15,8 @@
 | Admin de solo lectura | ✅ |
 | Secretos de despliegue y `SESSION_SECRET` | ✅ movidos a GitHub y rotados |
 | Dominio / cutover | ⏳ el dominio sigue en el stack anterior |
-| Correos transaccionales | ⏳ |
+| Correos transaccionales | 🟡 confirmación de compra vía EC Shop; faltan envío, reseñas y recuperación |
+| Reembolsos EC Shop → Afrodita | ✅ webhook HMAC y estado `refunded` |
 | Analytics (Fathom) | ✅ script + eventos; falta moneda y validar tráfico real |
 | WhatsApp / chatbot | ⏳ propuesto |
 | Documentación de continuidad | ✅ README, PROGRESS, docs/16, docs/18 |

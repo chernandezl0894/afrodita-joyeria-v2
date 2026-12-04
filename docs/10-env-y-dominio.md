@@ -165,6 +165,12 @@ aws ssm put-parameter \
   --type SecureString \
   --value "..." \
   --region us-east-1
+
+aws ssm put-parameter \
+  --name /afrodita/dev/ecshop/webhook-secret \
+  --type SecureString \
+  --value "..." \
+  --region us-east-1
 ```
 
 - Las Lambdas leen el parámetro al arrancar y lo cachean.

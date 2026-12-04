@@ -3,6 +3,7 @@ package router
 import (
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/admin"
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/catalog"
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/checkout"
+	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/integrations/ecshop"
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/orders"
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/reviews"
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/shipping"
@@ -26,6 +28,7 @@ func New(
 	checkoutService *checkout.Service,
 	shippingService *shipping.Service,
 	reviewsService *reviews.Service,
+	ecshopWebhook *ecshop.Service,
 	allowedOrigins []string,
 ) http.Handler {
 	origins := allowedOrigins
@@ -60,6 +63,7 @@ func New(
 		r.Post("/checkout/confirm", confirmCheckout(checkoutService))
 		r.Post("/checkout/cancel", cancelCheckout(checkoutService))
 		r.Get("/orders/{token}", getOrderByToken(checkoutService))
+		r.Post("/webhooks/ecshop", ecshopWebhookHandler(ecshopWebhook))
 
 		r.Route("/admin", func(r chi.Router) {
 			r.Use(requireAdmin)
@@ -341,6 +345,42 @@ func cancelCheckout(service *checkout.Service) http.HandlerFunc {
 		writeJSON(w, http.StatusOK, map[string]any{
 			"data": map[string]string{"status": "cancelled"},
 		})
+	}
+}
+
+func ecshopWebhookHandler(service *ecshop.Service) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if service == nil {
+			writeError(w, http.StatusServiceUnavailable, "webhook_unavailable", "Webhook no disponible")
+			return
+		}
+
+		body, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "invalid_body", "Cuerpo inválido")
+			return
+		}
+
+		err = service.Handle(
+			r.Context(),
+			body,
+			r.Header.Get("X-Afrodita-Timestamp"),
+			r.Header.Get("X-Afrodita-Signature"),
+		)
+		switch {
+		case err == nil:
+			writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+		case errors.Is(err, ecshop.ErrNotConfigured):
+			writeError(w, http.StatusServiceUnavailable, "webhook_unavailable", "Webhook no configurado")
+		case errors.Is(err, ecshop.ErrInvalidSignature):
+			writeError(w, http.StatusUnauthorized, "invalid_signature", "Firma inválida")
+		case errors.Is(err, ecshop.ErrInvalidPayload):
+			writeError(w, http.StatusBadRequest, "invalid_payload", "Payload inválido")
+		case errors.Is(err, orders.ErrNotFound):
+			writeError(w, http.StatusNotFound, "order_not_found", "Orden no encontrada")
+		default:
+			writeError(w, http.StatusInternalServerError, "internal_error", "Error interno")
+		}
 	}
 }
 

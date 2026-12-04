@@ -70,6 +70,13 @@ func (f *fakeRepo) Create(_ context.Context, order orders.Order) error {
 	return nil
 }
 
+func (f *fakeRepo) GetByID(_ context.Context, id string) (orders.Order, error) {
+	if f.order.ID != id {
+		return orders.Order{}, orders.ErrNotFound
+	}
+	return f.order, nil
+}
+
 func (f *fakeRepo) GetByToken(_ context.Context, token string) (orders.Order, error) {
 	if f.order.PublicToken != token {
 		return orders.Order{}, orders.ErrNotFound

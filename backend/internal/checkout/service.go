@@ -334,13 +334,21 @@ func (s *Service) Confirm(ctx context.Context, input ConfirmInput) (Confirmation
 			PaymentStatus:   "unpaid",
 			Customer: mainstore.OrderCustomer{
 				Email:       order.Customer.Email,
-				Contact:     order.Customer.Phone,
+				Contact:     customerName(order),
 				FirstName:   order.Customer.FirstName,
 				LastName:    order.Customer.LastName,
 				Phone:       order.Customer.Phone,
 				DocType:     order.Customer.DocType,
 				DocNumber:   order.Customer.DocNumber,
 				Observation: shippingObservation(order),
+			},
+			Shipping: &mainstore.OrderShippingRequest{
+				Department: order.Shipping.DepartmentName,
+				Province:   order.Shipping.ProvinceName,
+				District:   order.Shipping.DistrictName,
+				Address:    order.Shipping.AddressLine,
+				Reference:  order.Shipping.Reference,
+				Type:       order.Shipping.Method,
 			},
 			Items: orderItemRequests(order),
 		})
@@ -448,6 +456,14 @@ func (s *Service) Confirm(ctx context.Context, input ConfirmInput) (Confirmation
 
 // shippingObservation builds a readable address for the main store order,
 // which only accepts free-form customer observations.
+func customerName(order orders.Order) string {
+	name := strings.TrimSpace(order.Customer.FirstName + " " + order.Customer.LastName)
+	if name == "" {
+		return strings.TrimSpace(order.Customer.Email)
+	}
+	return name
+}
+
 func shippingCity(order orders.Order) string {
 	if value := strings.TrimSpace(order.Shipping.DistrictName); value != "" {
 		return value
