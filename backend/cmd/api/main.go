@@ -21,6 +21,7 @@ import (
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/catalog"
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/checkout"
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/dynamo"
+	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/integrations/ecshop"
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/mainstore"
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/payments"
 	"github.com/chernandezl0894/afrodita-joyeria-v2/backend/internal/platform/config"
@@ -67,7 +68,14 @@ func main() {
 	}
 	shippingService := shipping.NewService(store)
 	reviewsService := reviews.NewService(store)
-	handler := router.New(catalogService, adminService, checkoutService, shippingService, reviewsService, cfg.AllowedOrigins)
+
+	ecshopSecret, err := resolveEcshopWebhookSecret(ctx, cfg, awsCfg)
+	if err != nil {
+		logger.Warn("resolve ecshop webhook secret", "error", err)
+	}
+	ecshopWebhook := ecshop.NewService(ordersRepo, ecshopSecret, logger)
+
+	handler := router.New(catalogService, adminService, checkoutService, shippingService, reviewsService, ecshopWebhook, cfg.AllowedOrigins)
 
 	if os.Getenv("AWS_LAMBDA_FUNCTION_NAME") != "" {
 		logger.Info("starting in lambda mode", "env", cfg.Env)
@@ -109,6 +117,22 @@ func resolveMainStoreToken(ctx context.Context, cfg config.Config, awsCfg aws.Co
 	client := ssm.NewFromConfig(awsCfg)
 	out, err := client.GetParameter(ctx, &ssm.GetParameterInput{
 		Name:           aws.String(cfg.MainStoreTokenParam),
+		WithDecryption: aws.Bool(true),
+	})
+	if err != nil {
+		return "", err
+	}
+	return aws.ToString(out.Parameter.Value), nil
+}
+
+func resolveEcshopWebhookSecret(ctx context.Context, cfg config.Config, awsCfg aws.Config) (string, error) {
+	if cfg.EcshopWebhookSecret != "" {
+		return cfg.EcshopWebhookSecret, nil
+	}
+
+	client := ssm.NewFromConfig(awsCfg)
+	out, err := client.GetParameter(ctx, &ssm.GetParameterInput{
+		Name:           aws.String(cfg.EcshopWebhookSecretParam),
 		WithDecryption: aws.Bool(true),
 	})
 	if err != nil {

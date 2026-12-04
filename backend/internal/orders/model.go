@@ -15,6 +15,7 @@ const (
 	StatusPaymentFailed  Status = "payment_failed"
 	StatusSyncFailed     Status = "sync_failed"
 	StatusCancelled      Status = "cancelled"
+	StatusRefunded       Status = "refunded"
 )
 
 var ErrNotFound = errors.New("orders: not found")
@@ -54,20 +55,22 @@ type Shipping struct {
 }
 
 type Order struct {
-	ID               string    `json:"id"`
-	PublicToken      string    `json:"publicToken"`
-	Status           Status    `json:"status"`
-	PaymentStatus    string    `json:"paymentStatus"`
-	Currency         string    `json:"currency"`
-	Subtotal         int64     `json:"subtotal"`
-	ShippingTotal    int64     `json:"shippingTotal"`
-	DiscountTotal    int64     `json:"discountTotal"`
-	GrandTotal       int64     `json:"grandTotal"`
-	Customer         Customer  `json:"customer"`
-	Shipping         Shipping  `json:"shipping"`
-	Items            []Item    `json:"items"`
-	MainStoreOrderID string    `json:"mainStoreOrderId,omitempty"`
-	CulqiChargeID    string    `json:"culqiChargeId,omitempty"`
-	CreatedAt        time.Time `json:"createdAt"`
-	UpdatedAt        time.Time `json:"updatedAt"`
+	ID               string     `json:"id"`
+	PublicToken      string     `json:"publicToken"`
+	Status           Status     `json:"status"`
+	PaymentStatus    string     `json:"paymentStatus"`
+	Currency         string     `json:"currency"`
+	Subtotal         int64      `json:"subtotal"`
+	ShippingTotal    int64      `json:"shippingTotal"`
+	DiscountTotal    int64      `json:"discountTotal"`
+	GrandTotal       int64      `json:"grandTotal"`
+	Customer         Customer   `json:"customer"`
+	Shipping         Shipping   `json:"shipping"`
+	Items            []Item     `json:"items"`
+	MainStoreOrderID string     `json:"mainStoreOrderId,omitempty"`
+	CulqiChargeID    string     `json:"culqiChargeId,omitempty"`
+	RefundID         string     `json:"refundId,omitempty"`
+	RefundedAt       *time.Time `json:"refundedAt,omitempty"`
+	CreatedAt        time.Time  `json:"createdAt"`
+	UpdatedAt        time.Time  `json:"updatedAt"`
 }
