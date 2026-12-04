@@ -159,7 +159,9 @@ func NewApiStack(scope constructs.Construct, id string, props *ApiStackProps) *A
 	addRoute(jsii.String("/v1/reviews"), get, nil)
 	addRoute(jsii.String("/v1/checkout/prepare"), post, nil)
 	addRoute(jsii.String("/v1/checkout/confirm"), post, nil)
+	addRoute(jsii.String("/v1/checkout/cancel"), post, nil)
 	addRoute(jsii.String("/v1/orders/{token}"), get, nil)
+	addRoute(jsii.String("/v1/webhooks/ecshop"), post, nil)
 	addRoute(jsii.String("/v1/admin/{proxy+}"), admin, authorizer)
 
 	awscdk.NewCfnOutput(stack, jsii.String("ApiUrl"), &awscdk.CfnOutputProps{
