@@ -52,6 +52,7 @@
 - [x] Checkout con estados de carga por etapa y aviso al intentar salir durante el pago.
 - [x] Integración EC Shop: `shipping_type` normalizado (`delivery` → `scheduled`) y validado en ambos lados.
 - [x] Verificación sintética del fix: orden remota 319 creada y cancelada, sin cobro.
+- [x] Fix de sync: las variantes conservan su stock al re-sincronizar el catálogo; stock restaurado con sync completo de inventario.
 - [ ] Backups exportados a S3 si se requiere retención mayor a PITR.
 - [ ] Search Console y revisión de redirecciones SEO.
 
