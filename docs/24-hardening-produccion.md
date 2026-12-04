@@ -42,6 +42,38 @@ Todas notifican al topic SNS de checkout (`CheckoutAlerts`), suscrito al correo 
 | `checkout-worker-errors` | Errores del worker | ≥ 1 en 5 min |
 | `sync-errors` | Errores de la Lambda sync | ≥ 1 en 5 min |
 | `sync-stale` | Sin `sync.run.completed` | 30 min |
+| `cleanup-errors` | Errores de la Lambda cleanup | ≥ 1 en 15 min |
+
+## 3.1 Rate limiting
+
+El stage `$default` del HTTP API tiene:
+
+```text
+Rate limit: 50 req/s
+Burst: 100
+```
+
+Aplica a todos los endpoints públicos. Si más adelante se necesita un límite distinto para checkout o reclamos, se puede separar por stage o usar WAF.
+
+## 3.2 Headers de seguridad
+
+CloudFront aplica a todos los behaviors:
+
+- `Strict-Transport-Security: max-age=31536000; includeSubDomains`
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options: DENY`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+
+No se configuró CSP para no romper scripts de Culqi/Fathom.
+
+## 3.3 Limpieza de órdenes abandonadas
+
+Lambda programada cada hora:
+
+- `afrodita-dev-cleanup`.
+- `pending_payment` con más de 24 horas → `cancelled`.
+- `reserved` con más de 2 horas → cancela la orden en EC Shop y libera stock, luego `cancelled`.
+- Si EC Shop falla, la orden se conserva para el siguiente intento.
 
 ### Sync stale
 
@@ -79,8 +111,7 @@ aws dynamodb describe-continuous-backups \
 ## 5. Pendientes
 
 - IAM de mínimo privilegio (hoy el rol de deploy usa `AdministratorAccess`).
-- Rate limiting específico para checkout y reclamos.
-- Headers de seguridad en CloudFront.
-- Limpieza programada de órdenes `pending_payment`/`reserved`.
 - Replay de DLQ y reconciliación de `sync_failed`.
 - Backups exportados a S3 si se requiere retención mayor a PITR.
+- Rate limiting específico por endpoint si el límite global no alcanza.
+- Revisar CSP cuando se estabilicen los scripts de terceros.

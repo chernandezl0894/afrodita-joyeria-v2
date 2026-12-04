@@ -153,6 +153,16 @@ func main() {
 		BrandIDParam:     brandIDParam,
 		AlertsTopic:      checkout.AlertsTopic,
 	})
+	stacks.NewCleanupStack(app, "Afrodita"+suffix+"Cleanup", &stacks.CleanupStackProps{
+		StackProps:          stackProps,
+		EnvName:             envName,
+		OrdersTable:         data.OrdersTable,
+		MainStoreBaseURL:    mainStoreBaseURL,
+		MainStoreTokenParam: tokenParam,
+		AlertsTopic:         checkout.AlertsTopic,
+		PendingAfterHours:   getenv("CLEANUP_PENDING_AFTER_HOURS", "24"),
+		ReservedAfterHours:  getenv("CLEANUP_RESERVED_AFTER_HOURS", "2"),
+	})
 	stacks.NewWebStack(app, "Afrodita"+suffix+"Web", &stacks.WebStackProps{
 		StackProps:      stackProps,
 		EnvName:         envName,

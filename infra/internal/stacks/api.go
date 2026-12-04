@@ -115,7 +115,8 @@ func NewApiStack(scope constructs.Construct, id string, props *ApiStackProps) *A
 	}
 
 	api := awsapigatewayv2.NewHttpApi(stack, jsii.String("HttpApi"), &awsapigatewayv2.HttpApiProps{
-		ApiName: jsii.String("afrodita-" + props.EnvName + "-api"),
+		ApiName:            jsii.String("afrodita-" + props.EnvName + "-api"),
+		CreateDefaultStage: jsii.Bool(false),
 		CorsPreflight: &awsapigatewayv2.CorsPreflightOptions{
 			AllowOrigins: &corsOrigins,
 			AllowMethods: &[]awsapigatewayv2.CorsHttpMethod{
@@ -175,6 +176,14 @@ func NewApiStack(scope constructs.Construct, id string, props *ApiStackProps) *A
 	addRoute(jsii.String("/v1/webhooks/ecshop"), post, nil)
 	addRoute(jsii.String("/v1/complaints"), post, nil)
 	addRoute(jsii.String("/v1/admin/{proxy+}"), admin, authorizer)
+
+	api.AddStage(jsii.String("DefaultStage"), &awsapigatewayv2.HttpStageOptions{
+		AutoDeploy: jsii.Bool(true),
+		Throttle: &awsapigatewayv2.ThrottleSettings{
+			RateLimit:  jsii.Number(50),
+			BurstLimit: jsii.Number(100),
+		},
+	})
 
 	if props.AlertsTopic != nil {
 		awscloudwatch.NewAlarm(stack, jsii.String("Api5xxAlarm"), &awscloudwatch.AlarmProps{

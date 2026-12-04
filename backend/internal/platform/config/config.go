@@ -39,6 +39,9 @@ type Config struct {
 	EcshopComplaintsTokenParam string
 	EcshopComplaintsToken      string
 
+	CleanupPendingAfterHours  int
+	CleanupReservedAfterHours int
+
 	AllowedOrigins []string
 }
 
@@ -71,6 +74,8 @@ func Load() Config {
 		EcshopComplaintsURL:        getenv("ECSHOP_COMPLAINTS_URL", "https://ec-shop.store/api/v1/complaints"),
 		EcshopComplaintsTokenParam: getenv("ECSHOP_COMPLAINTS_TOKEN_PARAM", "/afrodita/"+env+"/ecshop/complaints-token"),
 		EcshopComplaintsToken:      getenv("ECSHOP_COMPLAINTS_TOKEN", ""),
+		CleanupPendingAfterHours:   parseInt(getenv("CLEANUP_PENDING_AFTER_HOURS", "24"), 24),
+		CleanupReservedAfterHours:  parseInt(getenv("CLEANUP_RESERVED_AFTER_HOURS", "2"), 2),
 		AllowedOrigins:             parseCSV(getenv("ALLOWED_ORIGINS", "http://localhost:5173")),
 	}
 }
