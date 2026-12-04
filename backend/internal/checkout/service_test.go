@@ -451,3 +451,22 @@ func TestConfirm_WhenQueueFails_FallsBackToSynchronousConfirmation(t *testing.T)
 		t.Fatalf("expected synchronous confirmation, got %d calls", store.confirmed)
 	}
 }
+
+func TestMainStoreShippingType(t *testing.T) {
+	tests := []struct {
+		method string
+		want   string
+	}{
+		{method: "delivery", want: "scheduled"},
+		{method: "scheduled", want: "scheduled"},
+		{method: "express", want: "express"},
+		{method: " EXPRESS ", want: "express"},
+		{method: "", want: "scheduled"},
+	}
+
+	for _, tc := range tests {
+		if got := mainStoreShippingType(tc.method); got != tc.want {
+			t.Fatalf("mainStoreShippingType(%q) = %q, want %q", tc.method, got, tc.want)
+		}
+	}
+}
