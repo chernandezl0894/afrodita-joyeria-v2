@@ -37,6 +37,7 @@
 - [x] CloudFront permite POST y SvelteKit usa `ORIGIN` público para CSRF.
 - [ ] Configurar la moneda del sitio en Fathom y validar eventos con tráfico real.
 - [x] Auditoría SEO y de imágenes: metadatos, OG/Twitter, JSON-LD, sitemap y WebP responsive.
+- [x] Lighthouse post-deploy: home 98/100/100/100 y producto 94/100/100/100; LCP 1.9 s y 2.5 s.
 - [ ] Search Console, Rich Results y Core Web Vitals.
 - [ ] Evaluar el proxy de imágenes por CloudFront (`/storage/*`).
 - [ ] Verificar que el reclamo de prueba llegó a EC Shop y que se enviaron los correos.

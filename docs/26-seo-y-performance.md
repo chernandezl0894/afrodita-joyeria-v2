@@ -13,7 +13,14 @@ Lighthouse antes de los cambios:
 | Home | 92 | 100 | 100 | 100 | 2.6 s |
 | Producto | 84 | 100 | 100 | 100 | 4.2 s |
 
-El LCP del producto era la imagen principal. Con las variantes WebP y `srcset` el peso de esa imagen baja de ~350 KB a ~35 KB (gallery) o ~13 KB (small).
+Lighthouse después del deploy:
+
+| Página | Performance | Accesibilidad | Buenas prácticas | SEO | LCP |
+| --- | --- | --- | --- | --- | --- |
+| Home | 98 | 100 | 100 | 100 | 1.9 s |
+| Producto | 94 | 100 | 100 | 100 | 2.5 s |
+
+El LCP del producto era la imagen principal. Con las variantes WebP y `srcset` el peso de esa imagen baja de ~350 KB a ~35 KB (gallery) o ~13 KB (small), y el peso total de la página pasó de ~590 KB a ~288 KB.
 
 ## 2. Checklist técnico
 
