@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"sort"
 	"strconv"
+	"strings"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue"
@@ -462,28 +463,19 @@ func (r *CatalogRepository) UpsertVariant(ctx context.Context, variant mainstore
 	}
 
 	now := utc(variant.UpdatedAt)
-	entity := variantItem{
-		PK:             productPK(variant.ProductID),
-		SK:             variantSK(variant.ID),
-		Entity:         entityVariant,
-		ID:             variant.ID,
-		ProductID:      variant.ProductID,
-		SKU:            variant.SKU,
-		Price:          variant.Price,
-		SalePrice:      variant.SalePrice,
-		Color:          derefString(variant.Color),
-		Hex:            derefString(variant.Hex),
-		Size:           derefString(variant.Size),
-		Image:          variant.Image,
-		ImageSizes:     variant.ImageSizes,
-		StockOnHand:    0,
-		StockAvailable: 0,
-		CreatedAt:      utc(variant.CreatedAt),
-		UpdatedAt:      now,
-	}
+	expression, names, values := variantUpdate(variant, now)
 
-	if err := r.putEntity(ctx, entity, now); err != nil {
-		if errors.Is(err, errConditionFailed) {
+	_, err := r.db.UpdateItem(ctx, &dynamodb.UpdateItemInput{
+		TableName:                 aws.String(r.table),
+		Key:                       compositeKey(productPK(variant.ProductID), variantSK(variant.ID)),
+		UpdateExpression:          aws.String(expression),
+		ConditionExpression:       aws.String("attribute_not_exists(updatedAt) OR updatedAt <= :updatedAt"),
+		ExpressionAttributeNames:  names,
+		ExpressionAttributeValues: values,
+	})
+	if err != nil {
+		var conditional *types.ConditionalCheckFailedException
+		if errors.As(err, &conditional) {
 			return nil
 		}
 		return err
@@ -496,6 +488,80 @@ func (r *CatalogRepository) UpsertVariant(ctx context.Context, variant mainstore
 		ProductID: variant.ProductID,
 		VariantID: variant.ID,
 	})
+}
+
+// variantUpdate builds the DynamoDB update for a variant. It deliberately does
+// not touch stockOnHand or stockAvailable: those fields belong to the inventory
+// sync, and a catalog re-sync must never reset them to zero.
+func variantUpdate(variant mainstore.Variant, updatedAt string) (string, map[string]string, map[string]types.AttributeValue) {
+	set := []string{
+		"#entity = :entity",
+		"#id = :id",
+		"#productId = :productId",
+		"#sku = :sku",
+		"#price = :price",
+		"createdAt = if_not_exists(createdAt, :createdAt)",
+		"updatedAt = :updatedAt",
+	}
+	remove := make([]string, 0, 6)
+
+	names := map[string]string{
+		"#entity":    "entity",
+		"#id":        "id",
+		"#productId": "productId",
+		"#sku":       "sku",
+		"#price":     "price",
+	}
+	values := map[string]types.AttributeValue{
+		":entity":    &types.AttributeValueMemberS{Value: entityVariant},
+		":id":        &types.AttributeValueMemberN{Value: strconv.FormatInt(variant.ID, 10)},
+		":productId": &types.AttributeValueMemberN{Value: strconv.FormatInt(variant.ProductID, 10)},
+		":sku":       &types.AttributeValueMemberS{Value: variant.SKU},
+		":price":     &types.AttributeValueMemberN{Value: strconv.FormatInt(variant.Price, 10)},
+		":createdAt": &types.AttributeValueMemberS{Value: utc(variant.CreatedAt)},
+		":updatedAt": &types.AttributeValueMemberS{Value: updatedAt},
+	}
+
+	addOptionalString := func(placeholder, attribute, value string) {
+		names[placeholder] = attribute
+		valuePlaceholder := ":" + strings.TrimPrefix(placeholder, "#")
+		if value == "" {
+			remove = append(remove, placeholder)
+			return
+		}
+		set = append(set, placeholder+" = "+valuePlaceholder)
+		values[valuePlaceholder] = &types.AttributeValueMemberS{Value: value}
+	}
+
+	addOptionalString("#color", "color", derefString(variant.Color))
+	addOptionalString("#hex", "hex", derefString(variant.Hex))
+	addOptionalString("#size", "size", derefString(variant.Size))
+	addOptionalString("#image", "image", variant.Image)
+
+	names["#salePrice"] = "salePrice"
+	if variant.SalePrice == nil {
+		remove = append(remove, "#salePrice")
+	} else {
+		set = append(set, "#salePrice = :salePrice")
+		values[":salePrice"] = &types.AttributeValueMemberN{Value: strconv.FormatInt(*variant.SalePrice, 10)}
+	}
+
+	names["#imageSizes"] = "imageSizes"
+	if len(variant.ImageSizes) == 0 {
+		remove = append(remove, "#imageSizes")
+	} else {
+		set = append(set, "#imageSizes = :imageSizes")
+		if encoded, err := attributevalue.Marshal(variant.ImageSizes); err == nil {
+			values[":imageSizes"] = encoded
+		}
+	}
+
+	expression := "SET " + strings.Join(set, ", ")
+	if len(remove) > 0 {
+		expression += " REMOVE " + strings.Join(remove, ", ")
+	}
+
+	return expression, names, values
 }
 
 func (r *CatalogRepository) UpsertImage(ctx context.Context, image mainstore.VariantImage) error {
