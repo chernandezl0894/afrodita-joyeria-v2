@@ -7,9 +7,13 @@ import (
 	"github.com/aws/aws-cdk-go/awscdk/v2/awsapigatewayv2"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awsapigatewayv2authorizers"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awsapigatewayv2integrations"
+	"github.com/aws/aws-cdk-go/awscdk/v2/awscloudwatch"
+	"github.com/aws/aws-cdk-go/awscdk/v2/awscloudwatchactions"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awsdynamodb"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awsiam"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awslambda"
+	"github.com/aws/aws-cdk-go/awscdk/v2/awslogs"
+	"github.com/aws/aws-cdk-go/awscdk/v2/awssns"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awssqs"
 	"github.com/aws/constructs-go/constructs/v10"
 	"github.com/aws/jsii-runtime-go"
@@ -35,6 +39,7 @@ type ApiStackProps struct {
 	CulqiFake                  bool
 	CheckoutDryRun             bool
 	PaymentQueue               awssqs.IQueue
+	AlertsTopic                awssns.ITopic
 	AllowedOrigins             []string
 }
 
@@ -61,6 +66,7 @@ func NewApiStack(scope constructs.Construct, id string, props *ApiStackProps) *A
 		Code:         awslambda.Code_FromAsset(jsii.String("dist/api"), nil),
 		MemorySize:   jsii.Number(256),
 		Timeout:      awscdk.Duration_Seconds(jsii.Number(30)),
+		LogRetention: awslogs.RetentionDays_TWO_WEEKS,
 		Environment: &map[string]*string{
 			"APP_ENV":                       jsii.String(props.EnvName),
 			"CATALOG_TABLE":                 props.CatalogTable.TableName(),
@@ -169,6 +175,28 @@ func NewApiStack(scope constructs.Construct, id string, props *ApiStackProps) *A
 	addRoute(jsii.String("/v1/webhooks/ecshop"), post, nil)
 	addRoute(jsii.String("/v1/complaints"), post, nil)
 	addRoute(jsii.String("/v1/admin/{proxy+}"), admin, authorizer)
+
+	if props.AlertsTopic != nil {
+		awscloudwatch.NewAlarm(stack, jsii.String("Api5xxAlarm"), &awscloudwatch.AlarmProps{
+			AlarmName:          jsii.String("afrodita-" + props.EnvName + "-api-5xx"),
+			AlarmDescription:   jsii.String("API Gateway is returning 5xx responses"),
+			Metric:             api.MetricServerError(&awscloudwatch.MetricOptions{Period: awscdk.Duration_Minutes(jsii.Number(5)), Statistic: jsii.String("Sum")}),
+			Threshold:          jsii.Number(1),
+			EvaluationPeriods:  jsii.Number(1),
+			ComparisonOperator: awscloudwatch.ComparisonOperator_GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+			TreatMissingData:   awscloudwatch.TreatMissingData_NOT_BREACHING,
+		}).AddAlarmAction(awscloudwatchactions.NewSnsAction(props.AlertsTopic))
+
+		awscloudwatch.NewAlarm(stack, jsii.String("ApiFunctionErrorsAlarm"), &awscloudwatch.AlarmProps{
+			AlarmName:          jsii.String("afrodita-" + props.EnvName + "-api-errors"),
+			AlarmDescription:   jsii.String("API Lambda is failing"),
+			Metric:             fn.MetricErrors(&awscloudwatch.MetricOptions{Period: awscdk.Duration_Minutes(jsii.Number(5)), Statistic: jsii.String("Sum")}),
+			Threshold:          jsii.Number(1),
+			EvaluationPeriods:  jsii.Number(1),
+			ComparisonOperator: awscloudwatch.ComparisonOperator_GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+			TreatMissingData:   awscloudwatch.TreatMissingData_NOT_BREACHING,
+		}).AddAlarmAction(awscloudwatchactions.NewSnsAction(props.AlertsTopic))
+	}
 
 	awscdk.NewCfnOutput(stack, jsii.String("ApiUrl"), &awscdk.CfnOutputProps{
 		Value:       api.ApiEndpoint(),

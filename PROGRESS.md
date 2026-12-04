@@ -37,7 +37,8 @@
 - [ ] Configurar la moneda del sitio en Fathom y validar eventos con tráfico real.
 - [ ] Probar el correo de compra con una orden nueva después del deploy.
 - [ ] Verificar que el reclamo de prueba llegó a EC Shop y que se enviaron los correos.
-- [ ] Hardening: PITR/backups, alarmas, IAM, rate limiting, headers y retención de logs.
+- [x] Hardening base: PITR en DynamoDB, retención de logs de 14 días y alarmas de API/worker/sync.
+- [ ] Hardening restante: IAM mínimo, rate limiting, headers, limpieza de órdenes y replay de DLQ.
 - [ ] Limpieza de órdenes `pending_payment`/`reserved` y replay de DLQ.
 - [ ] Search Console y revisión de redirecciones SEO.
 

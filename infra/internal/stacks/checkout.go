@@ -11,6 +11,7 @@ import (
 	"github.com/aws/aws-cdk-go/awscdk/v2/awsiam"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awslambda"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awslambdaeventsources"
+	"github.com/aws/aws-cdk-go/awscdk/v2/awslogs"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awssns"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awssqs"
 	"github.com/aws/constructs-go/constructs/v10"
@@ -32,6 +33,7 @@ type CheckoutStackProps struct {
 type CheckoutStack struct {
 	awscdk.Stack
 	PaymentQueue awssqs.IQueue
+	AlertsTopic  awssns.ITopic
 }
 
 // NewCheckoutStack deploys the payment confirmation queue, DLQ and worker.
@@ -67,6 +69,7 @@ func NewCheckoutStack(scope constructs.Construct, id string, props *CheckoutStac
 		Code:         awslambda.Code_FromAsset(jsii.String("dist/worker"), nil),
 		MemorySize:   jsii.Number(256),
 		Timeout:      awscdk.Duration_Seconds(jsii.Number(30)),
+		LogRetention: awslogs.RetentionDays_TWO_WEEKS,
 		Environment: &map[string]*string{
 			"APP_ENV":               jsii.String(props.EnvName),
 			"ORDERS_TABLE":          props.OrdersTable.TableName(),
@@ -128,6 +131,16 @@ func NewCheckoutStack(scope constructs.Construct, id string, props *CheckoutStac
 		TreatMissingData:   awscloudwatch.TreatMissingData_NOT_BREACHING,
 	}).AddAlarmAction(awscloudwatchactions.NewSnsAction(alerts))
 
+	awscloudwatch.NewAlarm(stack, jsii.String("PaymentWorkerErrorsAlarm"), &awscloudwatch.AlarmProps{
+		AlarmName:          jsii.String("afrodita-" + props.EnvName + "-checkout-worker-errors"),
+		AlarmDescription:   jsii.String("Payment confirmation worker is failing"),
+		Metric:             worker.MetricErrors(&awscloudwatch.MetricOptions{Period: awscdk.Duration_Minutes(jsii.Number(5)), Statistic: jsii.String("Sum")}),
+		Threshold:          jsii.Number(1),
+		EvaluationPeriods:  jsii.Number(1),
+		ComparisonOperator: awscloudwatch.ComparisonOperator_GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+		TreatMissingData:   awscloudwatch.TreatMissingData_NOT_BREACHING,
+	}).AddAlarmAction(awscloudwatchactions.NewSnsAction(alerts))
+
 	awscdk.NewCfnOutput(stack, jsii.String("PaymentQueueUrl"), &awscdk.CfnOutputProps{
 		Value:       queue.QueueUrl(),
 		Description: jsii.String("Checkout payment confirmation queue URL"),
@@ -137,5 +150,5 @@ func NewCheckoutStack(scope constructs.Construct, id string, props *CheckoutStac
 		Description: jsii.String("Checkout payment confirmation DLQ URL"),
 	})
 
-	return &CheckoutStack{Stack: stack, PaymentQueue: queue}
+	return &CheckoutStack{Stack: stack, PaymentQueue: queue, AlertsTopic: alerts}
 }

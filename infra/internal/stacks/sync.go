@@ -4,11 +4,15 @@ import (
 	"strings"
 
 	"github.com/aws/aws-cdk-go/awscdk/v2"
+	"github.com/aws/aws-cdk-go/awscdk/v2/awscloudwatch"
+	"github.com/aws/aws-cdk-go/awscdk/v2/awscloudwatchactions"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awsdynamodb"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awsevents"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awseventstargets"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awsiam"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awslambda"
+	"github.com/aws/aws-cdk-go/awscdk/v2/awslogs"
+	"github.com/aws/aws-cdk-go/awscdk/v2/awssns"
 	"github.com/aws/constructs-go/constructs/v10"
 	"github.com/aws/jsii-runtime-go"
 )
@@ -22,6 +26,7 @@ type SyncStackProps struct {
 	MainStoreBaseURL string
 	TokenParam       string
 	BrandIDParam     string
+	AlertsTopic      awssns.ITopic
 }
 
 // NewSyncStack deploys the sync Lambda and its 15-minute EventBridge rule.
@@ -71,6 +76,51 @@ func NewSyncStack(scope constructs.Construct, id string, props *SyncStackProps) 
 		Schedule:    awsevents.Schedule_Rate(awscdk.Duration_Minutes(jsii.Number(15))),
 	})
 	rule.AddTarget(awseventstargets.NewLambdaFunction(fn, nil))
+
+	logGroup := awslogs.NewLogGroup(stack, jsii.String("SyncLogGroup"), &awslogs.LogGroupProps{
+		LogGroupName:  jsii.String("/aws/lambda/afrodita-" + props.EnvName + "-sync"),
+		Retention:     awslogs.RetentionDays_TWO_WEEKS,
+		RemovalPolicy: awscdk.RemovalPolicy_DESTROY,
+	})
+
+	syncSuccess := awscloudwatch.NewMetric(&awscloudwatch.MetricProps{
+		Namespace:  jsii.String("Afrodita/Sync"),
+		MetricName: jsii.String("SyncSuccess"),
+		Statistic:  jsii.String("Sum"),
+		Period:     awscdk.Duration_Minutes(jsii.Number(15)),
+	})
+
+	awslogs.NewMetricFilter(stack, jsii.String("SyncSuccessFilter"), &awslogs.MetricFilterProps{
+		LogGroup:        logGroup,
+		FilterPattern:   awslogs.FilterPattern_Literal(jsii.String(`{ $.msg = "sync.run.completed" }`)),
+		MetricNamespace: jsii.String("Afrodita/Sync"),
+		MetricName:      jsii.String("SyncSuccess"),
+		MetricValue:     jsii.String("1"),
+		DefaultValue:    jsii.Number(0),
+	})
+
+	if props.AlertsTopic != nil {
+		awscloudwatch.NewAlarm(stack, jsii.String("SyncStaleAlarm"), &awscloudwatch.AlarmProps{
+			AlarmName:          jsii.String("afrodita-" + props.EnvName + "-sync-stale"),
+			AlarmDescription:   jsii.String("No successful catalog sync in the last 30 minutes"),
+			Metric:             syncSuccess,
+			Threshold:          jsii.Number(1),
+			EvaluationPeriods:  jsii.Number(2),
+			DatapointsToAlarm:  jsii.Number(2),
+			ComparisonOperator: awscloudwatch.ComparisonOperator_LESS_THAN_THRESHOLD,
+			TreatMissingData:   awscloudwatch.TreatMissingData_BREACHING,
+		}).AddAlarmAction(awscloudwatchactions.NewSnsAction(props.AlertsTopic))
+
+		awscloudwatch.NewAlarm(stack, jsii.String("SyncErrorsAlarm"), &awscloudwatch.AlarmProps{
+			AlarmName:          jsii.String("afrodita-" + props.EnvName + "-sync-errors"),
+			AlarmDescription:   jsii.String("Catalog sync Lambda is failing"),
+			Metric:             fn.MetricErrors(&awscloudwatch.MetricOptions{Period: awscdk.Duration_Minutes(jsii.Number(5)), Statistic: jsii.String("Sum")}),
+			Threshold:          jsii.Number(1),
+			EvaluationPeriods:  jsii.Number(1),
+			ComparisonOperator: awscloudwatch.ComparisonOperator_GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+			TreatMissingData:   awscloudwatch.TreatMissingData_NOT_BREACHING,
+		}).AddAlarmAction(awscloudwatchactions.NewSnsAction(props.AlertsTopic))
+	}
 
 	return stack
 }
