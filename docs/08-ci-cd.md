@@ -1,6 +1,6 @@
 # 08 — CI/CD con GitHub Actions
 
-> **Estado 2026-12-01:** el deploy usa GitHub Variables/Secrets (`SESSION_SECRET` incluido) y OIDC. La rama `main` tiene required checks, pero el usuario administrador puede saltarlos con push directo; preferir PR. Ver `docs/10-env-y-dominio.md` y `docs/13-runbook-operaciones.md`.
+> **Estado 2026-12-04:** el deploy usa GitHub Variables/Secrets (`SESSION_SECRET` incluido) y OIDC. GitHub Actions usa el rol acotado `afrodita-github-deploy-scoped`; `afrodita-github-deploy` queda como break-glass. La rama `main` tiene required checks, pero el usuario administrador puede saltarlos con push directo; preferir PR. Ver `docs/10-env-y-dominio.md` y `docs/13-runbook-operaciones.md`.
 
 ## 1. Estrategia
 
@@ -272,12 +272,12 @@ jobs:
 ## 9. OIDC: configuración inicial
 
 1. Desplegar el stack `Cicd` (una vez, con credenciales de administrador).
-2. Copiar el ARN del rol de salida.
+2. Copiar el ARN del rol scoped de salida (`ScopedDeployRoleArn`).
 3. En GitHub → Settings → Variables → Actions:
-   - `AWS_DEPLOY_ROLE_ARN`
-   - `DEV_SITE_URL`
-   - `PROD_SITE_URL`
-4. No crear secretos de AWS en GitHub.
+   - `AWS_ROLE_ARN` = ARN del rol scoped.
+   - `SCOPED_DEPLOY_ROLE_ARN` = mismo ARN scoped, usado por `Infra Diff`.
+   - `AWS_REGION`, `BUDGET_EMAIL`, `ADMIN_EMAIL`, `COGNITO_DOMAIN_PREFIX`, `CULQI_*`, `CHECKOUT_DRY_RUN`, `FATHOM_SITE_ID`.
+4. No crear secretos de AWS en GitHub. `SESSION_SECRET` es el único secreto de aplicación.
 5. Verificar trust policy:
 
 ```json

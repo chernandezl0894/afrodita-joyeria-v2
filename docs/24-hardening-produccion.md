@@ -89,6 +89,28 @@ Solo se publica cuando `Run` termina sin errores. La alarma se dispara si no hay
 
 > La primera vez que se despliega la alarma puede quedar en `ALARM` hasta que el sync programado publique la primera métrica (máximo 15 minutos). Después debería volver a `OK`.
 
+## 3.4 IAM de deploy
+
+Hay dos roles:
+
+| Rol | Uso |
+|---|---|
+| `afrodita-github-deploy` | Break-glass con `AdministratorAccess`. Solo para emergencias. |
+| `afrodita-github-deploy-scoped` | Rol usado por GitHub Actions. Permisos acotados. |
+
+El rol scoped solo puede:
+
+- CloudFormation sobre stacks `Afrodita*` (lectura amplia, escritura limitada).
+- Asumir los roles de bootstrap de CDK.
+- `iam:PassRole` sobre el rol de ejecución de CloudFormation.
+- Leer la versión de bootstrap en SSM.
+- Leer/escribir assets en el bucket de bootstrap.
+- Publicar imágenes en el repositorio ECR de assets.
+
+No tiene `AdministratorAccess`. El workflow `Infra Diff` usa `SCOPED_DEPLOY_ROLE_ARN` para validar permisos con `cdk diff`; el deploy normal usa `AWS_ROLE_ARN` apuntando al rol scoped.
+
+La política se puede ajustar si CDK necesita un permiso nuevo. El rol admin queda como rollback.
+
 ## 4. Verificación
 
 ```bash
@@ -110,7 +132,6 @@ aws dynamodb describe-continuous-backups \
 
 ## 5. Pendientes
 
-- IAM de mínimo privilegio (hoy el rol de deploy usa `AdministratorAccess`).
 - Replay de DLQ y reconciliación de `sync_failed`.
 - Backups exportados a S3 si se requiere retención mayor a PITR.
 - Rate limiting específico por endpoint si el límite global no alcanza.

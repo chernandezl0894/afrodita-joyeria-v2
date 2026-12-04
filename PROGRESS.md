@@ -41,8 +41,10 @@
 - [x] Rate limiting del HTTP API (50 req/s, burst 100).
 - [x] Headers de seguridad en CloudFront (HSTS, nosniff, frame, referrer).
 - [x] Limpieza horaria de órdenes `pending_payment`/`reserved`.
-- [ ] Verificar `sync-stale` después del primer sync exitoso.
-- [ ] Hardening restante: IAM mínimo y replay/reconciliación de DLQ.
+- [x] `sync-stale` pasó a `OK`.
+- [x] Rol de deploy acotado (`afrodita-github-deploy-scoped`); admin queda como break-glass.
+- [x] `Infra Diff` con `cdk diff` usando el rol acotado.
+- [ ] Hardening restante: replay/reconciliación de DLQ.
 - [ ] Limpieza de órdenes `pending_payment`/`reserved` y replay de DLQ.
 - [ ] Search Console y revisión de redirecciones SEO.
 
