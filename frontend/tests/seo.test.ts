@@ -36,6 +36,10 @@ describe('seo', () => {
 		expect(json.offers.priceCurrency).toBe('PEN');
 		expect(json.offers.availability).toBe('https://schema.org/InStock');
 		expect(json.offers.url).toBe('https://afrodita-joyeria.com/producto/anillo');
+		expect(json.offers.shippingDetails?.shippingDestination.addressCountry).toBe('PE');
+		expect(json.offers.shippingDetails?.shippingRate.currency).toBe('PEN');
+		expect(json.offers.hasMerchantReturnPolicy?.merchantReturnDays).toBe(7);
+		expect(json.offers.hasMerchantReturnPolicy?.applicableCountry).toBe('PE');
 	});
 
 	it('strips HTML from descriptions', () => {
@@ -62,5 +66,29 @@ describe('seo helpers', () => {
 
 		expect(json.aggregateRating?.ratingValue).toBe('4.8');
 		expect(json.aggregateRating?.reviewCount).toBe(12);
+		expect(json.aggregateRating?.bestRating).toBe('5');
+	});
+
+	it('adds individual reviews when product reviews are available', () => {
+		const json = productJsonLd(product, 'https://afrodita-joyeria.com', {
+			average: 5,
+			count: 1,
+			items: [
+				{
+					id: 9,
+					rating: 5,
+					comment: '<p>Hermoso anillo</p>',
+					reviewerName: 'Ana',
+					submittedAt: '2026-12-01T10:00:00Z',
+					isVerifiedPurchase: true
+				}
+			]
+		});
+
+		expect(json.review).toHaveLength(1);
+		expect(json.review?.[0].author.name).toBe('Ana');
+		expect(json.review?.[0].reviewRating.ratingValue).toBe('5');
+		expect(json.review?.[0].reviewBody).toBe('Hermoso anillo');
+		expect(json.review?.[0].datePublished).toBe('2026-12-01');
 	});
 });

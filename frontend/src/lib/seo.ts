@@ -47,11 +47,55 @@ export type ProductJsonLd = {
 		availability: string;
 		itemCondition: string;
 		seller: { '@type': 'Organization'; name: string };
+		shippingDetails?: {
+			'@type': 'OfferShippingDetails';
+			shippingRate: { '@type': 'MonetaryAmount'; value: string; currency: string };
+			shippingDestination: { '@type': 'DefinedRegion'; addressCountry: string };
+			deliveryTime: {
+				'@type': 'ShippingDeliveryTime';
+				handlingTime: {
+					'@type': 'QuantitativeValue';
+					minValue: number;
+					maxValue: number;
+					unitCode: string;
+				};
+				transitTime: {
+					'@type': 'QuantitativeValue';
+					minValue: number;
+					maxValue: number;
+					unitCode: string;
+				};
+			};
+			shippingSettingsLink?: string;
+		};
+		hasMerchantReturnPolicy?: {
+			'@type': 'MerchantReturnPolicy';
+			applicableCountry: string;
+			returnPolicyCategory: string;
+			merchantReturnDays: number;
+			returnMethod: string;
+			returnFees: string;
+			merchantReturnLink: string;
+		};
 	};
+	review?: Array<{
+		'@type': 'Review';
+		reviewRating: {
+			'@type': 'Rating';
+			ratingValue: string;
+			bestRating: string;
+			worstRating: string;
+		};
+		author: { '@type': 'Person'; name: string };
+		reviewBody?: string;
+		datePublished?: string;
+	}>;
 	aggregateRating?: {
 		'@type': 'AggregateRating';
 		ratingValue: string;
 		reviewCount: number;
+		bestRating: string;
+		worstRating: string;
 	};
 };
 
@@ -90,7 +134,29 @@ export function productJsonLd(
 				? 'https://schema.org/InStock'
 				: 'https://schema.org/OutOfStock',
 			itemCondition: 'https://schema.org/NewCondition',
-			seller: { '@type': 'Organization', name: BRAND_NAME }
+			seller: { '@type': 'Organization', name: BRAND_NAME },
+			// Shipping is calculated by district at checkout; this is the minimum national rate
+			// shown as a reference in the shipping policy.
+			shippingDetails: {
+				'@type': 'OfferShippingDetails',
+				shippingRate: { '@type': 'MonetaryAmount', value: '10.00', currency: 'PEN' },
+				shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'PE' },
+				deliveryTime: {
+					'@type': 'ShippingDeliveryTime',
+					handlingTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 1, unitCode: 'DAY' },
+					transitTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 3, unitCode: 'DAY' }
+				},
+				shippingSettingsLink: join(baseUrl, '/politicas/envios')
+			},
+			hasMerchantReturnPolicy: {
+				'@type': 'MerchantReturnPolicy',
+				applicableCountry: 'PE',
+				returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+				merchantReturnDays: 7,
+				returnMethod: 'https://schema.org/ReturnByMail',
+				returnFees: 'https://schema.org/ReturnFeesCustomerResponsibility',
+				merchantReturnLink: join(baseUrl, '/politicas/devoluciones')
+			}
 		}
 	};
 
@@ -98,8 +164,32 @@ export function productJsonLd(
 		data.aggregateRating = {
 			'@type': 'AggregateRating',
 			ratingValue: reviews.average.toFixed(1),
-			reviewCount: reviews.count
+			reviewCount: reviews.count,
+			bestRating: '5',
+			worstRating: '1'
 		};
+
+		const items = reviews.items
+			.filter((review) => Number.isFinite(review.rating) && review.rating > 0)
+			.slice(0, 5);
+
+		if (items.length > 0) {
+			data.review = items.map((review) => ({
+				'@type': 'Review',
+				reviewRating: {
+					'@type': 'Rating',
+					ratingValue: String(Math.min(5, Math.max(1, review.rating))),
+					bestRating: '5',
+					worstRating: '1'
+				},
+				author: {
+					'@type': 'Person',
+					name: review.reviewerName?.trim() || 'Cliente de Afrodita'
+				},
+				...(review.comment ? { reviewBody: truncate(stripHtml(review.comment), 500) } : {}),
+				...(review.submittedAt ? { datePublished: review.submittedAt.slice(0, 10) } : {})
+			}));
+		}
 	}
 
 	return data;
