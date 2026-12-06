@@ -1,6 +1,6 @@
 # 25 — DLQ y reconciliación de pagos
 
-> Actualizado: 2026-12-04. Replay manual de la DLQ de pagos y reintento automático de órdenes `sync_failed`.
+> Actualizado: 2026-12-06. Replay manual de la DLQ de pagos, reintento automático y reintento manual de órdenes `sync_failed` desde el admin.
 
 ## 1. DLQ de pagos
 
@@ -57,9 +57,14 @@ La Lambda `afrodita-dev-cleanup` corre cada hora y, además de limpiar órdenes 
 3. Si funciona, marca la orden como `synced`.
 4. Si falla, la deja para el siguiente ciclo y registra el error.
 
+Reintento manual: entra a `/admin/ordenes?status=sync_failed` y usa **Reintentar sync** en la orden.
+El endpoint es `POST /v1/admin/orders/{id}/retry-sync` (JWT + grupo `admin`) y no requiere esperar
+al ciclo horario.
+
 Logs:
 
 ```text
+checkout.manual_sync_retry
 cleanup.sync_reconciled
 cleanup.sync_retry_failed
 cleanup.sync_failed_missing_charge

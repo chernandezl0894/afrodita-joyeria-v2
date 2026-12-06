@@ -20,7 +20,7 @@
 
 Tienda de joyería fina en Perú. Este repositorio contiene el storefront propio, la API y la infraestructura serverless que reemplazan la tienda sobre VPS por una plataforma en AWS, manteniendo la sincronización con la tienda principal `ec-shop.store`.
 
-> **Estado:** v2 en producción en `afrodita-joyeria.com`. Storefront, catálogo, carrito, checkout con Culqi live + 3DS y estados de carga, reseñas, admin de solo lectura, reembolsos sincronizados con EC Shop, Libro de Reclamaciones, Fathom, hardening operativo y SEO técnico con imágenes WebP responsive activos. Pendiente: Search Console, moneda de Fathom y validación de Rich Results.
+> **Estado:** v2 en producción en `afrodita-joyeria.com`. Storefront, catálogo, carrito, checkout con Culqi live + 3DS y estados de carga, reseñas, admin de solo lectura con reintento de `sync_failed`, reembolsos sincronizados con EC Shop, Libro de Reclamaciones, Fathom con moneda `PEN`, Search Console, hardening operativo y SEO técnico con imágenes WebP responsive activos. Pendiente: correos propios con SES y activación de reseñas de producto.
 
 ---
 
@@ -56,12 +56,12 @@ Construir una tienda propia que:
 - Sin servidores que administrar: Lambda, DynamoDB, API Gateway, CloudFront, Cognito y SQS son servicios gestionados.
 - Despliegues reproducibles con CDK y CI/CD; el VPS deja de ser parte del camino crítico una vez completado el cutover de DNS.
 - Costo variable por uso, con presupuesto y alarmas, en lugar de una cuota fija de VPS.
-- Storefront con colecciones, ficha de producto, reseñas, carrito, checkout y confirmación; admin de solo lectura para inventario, órdenes y sync.
+- Storefront con colecciones, ficha de producto, reseñas, carrito, checkout y confirmación; admin de solo lectura para inventario, órdenes y sync, con reintento manual de `sync_failed`.
 - Catálogo, stock y pedidos integrados con `ec-shop.store`.
 - Pagos reales con Culqi, 3DS y reembolsos sincronizados desde EC Shop.
 - Fathom para analytics y eventos de ecommerce.
 
-**Pendiente para cerrar el reemplazo:** Search Console, moneda del sitio en Fathom y validación de Rich Results.
+**Pendiente para cerrar el reemplazo:** correos propios con SES, reseñas de producto y validación de Rich Results tras el deploy.
 
 ### VPS tradicional vs. esta arquitectura
 

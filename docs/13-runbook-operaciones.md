@@ -10,13 +10,27 @@
 
 | Alarma | Umbral | Primera acción |
 |---|---|---|
-| `Api5xx` | > 1% en 5 min | Revisar logs de Lambda API; ver dependencia (DynamoDB, tienda principal, Culqi) |
-| `LambdaErrors` | > 0 en 5 min | Ver `request_id` y stack trace |
-| `DlqNotEmpty` | ≥ 1 mensaje | Revisar mensaje; corregir causa; replay |
-| `SyncStale` | > 30 min sin éxito | Revisar credenciales/token, red, rate limit |
-| `CheckoutFailures` | > 5 en 5 min | Revisar Culqi y stock |
-| `Budget80` | 80% de $5 | Revisar Cost Explorer; apagar recursos innecesarios |
-| `SsrErrors` | > 1% | Revisar Lambda Web y API |
+| `api-5xx` | ≥ 10 en 2 de 3 ventanas de 5 min | Revisar access logs y logs del API; confirmar que no sea throttling |
+| `api-throttles` | ≥ 1 throttle en 5 min | Revisar cuota de concurrencia de Lambda y `ConcurrentExecutions` |
+| `api-latency` | p99 ≥ 8 s en 2 de 3 ventanas | Revisar dependencia lenta (DynamoDB, tienda principal, Culqi) |
+| `api-errors` | ≥ 1 error en 5 min | Ver `request_id` y stack trace |
+| `web-errors` | ≥ 1 error en 5 min | Revisar Lambda Web (SSR) |
+| `web-5xx` | CloudFront 5xx ≥ 1 % en 2 de 3 ventanas | Revisar distribución, origen y WAF |
+| `checkout-dlq` | ≥ 1 mensaje | Revisar mensaje; corregir causa; replay |
+| `checkout-queue-age` | > 5 min | Revisar worker y dependencia de la tienda principal |
+| `checkout-worker-errors` | ≥ 1 error en 5 min | Ver `order_id` y stack trace |
+| `sync-errors` | ≥ 1 error en 5 min | Ver logs de la Lambda sync |
+| `sync-stale` | > 30 min sin éxito | Revisar credenciales/token, red, rate limit |
+| `cleanup-errors` | ≥ 1 error en 15 min | Revisar Lambda cleanup |
+| `Budget` | 50/80/100 % de $5 | Revisar Cost Explorer; apagar recursos innecesarios |
+
+Dashboard y logs de acceso:
+
+- API: `afrodita-<env>-api` y `/aws/apigateway/afrodita-<env>-api-access`.
+- Checkout: `afrodita-<env>-checkout`.
+- Web: `afrodita-<env>-web`.
+- Órdenes `sync_failed`: en `/admin/ordenes?status=sync_failed` puedes reintentar manualmente; el
+  reintento automático sigue corriendo cada hora desde la Lambda de cleanup.
 
 ---
 

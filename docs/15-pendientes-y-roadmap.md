@@ -1,6 +1,6 @@
 # Pendientes y roadmap
 
-> Actualizado: 2026-12-04. Estado: v2 en producción en `afrodita-joyeria.com`; Culqi live + 3DS; reembolsos EC Shop → Afrodita sincronizados; Libro de Reclamaciones, hardening y correo de compra validados; Fathom activo. Pendiente: moneda/eventos de Fathom y Search Console.
+> Actualizado: 2026-12-06. Estado: v2 en producción en `afrodita-joyeria.com`; Culqi live + 3DS; reembolsos EC Shop → Afrodita sincronizados; Libro de Reclamaciones, hardening y correo de compra validados; Fathom activo con moneda `PEN`; Search Console configurado. Pendiente: correos propios con SES, reseñas de producto y WAF opcional.
 
 ## 1. Estado actual
 
@@ -10,16 +10,16 @@
 | Storefront SSR y UI (home, categoría, ficha, carrito, checkout, 404) | ✅ |
 | Contenedor, header y footer consistentes | ✅ |
 | Reseñas de tienda (marquee) | ✅ |
-| Reseñas de producto | 🟡 0; falta activar el flujo real |
+| Reseñas de producto | 🟡 0; JSON-LD listo; falta activar el flujo de solicitud en EC Shop |
 | Checkout, Culqi Custom Checkout + 3DS, SQS, DLQ y worker | ✅ live, pago real validado |
 | Admin de solo lectura | ✅ |
 | Secretos de despliegue y `SESSION_SECRET` | ✅ movidos a GitHub/SSM y rotados |
 | Dominio / cutover | ✅ CloudFront + TLS + DNS |
 | Correos transaccionales | 🟡 confirmación de compra vía EC Shop; falta validar y completar envío/reseñas |
 | Reembolsos EC Shop → Afrodita | ✅ webhook HMAC, estado `refunded` y stock corregido |
-| Analytics (Fathom) | ✅ script + eventos; falta moneda y validar tráfico real |
+| Analytics (Fathom) | ✅ script + eventos; moneda `PEN` confirmada; validar tráfico real |
 | Logs en vivo | ✅ documentados en `docs/22-logs-en-vivo.md` |
-| Libro de Reclamaciones | ⏳ pendiente |
+| Libro de Reclamaciones | ✅ formulario + API EC Shop |
 | Hardening | ✅ PITR, logs, alarmas, rate limit, headers, limpieza, IAM acotado, DLQ y reconciliación |
 | WhatsApp / chatbot | ⏳ propuesto |
 | Documentación de continuidad | ✅ README, PROGRESS, docs/16, docs/18, docs/22 |
@@ -60,7 +60,7 @@ Modo actual:
 - [x] `CHECKOUT_DRY_RUN=false`.
 - [x] Pago real validado y reembolsado.
 - [x] Worker SQS y orden `synced` verificados.
-- [ ] Confirmar la suscripción de email del topic `CheckoutAlerts`.
+- [x] Confirmar la suscripción de email del topic `CheckoutAlerts`.
 
 ### 2.3 Seguridad y configuración
 
@@ -68,9 +68,9 @@ Modo actual:
 - [x] Correos personales e ID de cuenta fuera de los defaults de infraestructura.
 - [x] Secretos de despliegue en GitHub Variables/Secrets; `.env` fuera de Git.
 - [x] Restringir CORS a los dominios reales.
-- [ ] Revisar IAM de mínimo privilegio.
-- [ ] Activar backups/PITR de DynamoDB.
-- [ ] Revisar retención de logs.
+- [x] Revisar IAM de mínimo privilegio: deploy usa el rol acotado; admin queda como break-glass.
+- [x] Activar backups/PITR de DynamoDB.
+- [x] Revisar retención de logs (14 días en Lambda/API).
 - [ ] Dejar de usar el bypass de required checks; mergear por PR.
 - [ ] Evaluar purga del historial Git (correo/ID de cuenta antiguos; el secreto de sesión ya fue rotado).
 
@@ -82,7 +82,7 @@ Modo actual:
 - [x] Política de devoluciones y reembolsos (`/politicas/devoluciones`).
 - [x] Datos de la empresa y contacto (RUC, correo y WhatsApp de EC Shop).
 - [x] Libro de reclamaciones virtual: formulario Afrodita + API EC Shop.
-- [ ] Correos transaccionales operativos.
+- [ ] Correos propios desde `afrodita-joyeria.com` con SES (diseño en [`27 — Correos con SES`](27-correos-ses.md)).
 
 ### 2.5 Reglas de negocio pendientes
 
@@ -99,37 +99,30 @@ Modo actual:
 
 ### 3.1 Concurrencia de Lambda y assets
 
-Hoy la cuenta tiene **10 ejecuciones concurrentes** y los assets pasan por el Lambda SSR. Eso puede producir **429** en la primera carga después de un deploy.
-
-Opciones:
-
-1. Subir la cuota de concurrencia (recomendado).
-2. Mover `/_app/*` a un bucket S3 + CloudFront (recomendado a mediano plazo).
-3. Mantener el cache actual de 1 año para assets y calentar la home después de cada deploy.
+- [x] Cuota de concurrencia de Lambda subida de **10 a 1.000**.
+- [x] `/_app/*`, favicons, logo y `og-default.jpg` servidos desde **S3 + CloudFront** (OAC), no desde el Lambda SSR.
+- [x] El deploy construye `frontend/build/client` antes de `cdk synth/deploy`.
 
 ### 3.2 Cola y reconciliación
 
 - [x] Herramienta de **replay de DLQ** (`backend/cmd/replay-dlq`, con `-dry-run`).
 - [x] Reintento automático horario de órdenes `sync_failed` desde la Lambda de cleanup.
-- Alarmas de:
-  - errores del API,
-  - errores del worker,
-  - 5xx de CloudFront/API,
-  - antigüedad de la cola.
-- Pendiente: pantalla/reporte de órdenes `sync_failed` y reintento manual por orden.
+- [x] Alarmas de errores del API, throttles, latencia, errores del worker, 5xx de CloudFront/API y antigüedad de la cola.
+- [x] Pantalla de órdenes `sync_failed` en `/admin/ordenes?status=sync_failed` con reintento manual por orden.
 
 ### 3.3 Limpieza de órdenes
 
-- [x] `pending_payment` abandonadas.
+- [x] `pending_payment` abandonadas (TTL de 7 días + cleanup).
 - [x] `reserved` huérfanas si el proceso muere entre reserva y cobro.
-- `payment_failed` con retención definida.
-- `sync_failed` con revisión manual.
+- [x] `payment_failed` con retención de 30 días vía DynamoDB TTL.
+- [x] `sync_failed` con revisión manual y reintento desde el admin.
 
 ### 3.4 Observabilidad
 
-- Error tracking (Sentry, Bugsnag o CloudWatch con alertas).
-- Dashboard de pedidos, pagos, cola y DLQ.
-- Load test del checkout y worker.
+- [x] Dashboards de API, checkout (cola/DLQ/worker) y web en CloudWatch.
+- [x] Alarmas de throttles, latencia y 5xx con ventanas M-de-N.
+- [x] Error tracking con CloudWatch (logs JSON con `request_id`). Sentry/Bugsnag queda como mejora opcional.
+- [x] Guía y script de load test en [`28 — Observabilidad y load test`](28-observabilidad-y-load-test.md); ejecución pendiente contra entorno de prueba.
 
 ---
 
@@ -141,12 +134,12 @@ Hoy hay 10 reseñas globales de tienda y 0 reseñas de producto.
 
 Plan:
 
-1. Activar el flujo de solicitudes:
+1. Activar el flujo de solicitudes en EC Shop (repo Laravel, fuera de este repo):
    ```bash
    php artisan reviews:send-product-review-requests --backfill
    ```
-2. Moderar reseñas en el admin.
-3. Añadir `AggregateRating` al JSON-LD cuando existan reseñas.
+2. Moderar reseñas en EC Shop.
+3. [x] `review` y `AggregateRating` ya se generan en el JSON-LD cuando hay reseñas de producto.
 4. Valorar fotos en reseñas.
 
 ### 4.2 Catálogo y conversión
@@ -163,13 +156,14 @@ Plan:
 
 ### 4.3 Admin
 
-Hoy es de solo lectura. Evaluar:
+Sigue siendo de solo lectura salvo el reintento de sync. Evaluar:
 
+- [x] Ver órdenes `sync_failed` y reintentar el sync por orden.
 - Marcar pedidos como enviados.
 - Cancelar/reembolsar.
 - Editar stock.
 - Gestionar reseñas.
-- Ver cola/DLQ y reintentar.
+- Ver cola/DLQ y reintentar mensajes.
 - Descargar reportes.
 
 ---
@@ -323,9 +317,9 @@ WhatsApp Cloud API
 
 ## 8. Orden recomendado
 
-1. **Fathom/SEO:** moneda, eventos y Search Console.
-2. **Concurrencia/S3 assets.**
-3. **Reseñas de producto.**
+1. **Correos propios con SES** (requiere verificar dominio/DKIM y salir del sandbox).
+2. **Reseñas de producto** (activar solicitudes en EC Shop y moderar).
+3. **WAF** si el abuso vuelve a subir (opt-in por costo).
 4. **WhatsApp chatbot (proyecto separado).**
 5. **Mejoras de conversión y marketing.**
 
@@ -343,4 +337,4 @@ WhatsApp Cloud API
 - [x] Libro de Reclamaciones publicado.
 - [x] Políticas legales base publicadas.
 - [x] CORS restringido.
-- [ ] Concurrencia suficiente para el tráfico esperado.
+- [x] Concurrencia suficiente para el tráfico esperado (cuota 1.000).

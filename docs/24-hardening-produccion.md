@@ -35,14 +35,25 @@ Todas notifican al topic SNS de checkout (`CheckoutAlerts`), suscrito al correo 
 
 | Alarma | Métrica | Umbral |
 |---|---|---|
-| `api-5xx` | HTTP API 5xx | ≥ 1 en 5 min |
+| `api-5xx` | HTTP API 5xx | ≥ 10 en 2 de 3 ventanas de 5 min |
+| `api-throttles` | `Lambda Throttles` del API | ≥ 1 en 5 min |
+| `api-latency` | HTTP API `Latency` p99 | ≥ 8 s en 2 de 3 ventanas |
 | `api-errors` | Errores de la Lambda API | ≥ 1 en 5 min |
+| `web-errors` | Errores de la Lambda Web (SSR) | ≥ 1 en 5 min |
+| `web-5xx` | CloudFront 5xx error rate | ≥ 1 % en 2 de 3 ventanas |
 | `checkout-dlq` | Mensajes en DLQ | ≥ 1 |
 | `checkout-queue-age` | Antigüedad de la cola | > 5 min |
 | `checkout-worker-errors` | Errores del worker | ≥ 1 en 5 min |
 | `sync-errors` | Errores de la Lambda sync | ≥ 1 en 5 min |
 | `sync-stale` | Sin `sync.run.completed` | 30 min |
 | `cleanup-errors` | Errores de la Lambda cleanup | ≥ 1 en 15 min |
+
+Access logs del HTTP API: `/aws/apigateway/afrodita-<env>-api-access` (14 días).
+Dashboards: `afrodita-<env>-api`, `afrodita-<env>-checkout`, `afrodita-<env>-web`.
+
+El WAF es opt-in (`WAF_ENABLED=true`) porque su costo fijo no cabe en el presupuesto de $5/mes.
+Con la cuota de concurrencia en 1.000 y el rate limit del stage, se prioriza access logs +
+alarmas de throttles/latencia.
 
 ## 3.1 Rate limiting
 

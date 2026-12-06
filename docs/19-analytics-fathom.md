@@ -1,6 +1,6 @@
 # 19 — Analytics con Fathom
 
-> Actualizado: 2026-12-04. Fathom es la analítica del storefront: cookieless, sin banner de consentimiento para analytics y con eventos de ecommerce. Site ID activo: `AUSAECXA`.
+> Actualizado: 2026-12-06. Fathom es la analítica del storefront: cookieless, sin banner de consentimiento para analytics y con eventos de ecommerce. Site ID activo: `AUSAECXA`. Moneda del sitio: `PEN` (confirmada por soporte de Fathom).
 
 ## 1. Qué necesitas para activarlo
 
@@ -17,8 +17,9 @@ En el frontend se expone como `PUBLIC_FATHOM_SITE_ID`. Si está vacío, el scrip
 
 5. En el dashboard de Fathom, definir la moneda:
    - `Settings → Sitio → Events → Default currency`.
-   - Para Perú usar **Peso** (`peso`).
-   - Alternativa: asignar `peso` solo al evento `Purchase` y dejar el resto sin valor.
+   - Fathom confirmó por correo que acepta **`PEN`** como moneda peruana. Usar `PEN` (no `peso`).
+   - Alternativa: asignar `PEN` solo al evento `Purchase` y dejar el resto sin valor.
+   - No hace falta cambiar el código: el script envía `_value` en centavos y la moneda se configura en el dashboard.
 
 No se necesita token de API para tracking. El token de API solo sirve para reportes o administración server-side.
 
