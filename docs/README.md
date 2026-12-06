@@ -1,60 +1,58 @@
 # Documentación — Afrodita Joyería v2
 
-> Índice de documentación. Última actualización: **2026-12-06**.
->
-> Estado: v2 en producción en `afrodita-joyeria.com`; Culqi live + 3DS; reembolsos EC Shop → Afrodita sincronizados; Fathom con moneda `PEN`; Search Console configurado; hardening y Libro de Reclamaciones cerrados.
+> Set corto y priorizado. Última actualización: **2026-12-06**.
+> Estado: producción activa en `afrodita-joyeria.com`; Culqi live + 3DS; Fathom `PEN`; Search Console configurado.
 
-## Empezar aquí
+## Prioridad 1 — Operación
 
-| Documento | Para qué |
+**[01 — Runbook](01-runbook.md)** — qué hacer cuando algo falla: alarmas, logs, DLQ, sync, Culqi,
+reembolsos, backups y rotación de secretos. Es el documento que se abre durante un incidente.
+
+## Prioridad 2 — Qué sigue
+
+**[06 — Roadmap](06-roadmap.md)** — pendientes ordenados por impacto, criterios de cierre y estado
+de las iniciativas grandes. Incluye el orden recomendado: SES → reseñas → SEO → WAF.
+
+## Prioridad 3 — Entender el sistema
+
+**[02 — Arquitectura](02-arquitectura.md)** — principios, diagrama, componentes, flujos, ADRs,
+seguridad y guardrails de costo.
+
+**[03 — Datos y contratos](03-datos-y-contratos.md)** — modelo DynamoDB, estados de orden,
+endpoints de `ec-shop.store` y estructura del backend Go.
+
+## Prioridad 4 — Producto y UI
+
+**[04 — Frontend](04-frontend.md)** — SvelteKit, rutas, UI, accesibilidad, SEO/JSON-LD y Fathom.
+
+## Prioridad 5 — Desarrollo y despliegue
+
+**[05 — Desarrollo](05-desarrollo.md)** — local, tests, CI/CD, variables de entorno, deploy y
+reglas para agentes.
+
+## Prioridad 6 — Iniciativa abierta
+
+**[07 — Correos con SES](07-correos-ses.md)** — diseño de correos propios: DKIM/SPF/DMARC,
+plantillas, idempotencia y plan de implementación.
+
+---
+
+## Cómo leer según el momento
+
+| Situación | Documento |
 |---|---|
-| [README](../README.md) | Visión, STAR, stack, enlaces y uso |
-| [PROGRESS](../PROGRESS.md) | Estado real, hitos, pendientes y próximos pasos |
-| [Prompt de continuación](16-prompt-continuacion.md) | Contexto listo para una nueva sesión |
-| [UI del storefront](18-ui-storefront.md) | Sistema visual, páginas, componentes y verificación |
-| [Desarrollo local](17-dev-local.md) | Correr la UI y el stack en local |
-| [Pendientes y roadmap](15-pendientes-y-roadmap.md) | Prioridades, cutover, pagos y mejoras |
-
-## Arquitectura y decisiones
-
-| Documento | Contenido |
-|---|---|
-| [00 — Contexto y objetivos](00-contexto-y-objetivos.md) | Negocio, alcance y criterios de éxito |
-| [01 — Arquitectura](01-arquitectura.md) | Diagrama, flujos y servicios |
-| [02 — ADRs](02-adr.md) | Decisiones técnicas y trade-offs |
-| [03 — Contratos de la tienda principal](03-contratos-tienda-principal.md) | API de `ec-shop.store` |
-| [04 — DynamoDB](04-datos-dynamodb.md) | Modelo y patrones de acceso |
-| [05 — Backend Go](05-backend-go.md) | Estructura, configuración y tests |
-| [06 — Frontend SvelteKit](06-frontend-sveltekit.md) | Arquitectura del frontend (referencia; estado UI en 18) |
-| [07 — Infra CDK](07-infra-cdk.md) | Stacks, recursos y despliegue |
-| [08 — CI/CD](08-ci-cd.md) | GitHub Actions y OIDC |
-| [09 — Testing y calidad](09-testing-y-calidad.md) | Tests, linters y formatters |
-
-## Operación
-
-| Documento | Contenido |
-|---|---|
-| [10 — Entornos, variables y dominio](10-env-y-dominio.md) | Configuración, secretos y DNS |
-| [11 — Costos y STAR](11-costos-y-star.md) | Comparativa VPS vs. serverless |
-| [12 — Plan por fases](12-plan-de-fases.md) | Plan original y estado actual |
-| [13 — Runbook](13-runbook-operaciones.md) | Incidentes, DLQ, sync y deploy |
-| [14 — Guía para agentes](14-guia-para-agente-llm.md) | Reglas de trabajo |
-| [19 — Analytics con Fathom](19-analytics-fathom.md) | Script, eventos de ecommerce y API v1 |
-| [20 — Culqi en producción](20-culqi-produccion.md) | Llaves live, 3DS, pago controlado y rollback |
-| [21 — Reembolsos EC Shop → Afrodita](21-webhook-reembolsos-ecshop.md) | Webhook HMAC, estados y correos |
-| [22 — Logs en vivo](22-logs-en-vivo.md) | CloudWatch, filtros y eventos clave |
-| [23 — Libro de Reclamaciones](23-libro-reclamaciones.md) | Formulario Afrodita + API EC Shop |
-| [24 — Hardening de producción](24-hardening-produccion.md) | PITR, logs, alarmas, rate limit, headers e IAM |
-| [25 — DLQ y reconciliación](25-dlq-reconciliacion.md) | Replay de pagos y retry de `sync_failed` |
-| [26 — SEO y performance](26-seo-y-performance.md) | Etiquetas, datos estructurados, sitemap e imágenes |
-| [27 — Correos con SES](27-correos-ses.md) | Diseño, DKIM/SPF/DMARC y plantillas transaccionales |
-| [28 — Observabilidad y load test](28-observabilidad-y-load-test.md) | Dashboards, access logs, alarmas y k6 |
+| Hay una alarma o un incidente | `01-runbook.md` |
+| Voy a planificar el siguiente sprint | `06-roadmap.md` |
+| Necesito tocar el backend o DynamoDB | `03-datos-y-contratos.md` |
+| Necesito tocar la UI o el SEO | `04-frontend.md` |
+| Voy a desplegar o configurar CI | `05-desarrollo.md` |
+| Voy a implementar correos | `07-correos-ses.md` |
 
 ## Reglas de continuidad
 
-- No versionar `.agents/` ni `skills-lock.json`; las herramientas de agentes quedaron fuera del repo.
-- No escribir secretos, correos personales ni IDs de cuenta en el código.
-- `SESSION_SECRET` se inyecta desde GitHub Actions Secrets; no tiene fallback en el código.
-- El dominio comercial sigue en el stack anterior hasta el cutover.
-- Mantener `CHECKOUT_DRY_RUN=true` hasta el pago controlado real.
-- Preferir PR; el push directo a `main` puede omitir los required checks.
+- No versionar `.env`, secretos, correos personales ni IDs de cuenta.
+- `SESSION_SECRET` vive en GitHub Actions Secrets; no tiene fallback en el código.
+- El deploy normal usa el rol acotado (`SCOPED_DEPLOY_ROLE_ARN`); el rol admin es break-glass.
+- `CHECKOUT_DRY_RUN=false` en producción. No cambiar DNS, pagos reales ni callbacks de Cognito sin
+  una ventana de mantenimiento y confirmación.
+- Preferir PR con checks verdes; evitar el push directo a `main`.
