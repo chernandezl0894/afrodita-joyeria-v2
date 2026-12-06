@@ -73,6 +73,7 @@ func New(
 			r.Get("/dashboard", adminDashboard(adminService))
 			r.Get("/inventory", adminInventory(adminService))
 			r.Get("/orders", adminOrders(adminService))
+			r.Post("/orders/{id}/retry-sync", adminRetrySync(checkoutService))
 			r.Get("/sync", adminSync(adminService))
 		})
 	})
@@ -623,13 +624,39 @@ func adminOrders(service *admin.Service) http.HandlerFunc {
 			return
 		}
 
-		rows, next, err := service.Orders(r.Context(), parseLimit(r), r.URL.Query().Get("cursor"))
+		rows, next, err := service.Orders(
+			r.Context(),
+			parseLimit(r),
+			r.URL.Query().Get("cursor"),
+			strings.TrimSpace(r.URL.Query().Get("status")),
+		)
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "internal_error", "Error interno")
 			return
 		}
 
 		writePage(w, rows, next)
+	}
+}
+
+func adminRetrySync(service *checkout.Service) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if service == nil {
+			writeError(w, http.StatusServiceUnavailable, "admin_unavailable", "Admin no disponible")
+			return
+		}
+
+		err := service.RetrySync(r.Context(), chi.URLParam(r, "id"))
+		switch {
+		case err == nil:
+			writeJSON(w, http.StatusOK, map[string]string{"status": "synced"})
+		case errors.Is(err, orders.ErrNotFound):
+			writeError(w, http.StatusNotFound, "order_not_found", "Orden no encontrada")
+		case errors.Is(err, checkout.ErrInvalidStatus):
+			writeError(w, http.StatusConflict, "invalid_status", "La orden no permite reintentar el sync")
+		default:
+			writeError(w, http.StatusBadGateway, "sync_retry_failed", "No se pudo reintentar el sync")
+		}
 	}
 }
 

@@ -11,7 +11,7 @@ const (
 type Repository interface {
 	Dashboard(ctx context.Context) (Dashboard, error)
 	ListInventory(ctx context.Context, limit int32, cursor string) ([]InventoryRow, string, error)
-	ListOrders(ctx context.Context, limit int32, cursor string) ([]OrderRow, string, error)
+	ListOrders(ctx context.Context, limit int32, cursor, status string) ([]OrderRow, string, error)
 	SyncReport(ctx context.Context) (SyncReport, error)
 }
 
@@ -31,8 +31,8 @@ func (s *Service) Inventory(ctx context.Context, limit int32, cursor string) ([]
 	return s.repo.ListInventory(ctx, normalizeLimit(limit), cursor)
 }
 
-func (s *Service) Orders(ctx context.Context, limit int32, cursor string) ([]OrderRow, string, error) {
-	return s.repo.ListOrders(ctx, normalizeLimit(limit), cursor)
+func (s *Service) Orders(ctx context.Context, limit int32, cursor, status string) ([]OrderRow, string, error) {
+	return s.repo.ListOrders(ctx, normalizeLimit(limit), cursor, status)
 }
 
 func (s *Service) Sync(ctx context.Context) (SyncReport, error) {

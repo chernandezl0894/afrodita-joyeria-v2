@@ -291,8 +291,17 @@ func orderToItem(order orders.Order) orderItem {
 	}
 
 	var ttl int64
-	if order.Status == orders.StatusPendingPayment {
+	switch order.Status {
+	case orders.StatusPendingPayment:
+		// Abandoned carts are transient; DynamoDB TTL and the cleanup Lambda both expire them.
 		ttl = order.CreatedAt.Add(7 * 24 * time.Hour).Unix()
+	case orders.StatusPaymentFailed:
+		// Keep failed payments for 30 days for support/reconciliation, then let TTL remove them.
+		base := order.UpdatedAt
+		if base.IsZero() {
+			base = order.CreatedAt
+		}
+		ttl = base.Add(30 * 24 * time.Hour).Unix()
 	}
 
 	return orderItem{
