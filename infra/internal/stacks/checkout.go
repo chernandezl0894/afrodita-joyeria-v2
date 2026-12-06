@@ -141,6 +141,35 @@ func NewCheckoutStack(scope constructs.Construct, id string, props *CheckoutStac
 		TreatMissingData:   awscloudwatch.TreatMissingData_NOT_BREACHING,
 	}).AddAlarmAction(awscloudwatchactions.NewSnsAction(alerts))
 
+	dashboard := awscloudwatch.NewDashboard(stack, jsii.String("CheckoutDashboard"), &awscloudwatch.DashboardProps{
+		DashboardName: jsii.String("afrodita-" + props.EnvName + "-checkout"),
+	})
+	dashboard.AddWidgets(
+		awscloudwatch.NewGraphWidget(&awscloudwatch.GraphWidgetProps{
+			Title: jsii.String("Payment queue / DLQ depth"),
+			Left: &[]awscloudwatch.IMetric{
+				queue.MetricApproximateNumberOfMessagesVisible(&awscloudwatch.MetricOptions{Period: awscdk.Duration_Minutes(jsii.Number(5)), Statistic: jsii.String("Maximum")}),
+				dlq.MetricApproximateNumberOfMessagesVisible(&awscloudwatch.MetricOptions{Period: awscdk.Duration_Minutes(jsii.Number(5)), Statistic: jsii.String("Maximum")}),
+			},
+			Width: jsii.Number(12),
+		}),
+		awscloudwatch.NewGraphWidget(&awscloudwatch.GraphWidgetProps{
+			Title: jsii.String("Oldest payment message (seconds)"),
+			Left: &[]awscloudwatch.IMetric{
+				queue.MetricApproximateAgeOfOldestMessage(&awscloudwatch.MetricOptions{Period: awscdk.Duration_Minutes(jsii.Number(5)), Statistic: jsii.String("Maximum")}),
+			},
+			Width: jsii.Number(12),
+		}),
+		awscloudwatch.NewGraphWidget(&awscloudwatch.GraphWidgetProps{
+			Title: jsii.String("Worker errors / invocations"),
+			Left: &[]awscloudwatch.IMetric{
+				worker.MetricErrors(&awscloudwatch.MetricOptions{Period: awscdk.Duration_Minutes(jsii.Number(5)), Statistic: jsii.String("Sum")}),
+				worker.MetricInvocations(&awscloudwatch.MetricOptions{Period: awscdk.Duration_Minutes(jsii.Number(5)), Statistic: jsii.String("Sum")}),
+			},
+			Width: jsii.Number(12),
+		}),
+	)
+
 	awscdk.NewCfnOutput(stack, jsii.String("PaymentQueueUrl"), &awscdk.CfnOutputProps{
 		Value:       queue.QueueUrl(),
 		Description: jsii.String("Checkout payment confirmation queue URL"),
