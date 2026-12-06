@@ -1,8 +1,8 @@
 # Documentación — Afrodita Joyería v2
 
-> Índice de documentación. Última actualización: **2026-12-03**.
+> Índice de documentación. Última actualización: **2026-12-06**.
 >
-> Estado: v2 en producción en `afrodita-joyeria.com`; Culqi live + 3DS; reembolsos EC Shop → Afrodita sincronizados; Fathom activo; falta hardening y Libro de Reclamaciones.
+> Estado: v2 en producción en `afrodita-joyeria.com`; Culqi live + 3DS; reembolsos EC Shop → Afrodita sincronizados; Fathom con moneda `PEN`; Search Console configurado; hardening y Libro de Reclamaciones cerrados.
 
 ## Empezar aquí
 
@@ -47,6 +47,8 @@
 | [24 — Hardening de producción](24-hardening-produccion.md) | PITR, logs, alarmas, rate limit, headers e IAM |
 | [25 — DLQ y reconciliación](25-dlq-reconciliacion.md) | Replay de pagos y retry de `sync_failed` |
 | [26 — SEO y performance](26-seo-y-performance.md) | Etiquetas, datos estructurados, sitemap e imágenes |
+| [27 — Correos con SES](27-correos-ses.md) | Diseño, DKIM/SPF/DMARC y plantillas transaccionales |
+| [28 — Observabilidad y load test](28-observabilidad-y-load-test.md) | Dashboards, access logs, alarmas y k6 |
 
 ## Reglas de continuidad
 

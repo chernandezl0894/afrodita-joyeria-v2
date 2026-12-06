@@ -79,6 +79,7 @@ func (r *AdminRepository) ListInventory(ctx context.Context, limit int32, cursor
 		ctx,
 		r.catalogTable,
 		"entity = :e AND begins_with(sk, :sk)",
+		nil,
 		map[string]types.AttributeValue{
 			":e":  stringAttr(entityVariant),
 			":sk": stringAttr("VARIANT#"),
@@ -124,12 +125,22 @@ func (r *AdminRepository) ListInventory(ctx context.Context, limit int32, cursor
 	return rows, encodeCursor(lastKey), nil
 }
 
-func (r *AdminRepository) ListOrders(ctx context.Context, limit int32, cursor string) ([]admin.OrderRow, string, error) {
+func (r *AdminRepository) ListOrders(ctx context.Context, limit int32, cursor, status string) ([]admin.OrderRow, string, error) {
+	filter := "entity = :e"
+	names := map[string]string(nil)
+	values := map[string]types.AttributeValue{":e": stringAttr(entityOrder)}
+	if status != "" {
+		filter += " AND #status = :status"
+		names = map[string]string{"#status": "status"}
+		values[":status"] = stringAttr(status)
+	}
+
 	items, lastKey, err := r.scanPage(
 		ctx,
 		r.ordersTable,
-		"entity = :e",
-		map[string]types.AttributeValue{":e": stringAttr(entityOrder)},
+		filter,
+		names,
+		values,
 		limit,
 		decodeCursor(cursor),
 	)
@@ -257,6 +268,7 @@ func (r *AdminRepository) scanPage(
 	ctx context.Context,
 	table string,
 	filter string,
+	names map[string]string,
 	values map[string]types.AttributeValue,
 	limit int32,
 	startKey map[string]types.AttributeValue,
@@ -265,6 +277,9 @@ func (r *AdminRepository) scanPage(
 		TableName:                 aws.String(table),
 		FilterExpression:          aws.String(filter),
 		ExpressionAttributeValues: values,
+	}
+	if len(names) > 0 {
+		input.ExpressionAttributeNames = names
 	}
 	if limit > 0 {
 		input.Limit = aws.Int32(limit)
@@ -290,7 +305,7 @@ func (r *AdminRepository) scanAll(
 	var startKey map[string]types.AttributeValue
 
 	for {
-		page, lastKey, err := r.scanPage(ctx, table, filter, values, 0, startKey)
+		page, lastKey, err := r.scanPage(ctx, table, filter, nil, values, 0, startKey)
 		if err != nil {
 			return nil, err
 		}

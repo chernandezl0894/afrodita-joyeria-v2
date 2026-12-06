@@ -38,6 +38,7 @@ func NewDataStack(scope constructs.Construct, id string, props *DataStackProps) 
 			},
 			BillingMode:         awsdynamodb.BillingMode_PAY_PER_REQUEST,
 			PointInTimeRecovery: jsii.Bool(true),
+			TimeToLiveAttribute: jsii.String("ttl"),
 			RemovalPolicy:       awscdk.RemovalPolicy_DESTROY,
 		})
 	}

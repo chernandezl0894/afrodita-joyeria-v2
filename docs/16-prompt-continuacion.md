@@ -31,7 +31,12 @@ Eres el agente de desarrollo del proyecto **Afrodita Joyería v2**, un ecommerce
 - Pago real validado (`chr_live_...`) y reembolsado.
 - Reembolsos EC Shop → Afrodita por webhook HMAC; estado local `refunded`.
 - Correo de compra validado en EC Shop para órdenes de integración.
-- Fathom activo con Site ID `AUSAECXA`.
+- Fathom activo con Site ID `AUSAECXA` y moneda `PEN` (confirmada por soporte).
+- Search Console configurado; JSON-LD con `shippingDetails`, `hasMerchantReturnPolicy`, `review` y `aggregateRating` cuando hay datos.
+- Cuota de concurrencia de Lambda en **1.000**; alarmas `api-5xx` M-de-N, `api-throttles` y `api-latency`.
+- Access logs del HTTP API en `/aws/apigateway/afrodita-dev-api-access` y dashboards `afrodita-dev-api|checkout|web`.
+- `_app/*`, favicons, logo y OG image se sirven desde S3 + CloudFront (OAC).
+- `payment_failed` expira a los 30 días por TTL; `sync_failed` se puede reintentar desde el admin.
 - Callback de Cognito corregido a `https://afrodita-joyeria.com/admin/callback`.
 - URLs:
   - Producción: `https://afrodita-joyeria.com`
@@ -145,14 +150,16 @@ Para admin local, generar `SESSION_SECRET` con `openssl rand -hex 32` y ponerlo 
 3. [x] Rate limiting, headers de seguridad, limpieza de órdenes e IAM acotado.
 4. [x] Replay de DLQ y reconciliación de `sync_failed`.
 5. [x] Correo de compra validado con una orden real (`ApprovedOrder` y `OrderPlaced`).
-6. Configurar moneda Peso en Fathom, validar eventos y Search Console.
-7. Evaluar backups exportados a S3 y rate limits por endpoint.
+6. [x] Moneda `PEN` en Fathom y Search Console configurado.
+7. Validar Rich Results de los productos tras el deploy del JSON-LD.
+8. Implementar correos propios con SES (`docs/27`) y activar solicitudes de reseña en EC Shop.
+9. Evaluar backups exportados a S3, rate limits por endpoint y WAF opcional.
 
 ## Limitaciones conocidas
 
-- Concurrencia Lambda baja; los assets pasan por SSR. Evaluar S3/CDN.
-- El correo de compra ya está validado con una orden real; faltan envío, reseñas y carrito abandonado por correo.
-- Admin de solo lectura.
+- Concurrencia Lambda en 1.000 y assets en S3 + CloudFront; ya no hay cuello de botella en la primera carga.
+- El correo de compra ya está validado con una orden real; faltan envío, reseñas y carrito abandonado por correo propio (SES).
+- Admin de solo lectura salvo el reintento de `sync_failed`.
 - Faltan IGV/factura/RUC, envío gratis, cupones y métodos de pago adicionales.
 - El historial de Git conserva valores antiguos (correo/ID de cuenta); el secreto de sesión ya fue rotado.
 

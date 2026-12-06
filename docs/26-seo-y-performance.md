@@ -34,7 +34,7 @@ El LCP del producto era la imagen principal. Con las variantes WebP y `srcset` e
 - [x] `robots.txt` declara el sitemap.
 - [x] `sitemap.xml` incluye home, políticas, libro de reclamaciones, categorías y productos (93 URLs).
 - [x] `lastmod` en categorías y productos; ahora también en home, políticas y libro.
-- [ ] Verificar la propiedad en Google Search Console y enviar `sitemap.xml`.
+- [x] Verificar la propiedad en Google Search Console y enviar `sitemap.xml`.
 - [ ] Revisar el informe de páginas indexadas y errores de cobertura.
 
 ### Etiquetas y metadatos
@@ -58,10 +58,13 @@ El LCP del producto era la imagen principal. Con las variantes WebP y `srcset` e
 - [x] `WebSite` con nombre, URL e idioma.
 - [x] `Product` con nombre, imágenes, descripción, SKU, URL, marca y oferta.
 - [x] `Offer` con precio, moneda PEN, disponibilidad, condición, vendedor y `priceValidUntil`.
-- [x] `AggregateRating` cuando el producto tiene reseñas.
+- [x] `AggregateRating` y `review` cuando el producto tiene reseñas (0 hoy; se activan solos).
+- [x] `hasMerchantReturnPolicy`: 7 días, devolución por correo, país PE.
+- [x] `shippingDetails`: destino PE, tarifa referencial S/10, 0–1 día de preparación y 1–3 de tránsito.
 - [x] `BreadcrumbList` en producto y categoría.
-- [ ] Evaluar `hasMerchantReturnPolicy` y `shippingDetails` cuando la política de envíos esté cerrada por completo.
 - [ ] Validar con Google Rich Results Test después del deploy.
+- Nota: Search Console marcará “falta review/aggregateRating” mientras no existan reseñas de
+  producto. Son avisos no críticos; el código ya los emite cuando hay datos.
 
 ### Imágenes
 
@@ -130,9 +133,9 @@ CHROME_PATH=~/.cache/ms-playwright/chromium-*/chrome-linux64/chrome \
 
 ## 4. Prioridad siguiente
 
-1. Search Console: verificar dominio, enviar sitemap y revisar cobertura.
-2. Rich Results Test sobre una ficha de producto y la home.
-3. Medir Lighthouse después del deploy y comparar LCP del producto.
+1. [x] Search Console: dominio verificado y sitemap enviado.
+2. Rich Results Test sobre una ficha de producto y la home (tras el deploy del nuevo JSON-LD).
+3. Medir Core Web Vitals después del deploy y comparar LCP del producto.
 4. Evaluar el proxy de imágenes por CloudFront (`/storage/*`).
 5. Contenido: página “Nosotros” y 2–3 guías de compra.
 6. Google Business Profile y primeras reseñas externas.

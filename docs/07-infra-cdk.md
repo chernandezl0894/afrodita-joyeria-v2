@@ -221,13 +221,16 @@ awsscheduler.NewCfnSchedule(stack, jsii.String("SyncSchedule"), &awsscheduler.Cf
 
 ### 6.5 Alarmas
 
-- `Api5xx` > 1% en 5 min.
-- `LambdaErrors` > 0 en 5 min.
-- `DlqNotEmpty` >= 1.
-- `SyncStale` > 30 min sin éxito.
-- `Budget` > 80%.
+- `api-5xx`: ≥ 10 respuestas 5xx en 2 de 3 ventanas de 5 min (evita ruido por errores aislados).
+- `api-throttles`: ≥ 1 throttle de la Lambda API en 5 min.
+- `api-latency`: p99 ≥ 8 s en 2 de 3 ventanas.
+- `api-errors`, `web-errors`, `checkout-worker-errors`, `sync-errors`: ≥ 1 error en 5 min.
+- `web-5xx`: CloudFront 5xx ≥ 1 % en 2 de 3 ventanas.
+- `checkout-dlq` ≥ 1, `checkout-queue-age` > 5 min, `sync-stale` > 30 min.
+- `Budget` > 50/80/100 %.
 
-Notificar a un tema SNS con suscripción por email.
+Notificar a un tema SNS con suscripción por email. Los dashboards de operación viven en
+`afrodita-<env>-api`, `afrodita-<env>-checkout` y `afrodita-<env>-web`.
 
 ---
 

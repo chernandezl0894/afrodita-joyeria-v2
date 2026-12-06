@@ -285,6 +285,40 @@ func (s *Service) Cancel(ctx context.Context, orderToken string) error {
 	return s.repo.Update(ctx, order)
 }
 
+// RetrySync re-confirms a paid order that never reached the main store.
+// It is used by the admin panel for orders whose status is sync_failed.
+func (s *Service) RetrySync(ctx context.Context, orderID string) error {
+	order, err := s.repo.GetByID(ctx, orderID)
+	if err != nil {
+		return err
+	}
+
+	if order.Status != orders.StatusSyncFailed && order.Status != orders.StatusPaid {
+		return ErrInvalidStatus
+	}
+	if order.CulqiChargeID == "" {
+		return fmt.Errorf("checkout: order %s has no Culqi charge id", order.ID)
+	}
+
+	if _, err := s.store.ConfirmPayment(ctx, order.ID, mainstore.PaymentRequest{
+		PaymentStatus:    "paid",
+		PaymentReference: order.CulqiChargeID,
+		PaidAt:           order.UpdatedAt.UTC().Format(time.RFC3339),
+	}); err != nil {
+		return err
+	}
+
+	order.Status = orders.StatusSynced
+	order.PaymentStatus = "paid"
+	order.UpdatedAt = s.now()
+	if err := s.repo.Update(ctx, order); err != nil {
+		return err
+	}
+
+	s.logger.Info("checkout.manual_sync_retry", "order_id", order.ID)
+	return nil
+}
+
 // Confirm reserves stock, charges with Culqi and confirms the payment.
 func (s *Service) Confirm(ctx context.Context, input ConfirmInput) (Confirmation, error) {
 	order, err := s.repo.GetByToken(ctx, input.OrderToken)

@@ -452,6 +452,58 @@ func TestConfirm_WhenQueueFails_FallsBackToSynchronousConfirmation(t *testing.T)
 	}
 }
 
+func TestRetrySync_SucceedsForSyncFailedOrder(t *testing.T) {
+	store := &fakeStore{}
+	repo := &fakeRepo{order: orders.Order{
+		ID:            "01ABCDEF",
+		Status:        orders.StatusSyncFailed,
+		PaymentStatus: "paid",
+		CulqiChargeID: "chr_123",
+	}}
+	service := newService(store, &fakeCatalog{}, repo, &fakePayments{})
+
+	if err := service.RetrySync(context.Background(), repo.order.ID); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if store.confirmed != 1 {
+		t.Fatalf("expected one confirmation, got %d", store.confirmed)
+	}
+	if repo.order.Status != orders.StatusSynced {
+		t.Fatalf("expected synced, got %s", repo.order.Status)
+	}
+}
+
+func TestRetrySync_RejectsOrderWithoutCharge(t *testing.T) {
+	store := &fakeStore{}
+	repo := &fakeRepo{order: orders.Order{
+		ID:     "01ABCDEF",
+		Status: orders.StatusSyncFailed,
+	}}
+	service := newService(store, &fakeCatalog{}, repo, &fakePayments{})
+
+	if err := service.RetrySync(context.Background(), repo.order.ID); err == nil {
+		t.Fatal("expected an error for an order without a charge id")
+	}
+	if store.confirmed != 0 {
+		t.Fatalf("expected no confirmation, got %d", store.confirmed)
+	}
+}
+
+func TestRetrySync_RejectsInvalidStatus(t *testing.T) {
+	store := &fakeStore{}
+	repo := &fakeRepo{order: orders.Order{
+		ID:            "01ABCDEF",
+		Status:        orders.StatusPendingPayment,
+		CulqiChargeID: "chr_123",
+	}}
+	service := newService(store, &fakeCatalog{}, repo, &fakePayments{})
+
+	err := service.RetrySync(context.Background(), repo.order.ID)
+	if !errors.Is(err, ErrInvalidStatus) {
+		t.Fatalf("expected ErrInvalidStatus, got %v", err)
+	}
+}
+
 func TestMainStoreShippingType(t *testing.T) {
 	tests := []struct {
 		method string

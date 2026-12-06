@@ -45,6 +45,7 @@ func main() {
 	fathomSiteID := getenv("FATHOM_SITE_ID", "")
 	culqiFake := boolEnv("CULQI_FAKE", true)
 	checkoutDryRun := boolEnv("CHECKOUT_DRY_RUN", culqiFake)
+	wafEnabled := boolEnv("WAF_ENABLED", false)
 
 	// Deployment identity and signing secrets must come from CI, never from source.
 	if account != "" {
@@ -142,6 +143,7 @@ func main() {
 		PaymentQueue:               checkout.PaymentQueue,
 		AlertsTopic:                checkout.AlertsTopic,
 		AllowedOrigins:             allowedOrigins,
+		WAFEnabled:                 wafEnabled,
 	})
 	stacks.NewSyncStack(app, "Afrodita"+suffix+"Sync", &stacks.SyncStackProps{
 		StackProps:       stackProps,
@@ -177,6 +179,7 @@ func main() {
 		CulqiPublicKey:  culqiPublicKey,
 		FathomSiteID:    fathomSiteID,
 		CheckoutDryRun:  checkoutDryRun,
+		AlertsTopic:     checkout.AlertsTopic,
 	})
 
 	app.Synth(nil)

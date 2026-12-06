@@ -364,7 +364,8 @@ aws cognito-idp admin-add-user-to-group \
 1. Desplegar el stack `Cicd` con credenciales de administrador.
 2. Copiar el ARN del rol.
 3. GitHub → Settings → Actions → **Variables**:
-   - `AWS_ROLE_ARN` (ARN del rol OIDC)
+   - `SCOPED_DEPLOY_ROLE_ARN` (rol acotado para el deploy normal)
+   - `AWS_ROLE_ARN` (rol break-glass; solo como respaldo)
    - `AWS_REGION=us-east-1`
    - `BUDGET_EMAIL`
    - `ADMIN_EMAIL`
@@ -372,6 +373,7 @@ aws cognito-idp admin-add-user-to-group \
    - `CULQI_FAKE`
    - `CULQI_PUBLIC_KEY`
    - `CHECKOUT_DRY_RUN`
+   - `WAF_ENABLED` (`false` por costo; `true` solo si se acepta el gasto del WebACL)
 4. GitHub → Settings → Actions → **Secrets**:
    - `SESSION_SECRET` (generar con `openssl rand -hex 32`)
 5. El workflow `infra.yml` inyecta esas variables en el job de deploy. El CDK falla a propósito si faltan `BUDGET_EMAIL`, `ADMIN_EMAIL`, `COGNITO_DOMAIN_PREFIX` o `SESSION_SECRET`.

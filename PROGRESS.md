@@ -1,18 +1,19 @@
 # Progreso — Afrodita Joyería v2
 
-> Seguimiento del proyecto. Última actualización: **2026-12-04**. El agente debe leer este archivo, `README.md`, `docs/16-prompt-continuacion.md`, `docs/18-ui-storefront.md`, `docs/22-logs-en-vivo.md` y `docs/15-pendientes-y-roadmap.md` al inicio de cada sesión.
+> Seguimiento del proyecto. Última actualización: **2026-12-06**. El agente debe leer este archivo, `README.md`, `docs/16-prompt-continuacion.md`, `docs/18-ui-storefront.md`, `docs/22-logs-en-vivo.md` y `docs/15-pendientes-y-roadmap.md` al inicio de cada sesión.
 
 ## Estado actual
 
 - **Fase:** producción activa. v2 sirve `afrodita-joyeria.com`; Culqi live + 3DS; reembolsos sincronizados con EC Shop.
-- **Último hito:** checkout con estados de carga por etapa, fix del `shipping_type` en la integración con EC Shop y verificación sintética de creación de orden sin cobro.
+- **Último hito:** cierre de P0/P1 — cuota Lambda en 1.000, alarmas M-de-N + throttles/latencia, access logs, dashboards, assets `/_app/*` en S3 + CloudFront, JSON-LD con envío/devolución, retención de `payment_failed` y reintento manual de `sync_failed`.
 - **Preview AWS:** `https://de8870zdv2cu4.cloudfront.net` (HTTP 200).
 - **Dominio comercial:** `https://afrodita-joyeria.com/` apunta a CloudFront.
 - **Tienda fuente:** `https://ec-shop.store` — catálogo, stock y pedidos.
 - **Checkout:** live, `CHECKOUT_DRY_RUN=false`, con Custom Checkout, Culqi3DS y antifraude.
-- **Analytics:** Fathom activo con Site ID `AUSAECXA`; falta configurar la moneda y validar eventos con tráfico real.
-- **Próximo paso:** Search Console, moneda en Fathom y validación de Rich Results.
-- **Bloqueos:** ninguno crítico para cobrar. Pendiente legal y de fiabilidad.
+- **Analytics:** Fathom activo con Site ID `AUSAECXA` y moneda `PEN`; falta validar eventos con tráfico real.
+- **SEO:** Search Console configurado; JSON-LD con `shippingDetails`, `hasMerchantReturnPolicy`, `review` y `aggregateRating` cuando hay datos.
+- **Próximo paso:** correos propios con SES (requiere DNS/SES) y activar solicitudes de reseña en EC Shop.
+- **Bloqueos:** ninguno crítico para cobrar. SES y reseñas dependen de sistemas externos.
 
 ---
 
@@ -35,10 +36,12 @@
 - [x] Logs en vivo documentados en `docs/22-logs-en-vivo.md`.
 - [x] Libro de Reclamaciones: formulario Afrodita + API interna EC Shop, probado con un reclamo.
 - [x] CloudFront permite POST y SvelteKit usa `ORIGIN` público para CSRF.
-- [ ] Configurar la moneda del sitio en Fathom y validar eventos con tráfico real.
+- [x] Moneda del sitio en Fathom: `PEN` (confirmado por soporte).
+- [ ] Validar eventos de Fathom con tráfico real.
 - [x] Auditoría SEO y de imágenes: metadatos, OG/Twitter, JSON-LD, sitemap y WebP responsive.
 - [x] Lighthouse post-deploy: home 98/100/100/100 y producto 94/100/100/100; LCP 1.9 s y 2.5 s.
-- [ ] Search Console, Rich Results y Core Web Vitals.
+- [x] Search Console configurado y sitemap enviado.
+- [ ] Rich Results y Core Web Vitals (validar tras el deploy de JSON-LD).
 - [ ] Evaluar el proxy de imágenes por CloudFront (`/storage/*`).
 - [ ] Verificar que el reclamo de prueba llegó a EC Shop y que se enviaron los correos.
 - [x] Hardening base: PITR en DynamoDB, retención de logs de 14 días y alarmas de API/worker/sync.
@@ -54,7 +57,12 @@
 - [x] Verificación sintética del fix: orden remota 319 creada y cancelada, sin cobro.
 - [x] Fix de sync: las variantes conservan su stock al re-sincronizar el catálogo; stock restaurado con sync completo de inventario.
 - [ ] Backups exportados a S3 si se requiere retención mayor a PITR.
-- [ ] Search Console y revisión de redirecciones SEO.
+- [x] Search Console; falta revisión de redirecciones SEO.
+- [x] Cuota de concurrencia de Lambda en 1.000 y alarmas de throttles/latencia.
+- [x] Access logs del HTTP API y dashboards de API/checkout/web.
+- [x] `_app/*`, favicons, logo y OG image en S3 + CloudFront (OAC).
+- [x] `payment_failed` con retención de 30 días (DynamoDB TTL).
+- [x] Reintento manual de `sync_failed` desde `/admin/ordenes?status=sync_failed`.
 
 ---
 
@@ -153,10 +161,10 @@
 | 0 — Preparación | ✅ dominio, TLS y DNS en producción |
 | 1 — Calidad base | 🟡 Playwright y lefthook pendientes |
 | 2 — Infra base | ✅ |
-| 3 — Catálogo + sync | ✅ (alarma stale pendiente) |
-| 4 — Storefront | ✅ (Lighthouse pendiente) |
+| 3 — Catálogo + sync | ✅ alarma `sync-stale` activa |
+| 4 — Storefront | ✅ Lighthouse 98/94 y assets en S3 + CloudFront |
 | 5 — Checkout | ✅ Culqi live + 3DS + reembolsos sincronizados |
-| 6 — Admin | ✅ solo lectura |
+| 6 — Admin | ✅ solo lectura + reintento de `sync_failed` |
 | 7 — Hardening | ✅ PITR, logs, alarmas, rate limit, headers, IAM acotado, DLQ y reconciliación |
 | 8 — Cutover + STAR | ✅ dominio, Culqi live, Fathom y reembolsos |
 
@@ -164,10 +172,10 @@
 
 ## Próximos pasos priorizados
 
-1. **Fathom/SEO:** moneda Peso, validar eventos, Search Console y sitemap.
-2. **Concurrencia/assets:** subir cuota de Lambda y evaluar `/_app/*` en S3 + CloudFront.
-3. **Reseñas de producto:** activar solicitudes y moderación.
-4. **Correos transaccionales:** SES/DKIM/SPF/DMARC para envío, reseñas y carrito abandonado.
+1. **Correos transaccionales:** SES/DKIM/SPF/DMARC para envío, reseñas y carrito abandonado (`docs/27`).
+2. **Reseñas de producto:** activar solicitudes en EC Shop, moderar y validar Rich Results.
+3. **WAF opcional:** activar solo si el abuso vuelve a subir (costo fijo fuera del presupuesto).
+4. **Observabilidad externa:** Sentry/Bugsnag y load test del checkout (`docs/28`).
 5. **Gobierno del repo:** usar PR y exigir checks; no volver a pushear directo a `main` salvo emergencia.
 6. **Historial:** evaluar purga de correo/ID de cuenta antiguos; el secreto de sesión anterior ya fue rotado.
 

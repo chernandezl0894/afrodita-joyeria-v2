@@ -7,8 +7,13 @@ import (
 	"github.com/aws/aws-cdk-go/awscdk/v2/awscertificatemanager"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awscloudfront"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awscloudfrontorigins"
+	"github.com/aws/aws-cdk-go/awscdk/v2/awscloudwatch"
+	"github.com/aws/aws-cdk-go/awscdk/v2/awscloudwatchactions"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awslambda"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awslogs"
+	"github.com/aws/aws-cdk-go/awscdk/v2/awss3"
+	"github.com/aws/aws-cdk-go/awscdk/v2/awss3deployment"
+	"github.com/aws/aws-cdk-go/awscdk/v2/awssns"
 	"github.com/aws/constructs-go/constructs/v10"
 	"github.com/aws/jsii-runtime-go"
 )
@@ -28,6 +33,7 @@ type WebStackProps struct {
 	CulqiPublicKey  string
 	FathomSiteID    string
 	CheckoutDryRun  bool
+	AlertsTopic     awssns.ITopic
 }
 
 // NewWebStack deploys the SvelteKit SSR app as a container Lambda behind CloudFront.
@@ -118,9 +124,19 @@ func NewWebStack(scope constructs.Construct, id string, props *WebStackProps) aw
 		},
 	})
 
+	assetsBucket := awss3.NewBucket(stack, jsii.String("WebAssets"), &awss3.BucketProps{
+		BlockPublicAccess: awss3.BlockPublicAccess_BLOCK_ALL(),
+		Encryption:        awss3.BucketEncryption_S3_MANAGED,
+		EnforceSSL:        jsii.Bool(true),
+		AutoDeleteObjects: jsii.Bool(true),
+		RemovalPolicy:     awscdk.RemovalPolicy_DESTROY,
+	})
+
+	assetsOrigin := awscloudfrontorigins.S3BucketOrigin_WithOriginAccessControl(assetsBucket, nil)
+
 	staticBehavior := func() *awscloudfront.BehaviorOptions {
 		return &awscloudfront.BehaviorOptions{
-			Origin:                origin,
+			Origin:                assetsOrigin,
 			ViewerProtocolPolicy:  awscloudfront.ViewerProtocolPolicy_REDIRECT_TO_HTTPS,
 			CachePolicy:           staticCachePolicy,
 			ResponseHeadersPolicy: securityHeaders,
@@ -158,6 +174,8 @@ func NewWebStack(scope constructs.Construct, id string, props *WebStackProps) aw
 			"/favicon.svg":       staticBehavior(),
 			"/favicon.ico":       staticBehavior(),
 			"/favicon-96x96.png": staticBehavior(),
+			"/logo-512.png":      staticBehavior(),
+			"/og-default.jpg":    staticBehavior(),
 		},
 	}
 
@@ -209,6 +227,67 @@ func NewWebStack(scope constructs.Construct, id string, props *WebStackProps) aw
 	}
 
 	distribution := awscloudfront.NewDistribution(stack, jsii.String("WebDistribution"), distributionProps)
+
+	awss3deployment.NewBucketDeployment(stack, jsii.String("WebAssetsDeployment"), &awss3deployment.BucketDeploymentProps{
+		DestinationBucket: assetsBucket,
+		Sources: &[]awss3deployment.ISource{
+			awss3deployment.Source_Asset(jsii.String("../frontend/build/client"), nil),
+		},
+		Distribution: distribution,
+		DistributionPaths: &[]*string{
+			jsii.String("/_app/*"),
+			jsii.String("/afrodita-logo.png"),
+			jsii.String("/favicon*"),
+			jsii.String("/logo-512.png"),
+			jsii.String("/og-default.jpg"),
+		},
+		Prune: jsii.Bool(true),
+	})
+
+	if props.AlertsTopic != nil {
+		awscloudwatch.NewAlarm(stack, jsii.String("SsrErrorsAlarm"), &awscloudwatch.AlarmProps{
+			AlarmName:          jsii.String("afrodita-" + props.EnvName + "-web-errors"),
+			AlarmDescription:   jsii.String("SvelteKit SSR Lambda is failing"),
+			Metric:             fn.MetricErrors(&awscloudwatch.MetricOptions{Period: awscdk.Duration_Minutes(jsii.Number(5)), Statistic: jsii.String("Sum")}),
+			Threshold:          jsii.Number(1),
+			EvaluationPeriods:  jsii.Number(1),
+			ComparisonOperator: awscloudwatch.ComparisonOperator_GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+			TreatMissingData:   awscloudwatch.TreatMissingData_NOT_BREACHING,
+		}).AddAlarmAction(awscloudwatchactions.NewSnsAction(props.AlertsTopic))
+
+		awscloudwatch.NewAlarm(stack, jsii.String("CloudFront5xxAlarm"), &awscloudwatch.AlarmProps{
+			AlarmName:          jsii.String("afrodita-" + props.EnvName + "-web-5xx"),
+			AlarmDescription:   jsii.String("CloudFront 5xx error rate is above 1% in 2 of the last 3 windows"),
+			Metric:             distribution.Metric5xxErrorRate(&awscloudwatch.MetricOptions{Period: awscdk.Duration_Minutes(jsii.Number(5)), Statistic: jsii.String("Average")}),
+			Threshold:          jsii.Number(1),
+			EvaluationPeriods:  jsii.Number(3),
+			DatapointsToAlarm:  jsii.Number(2),
+			ComparisonOperator: awscloudwatch.ComparisonOperator_GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+			TreatMissingData:   awscloudwatch.TreatMissingData_NOT_BREACHING,
+		}).AddAlarmAction(awscloudwatchactions.NewSnsAction(props.AlertsTopic))
+
+		dashboard := awscloudwatch.NewDashboard(stack, jsii.String("WebDashboard"), &awscloudwatch.DashboardProps{
+			DashboardName: jsii.String("afrodita-" + props.EnvName + "-web"),
+		})
+		dashboard.AddWidgets(
+			awscloudwatch.NewGraphWidget(&awscloudwatch.GraphWidgetProps{
+				Title: jsii.String("SSR Lambda errors / invocations"),
+				Left: &[]awscloudwatch.IMetric{
+					fn.MetricErrors(&awscloudwatch.MetricOptions{Period: awscdk.Duration_Minutes(jsii.Number(5)), Statistic: jsii.String("Sum")}),
+					fn.MetricInvocations(&awscloudwatch.MetricOptions{Period: awscdk.Duration_Minutes(jsii.Number(5)), Statistic: jsii.String("Sum")}),
+				},
+				Width: jsii.Number(12),
+			}),
+			awscloudwatch.NewGraphWidget(&awscloudwatch.GraphWidgetProps{
+				Title: jsii.String("CloudFront error rates (4xx / 5xx)"),
+				Left: &[]awscloudwatch.IMetric{
+					distribution.Metric4xxErrorRate(&awscloudwatch.MetricOptions{Period: awscdk.Duration_Minutes(jsii.Number(5)), Statistic: jsii.String("Average")}),
+					distribution.Metric5xxErrorRate(&awscloudwatch.MetricOptions{Period: awscdk.Duration_Minutes(jsii.Number(5)), Statistic: jsii.String("Average")}),
+				},
+				Width: jsii.Number(12),
+			}),
+		)
+	}
 
 	awscdk.NewCfnOutput(stack, jsii.String("WebUrl"), &awscdk.CfnOutputProps{
 		Value:       jsii.String("https://" + *distribution.DistributionDomainName()),

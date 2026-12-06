@@ -15,6 +15,7 @@ import (
 	"github.com/aws/aws-cdk-go/awscdk/v2/awslogs"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awssns"
 	"github.com/aws/aws-cdk-go/awscdk/v2/awssqs"
+	"github.com/aws/aws-cdk-go/awscdk/v2/awswafv2"
 	"github.com/aws/constructs-go/constructs/v10"
 	"github.com/aws/jsii-runtime-go"
 )
@@ -41,6 +42,7 @@ type ApiStackProps struct {
 	PaymentQueue               awssqs.IQueue
 	AlertsTopic                awssns.ITopic
 	AllowedOrigins             []string
+	WAFEnabled                 bool
 }
 
 // ApiStack exposes the API URL for other stacks.
@@ -177,7 +179,13 @@ func NewApiStack(scope constructs.Construct, id string, props *ApiStackProps) *A
 	addRoute(jsii.String("/v1/complaints"), post, nil)
 	addRoute(jsii.String("/v1/admin/{proxy+}"), admin, authorizer)
 
-	api.AddStage(jsii.String("DefaultStage"), &awsapigatewayv2.HttpStageOptions{
+	accessLogs := awslogs.NewLogGroup(stack, jsii.String("ApiAccessLogs"), &awslogs.LogGroupProps{
+		LogGroupName:  jsii.String("/aws/apigateway/afrodita-" + props.EnvName + "-api-access"),
+		Retention:     awslogs.RetentionDays_TWO_WEEKS,
+		RemovalPolicy: awscdk.RemovalPolicy_DESTROY,
+	})
+
+	stage := api.AddStage(jsii.String("DefaultStage"), &awsapigatewayv2.HttpStageOptions{
 		AutoDeploy: jsii.Bool(true),
 		Throttle: &awsapigatewayv2.ThrottleSettings{
 			RateLimit:  jsii.Number(50),
@@ -185,13 +193,96 @@ func NewApiStack(scope constructs.Construct, id string, props *ApiStackProps) *A
 		},
 	})
 
+	if cfnStage, ok := stage.Node().DefaultChild().(awsapigatewayv2.CfnStage); ok {
+		cfnStage.SetAccessLogSettings(&awsapigatewayv2.CfnStage_AccessLogSettingsProperty{
+			DestinationArn: accessLogs.LogGroupArn(),
+			Format:         jsii.String(`{"requestId":"$context.requestId","ip":"$context.identity.sourceIp","requestTime":"$context.requestTime","httpMethod":"$context.httpMethod","routeKey":"$context.routeKey","path":"$context.path","status":"$context.status","responseLength":"$context.responseLength","integrationStatus":"$context.integrationStatus","integrationLatency":"$context.integrationLatency","responseLatency":"$context.responseLatency","userAgent":"$context.identity.userAgent","errorMessage":"$context.error.message"}`),
+		})
+	}
+
+	// WAF is opt-in: the fixed WebACL cost does not fit the $5/month project budget.
+	// Enable it with WAF_ENABLED=true when the abuse level justifies the cost.
+	if props.WAFEnabled {
+		webACL := awswafv2.NewCfnWebACL(stack, jsii.String("ApiWebAcl"), &awswafv2.CfnWebACLProps{
+			Name:  jsii.String("afrodita-" + props.EnvName + "-api"),
+			Scope: jsii.String("REGIONAL"),
+			DefaultAction: map[string]interface{}{
+				"allow": map[string]interface{}{},
+			},
+			VisibilityConfig: map[string]interface{}{
+				"cloudWatchMetricsEnabled": true,
+				"metricName":               "afrodita-" + props.EnvName + "-api-waf",
+				"sampledRequestsEnabled":   true,
+			},
+			Rules: &[]interface{}{
+				map[string]interface{}{
+					"name":     "AWSManagedRulesCommonRuleSet",
+					"priority": 1,
+					"overrideAction": map[string]interface{}{
+						"none": map[string]interface{}{},
+					},
+					"statement": map[string]interface{}{
+						"managedRuleGroupStatement": map[string]interface{}{
+							"vendorName": "AWS",
+							"name":       "AWSManagedRulesCommonRuleSet",
+						},
+					},
+					"visibilityConfig": map[string]interface{}{
+						"cloudWatchMetricsEnabled": true,
+						"metricName":               "afrodita-" + props.EnvName + "-api-common-rules",
+						"sampledRequestsEnabled":   true,
+					},
+				},
+			},
+		})
+
+		stageARN := awscdk.Fn_Join(jsii.String(""), &[]*string{
+			jsii.String("arn:"),
+			awscdk.Aws_PARTITION(),
+			jsii.String(":apigateway:"),
+			jsii.String(props.Region),
+			jsii.String("::/apis/"),
+			api.ApiId(),
+			jsii.String("/stages/"),
+			stage.StageName(),
+		})
+
+		awswafv2.NewCfnWebACLAssociation(stack, jsii.String("ApiWebAclAssociation"), &awswafv2.CfnWebACLAssociationProps{
+			ResourceArn: stageARN,
+			WebAclArn:   webACL.AttrArn(),
+		})
+	}
+
 	if props.AlertsTopic != nil {
+		// Require 2 of the last 3 windows so a single isolated 5xx does not email.
 		awscloudwatch.NewAlarm(stack, jsii.String("Api5xxAlarm"), &awscloudwatch.AlarmProps{
 			AlarmName:          jsii.String("afrodita-" + props.EnvName + "-api-5xx"),
-			AlarmDescription:   jsii.String("API Gateway is returning 5xx responses"),
+			AlarmDescription:   jsii.String("API Gateway returned 10 or more 5xx responses in 2 of the last 3 five-minute windows"),
 			Metric:             api.MetricServerError(&awscloudwatch.MetricOptions{Period: awscdk.Duration_Minutes(jsii.Number(5)), Statistic: jsii.String("Sum")}),
+			Threshold:          jsii.Number(10),
+			EvaluationPeriods:  jsii.Number(3),
+			DatapointsToAlarm:  jsii.Number(2),
+			ComparisonOperator: awscloudwatch.ComparisonOperator_GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+			TreatMissingData:   awscloudwatch.TreatMissingData_NOT_BREACHING,
+		}).AddAlarmAction(awscloudwatchactions.NewSnsAction(props.AlertsTopic))
+
+		awscloudwatch.NewAlarm(stack, jsii.String("ApiThrottlesAlarm"), &awscloudwatch.AlarmProps{
+			AlarmName:          jsii.String("afrodita-" + props.EnvName + "-api-throttles"),
+			AlarmDescription:   jsii.String("API Lambda is being throttled (check the account concurrency quota)"),
+			Metric:             fn.MetricThrottles(&awscloudwatch.MetricOptions{Period: awscdk.Duration_Minutes(jsii.Number(5)), Statistic: jsii.String("Sum")}),
 			Threshold:          jsii.Number(1),
 			EvaluationPeriods:  jsii.Number(1),
+			ComparisonOperator: awscloudwatch.ComparisonOperator_GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+			TreatMissingData:   awscloudwatch.TreatMissingData_NOT_BREACHING,
+		}).AddAlarmAction(awscloudwatchactions.NewSnsAction(props.AlertsTopic))
+
+		awscloudwatch.NewAlarm(stack, jsii.String("ApiLatencyAlarm"), &awscloudwatch.AlarmProps{
+			AlarmName:          jsii.String("afrodita-" + props.EnvName + "-api-latency"),
+			AlarmDescription:   jsii.String("API Gateway p99 latency is above 8 seconds in 2 of the last 3 windows"),
+			Metric:             api.MetricLatency(&awscloudwatch.MetricOptions{Period: awscdk.Duration_Minutes(jsii.Number(5)), Statistic: jsii.String("p99")}),
+			Threshold:          jsii.Number(8000),
+			EvaluationPeriods:  jsii.Number(3),
+			DatapointsToAlarm:  jsii.Number(2),
 			ComparisonOperator: awscloudwatch.ComparisonOperator_GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
 			TreatMissingData:   awscloudwatch.TreatMissingData_NOT_BREACHING,
 		}).AddAlarmAction(awscloudwatchactions.NewSnsAction(props.AlertsTopic))
@@ -206,6 +297,36 @@ func NewApiStack(scope constructs.Construct, id string, props *ApiStackProps) *A
 			TreatMissingData:   awscloudwatch.TreatMissingData_NOT_BREACHING,
 		}).AddAlarmAction(awscloudwatchactions.NewSnsAction(props.AlertsTopic))
 	}
+
+	dashboard := awscloudwatch.NewDashboard(stack, jsii.String("ApiDashboard"), &awscloudwatch.DashboardProps{
+		DashboardName: jsii.String("afrodita-" + props.EnvName + "-api"),
+	})
+	dashboard.AddWidgets(
+		awscloudwatch.NewGraphWidget(&awscloudwatch.GraphWidgetProps{
+			Title: jsii.String("API responses (5xx / 4xx)"),
+			Left: &[]awscloudwatch.IMetric{
+				api.MetricServerError(&awscloudwatch.MetricOptions{Period: awscdk.Duration_Minutes(jsii.Number(5)), Statistic: jsii.String("Sum")}),
+				api.MetricClientError(&awscloudwatch.MetricOptions{Period: awscdk.Duration_Minutes(jsii.Number(5)), Statistic: jsii.String("Sum")}),
+			},
+			Width: jsii.Number(12),
+		}),
+		awscloudwatch.NewGraphWidget(&awscloudwatch.GraphWidgetProps{
+			Title: jsii.String("API latency (p50 / p99)"),
+			Left: &[]awscloudwatch.IMetric{
+				api.MetricLatency(&awscloudwatch.MetricOptions{Period: awscdk.Duration_Minutes(jsii.Number(5)), Statistic: jsii.String("p50")}),
+				api.MetricLatency(&awscloudwatch.MetricOptions{Period: awscdk.Duration_Minutes(jsii.Number(5)), Statistic: jsii.String("p99")}),
+			},
+			Width: jsii.Number(12),
+		}),
+		awscloudwatch.NewGraphWidget(&awscloudwatch.GraphWidgetProps{
+			Title: jsii.String("API Lambda errors / throttles"),
+			Left: &[]awscloudwatch.IMetric{
+				fn.MetricErrors(&awscloudwatch.MetricOptions{Period: awscdk.Duration_Minutes(jsii.Number(5)), Statistic: jsii.String("Sum")}),
+				fn.MetricThrottles(&awscloudwatch.MetricOptions{Period: awscdk.Duration_Minutes(jsii.Number(5)), Statistic: jsii.String("Sum")}),
+			},
+			Width: jsii.Number(12),
+		}),
+	)
 
 	awscdk.NewCfnOutput(stack, jsii.String("ApiUrl"), &awscdk.CfnOutputProps{
 		Value:       api.ApiEndpoint(),
